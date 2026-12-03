@@ -1,88 +1,101 @@
-# Ashen Oath — 2D pixel-art action platformer (Phaser 3 + TypeScript + Vite)
+# Ashen Oath
 
-*Rakan, last of the Oathguard, cursed by the king's pact with Azhar, the Ember Djinn.*
-Story/characters are still being written; content is data-driven so it can change without touching engine code.
+*Rakan, last of the Oathguard, wakes in a tomb beneath the buried city of Ur-Saba.*
 
-## Scripts
+A 2D pixel-art action platformer for Poki / CrazyGames, built with Phaser 3.90, TypeScript (strict), Vite and Arcade Physics. This is a rebuild that puts game feel first. The previous version is tagged `v0-reference` in git, with a copy in `../ashen-oath`.
+
+**Status: Phase 1, the vertical slice.** It has one level ("The Waking Tomb"), Rakan with the Khopesh combo, air attack and dodge roll, the Sand Husk and Cursed Archer, a checkpoint, coins, pots and a cracked-wall secret.
+
+## Run
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Dev server at http://localhost:5173 (add `?touch=1` to preview touch controls on desktop) |
-| `npm run build` | Type-check + production build into `dist/`, then **prunes `dist/assets`** to only the files the game loads (raw art packs, `.aseprite` files etc. are dropped) |
-| `npm run preview` | Serve the production build |
-| `npm run lint` | ESLint + `tsc --noEmit` |
-| `npm run format` | Prettier |
-| `npm run prep:assets` | (Python + Pillow) rebuilds derived art: `tilesets/ashen_desert.png`, `enemies/mummy/sand_husk_walk.png` |
-| `python scripts/gen-characters.py` / `gen-fx.py` | Regenerate the original enemy sprite sheets (`public/assets/enemies/`) and effect sheets (`public/assets/fx/`) |
-| `python scripts/audit-sheets.py` | Checks every sheet's frame size / anim range / bottom padding against `assets.ts` |
-| `python scripts/check-sprites.py FRAME_W strips...` | Frame-by-frame pixel-art quality check (orphans, doublies, ...) |
-| `npm run gen:assets` | Regenerates the sample map `maps/level1.json` (**overwrites** it — don't run after editing in Tiled) |
+| `npm run dev` | Dev server. Add `?touch` to force the touch buttons on desktop. |
+| `npm run build` | Type-check, production build, then prune `dist/assets` down to the files the game actually loads. |
+| `npm run lint` | ESLint plus `tsc --noEmit`. |
+| `npm run gen:art` | Regenerate Rakan, the enemies, props and particles (Python + Pillow + numpy). |
+| `npm run gen:level` | Regenerate `maps/tomb1.json`. **This overwrites Tiled edits.** |
+| `python scripts/check-sprites.py W strips…` | Frame-by-frame pixel-art quality check (pixel-art-studio rubric). |
 
-Controls: Arrows/WASD move · Space/Up/W jump (hold = higher, double jump) · J/X attack · K/C/Q switch weapon · **L/E Ash Strike** (when the ash meter is full) · P/Esc pause.
+**Controls**
 
-## Gameplay content
+| Action | Keys |
+| --- | --- |
+| Move | Arrows / WASD |
+| Jump | Space / Z / Up (hold to jump higher) |
+| Attack | X / J (press again for the combo; in the air it's an air attack) |
+| Dodge roll | C / K / Shift |
+| Pause | P / Esc (the game also pauses when the tab loses focus) |
+| Debug | ` (backquote) |
 
-- **Weapons** (`src/data/weapons.json`): **Khopesh** (fast, 2-hit cosmetic combo, start weapon) · **Stone Maul** (slow, heavy, staggers enemies, *breaks cracked-wall tiles*) · **Oath Javelins** (thrown, 4 ammo, thrown javelins lie on the ground and can be picked up, *hit switches*). In the sample level the Maul and Javelins come from chests.
-- **Ash meter**: filled by defeating enemies (`ashValue` in enemies.json). When full, press L/E for **Ash Strike** (64px-radius burst: damage, stagger, clears enemy shots).
-- **Enemies** (`src/data/enemies.json`): Sand Husk (patroller), Dune Scorpion (telegraphed lunge), Carrion Swarm (flying diver), Cursed Archer, Shieldbearer, Hollow Warden (boss data only) — Cursed Archer, Shieldbearer (blocks light hits from the front; Maul / Ash Strike break the guard) and Hollow Warden (boss: sword + ember slam, phase 2 below half HP) all have original art. The Warden is not placed in the sample map yet.
-- **Ads** (all go through `AdService`; the stub grants rewards): **Rise Again** (Game Over, revive once per run) · **Offering** (Level Complete, doubles gold) · **Blessing of the Oath** (Level Select, next level starts with a full ash meter).
+## Tuning the feel
+
+**Every feel number lives in `src/config/tuning.ts`.** That covers speeds, acceleration, gravity, jump, coyote time, buffers, dodge, hit-stop, shake, camera, health and respawn.
+
+Press **`** in-game to see the hitboxes:
+- **Green:** hurtboxes.
+- **Red:** active attack boxes.
+
+The same key opens a live slider panel with toggles for damage numbers and god mode. "Copy values as JSON" lets you paste good values back into `tuning.ts`.
+
+Attack timings, frames, damage, knockback and hitboxes are data in `src/data/weapons.json`. Enemy stats, telegraph lengths and recovery windows are in `src/data/enemies.json`.
+
+## How the feel works
+
+**Movement**
+- Full speed in about 70 ms and a stop in about 65 ms.
+- Coyote time 100 ms and jump buffer 120 ms.
+- Variable jump height (release early for a short hop), with faster falls than rises.
+- A small apex hang, and slightly reduced air control.
+
+**Combat**
+- **Combo:** three hits, buffered. A press at any time during a swing queues the next action.
+- **Cancels:** after the hit frame you can cancel into a jump, a dodge or the next hit.
+- **Finisher:** the third hit is slower and heavier. It launches enemies and breaks brittle cracked walls.
+- **Air attack:** slows your fall, and hitting an enemy bounces you up.
+- **Dodge roll:** 260 ms, with 220 ms of invincibility. You can jump out of its second half.
+- **Hits:** every hit gets hit-stop (heavier on the finisher and on kills), shake scaled to the impact, a white flash, knockback, ember sparks and a sound hook (`src/core/Sfx.ts`).
+
+**Fair enemies**
+- No contact damage.
+- Every attack has a held wind-up pose with flashes (white, then ember) before it can hurt you.
+- After attacking, an enemy stands open in a recovery window.
+- Your hits interrupt them.
+- Archer arrows aim at you, can be dodged, jumped or cut out of the air, and have a capped angle.
+
+**Death:** back at the checkpoint in about 0.55 s. Enemies you killed stay dead.
+
+## World scale
+
+Everything is 1:1 pixels on a **384×216** canvas, which scales by exact integers to 1920×1080. Tiles are 16 px, Rakan is about 31 px tall (2 tiles) and enemies are 26–30 px. Nothing is scaled at runtime.
 
 ## Structure
 
 ```
-src/
-  main.ts            Phaser config: 384x216 base, FIT + centered, pixelArt, roundPixels
-  config/            constants.ts — feel tuning, ash/Ash Strike numbers, depths, colours
-  data/
-    assets.ts        ALL asset keys, file paths, frame sizes, animation defs, actor pivots
-    weapons.json, enemies.json, levels.json (+ typed accessors in index.ts)
-  weapons/           WeaponDef schema
-  entities/          Player, Projectile, Pickups (Coin/Checkpoint/Chest/Exit/Switch/Gate/JavelinPickup)
-  entities/enemies/  Enemy base, Patroller, Shooter, Lunger, Diver, registry (behavior -> class)
-  scenes/            Boot, Preload, MainMenu, LevelSelect, Game, UI (HUD), Pause, GameOver, LevelComplete
-  systems/           InputSystem (keyboard+touch), SaveSystem, AudioManager (synth SFX),
-                     Juice (hit-stop/shake/flash/embers), textures (remaining placeholders), services
-  ads/               AdService interface + NoopAdService
-  ui/                Button helpers, TouchControls
-public/assets/       Art packs (raw), ashen/ (original), tilesets/ + derived files, maps/*.json (Tiled)
-scripts/             prep-assets.py, generate-assets.mjs, prune-dist.mjs
+src/config/tuning.ts     every feel number + which ones get debug sliders
+src/data/                assets.ts (manifest: keys, paths, frames, pivots, anims), weapons.json, enemies.json, index.ts (types, levels)
+src/core/                Input (buffered actions, keyboard + touch), Feel (hit-stop, shake, flash, fx, particles),
+                         Sfx (sound hooks), Debug (` overlay + sliders), depth (sizes, layers)
+src/entities/            Player (state machine), Enemy (+ Husk, Archer), Props (coins, pots, stele, tablets, torches, arrows)
+src/scenes/              Boot (load), Title, Game (level + combat resolution + flow), Hud (HUD, inscriptions, pause, results, touch)
+src/ads/                 AdService interface + NoopAdService + services
+scripts/                 art/ (rakan, enemies, props), gen-fx.py, gen-level1.py, pixlib.py, check-sprites.py, prune-dist.mjs
 ```
 
-## Art & scale
+## Level design: "The Waking Tomb"
 
-Everything is drawn at **1:1 (no sprite scaling)** on a 384×216 canvas (24×13.5 tiles of 16px). The hero is ~21px tall, enemies 22–25px, so proportions come straight from the packs. The canvas is scaled up by the browser (FIT, nearest-neighbour; 384×216 divides evenly into 1920×1080).
+Each idea is taught, then tested, then twisted:
+1. Wake up, then move and collect coins.
+2. Jump the steps and the spike pit.
+3. A lone Husk teaches attacking.
+4. Two Husks teach the combo. A platform and a high ledge hold coins.
+5. A Husk on a raised block.
+6. The checkpoint.
+7. An Archer teaches dodging or jumping its arrows.
+8. A Husk and an Archer together.
+9. A cracked wall, broken by the combo finisher, opens the secret chamber with the star.
+10. The final fight, then the exit.
 
-**Swapping art:** edit `src/data/assets.ts` only — paths, frame sizes (`SHEETS`), animation frame ranges (`ANIMS`), pivots (`HERO_ART`, `ENEMY_ART`, `HERO_ATTACKS`). Actors are positioned by their **feet** (origin bottom); `pivotX` is the horizontal body centre inside the frame. The physics bodies are separate from the art size (`HERO_ART.bodyWidth/Height`, `width/height` in enemies.json).
+The story is told only through six wall inscriptions.
 
-Still generated placeholders (`systems/textures.ts`): checkpoint, chest, level exit, switch lever. Drop a real image with the same key into `IMAGES` and the placeholder is skipped.
-
-## Add a weapon
-Add an object to `src/data/weapons.json` (fields documented in `weapons/types.ts`).
-- Melee: `kind: "melee"` + `hitbox`; timeline = `windupMs` → `activeMs` → `recoveryMs`. `swingAnim` picks the hero animation (`light`/`heavy`, defined in `HERO_ATTACKS`); the colour draws a swing arc. `staggerMs` extends enemy stun; `breaksWalls: true` lets it destroy cracked-wall tiles.
-- Ranged: `kind: "ranged"` + `projectile` (texture key from `assets.ts`) + `ammo`; `hitsSwitches: true` lets shots trigger switches. Thrown shots drop a pickup.
-- `unlockedByDefault`, otherwise give it via a Tiled chest (`weapon` property = id).
-
-## Add an enemy
-1. Add an entry to `src/data/enemies.json`: `behavior` (`patroller`, `shooter`, `lunger`, `diver`), `art` (key of `ENEMY_ART`), optional `tint`/`scale`, stats, `ashValue`, and the behaviour block (`lunge` / `dive` / `shooter`).
-2. New art? add its sheets/anims to `assets.ts` (`<prefix>_idle|walk|attack|hurt|death`; use `_l`/`_r` suffixes if you have separate left/right frames) and an `ENEMY_ART` entry.
-3. Place it in Tiled: object type `enemy`, property `enemy` = id (flying enemies: place them in mid-air).
-
-New AI: subclass `Enemy`, register in `entities/enemies/registry.ts`.
-
-## Add a Tiled level
-1. Orthogonal 16×16 map, embedded tileset named **`tiles`** using `public/assets/tilesets/ashen_desert.png` (ids: 1 brick top, 2 brick fill, 3 sandstone, 4 **cracked wall**, 5 brick shadow). Save as JSON in `public/assets/maps/`.
-2. Layers: `ground` (solid tiles; tile 4 is breakable by the Stone Maul), optional `secret_cover` (decorative tiles hiding a secret; fades when entered), and object layer `objects` with types:
-   `player_spawn`, `coin`, `checkpoint`, `chest` (`weapon` string, `coins` int), `exit`, `secret` (zone rectangle), `enemy` (`enemy` = id), `switch` (`group` string), `gate` (rectangle + `group`; opens when a switch with the same group is hit by a javelin).
-   Ground objects sit with their bottom edge on the floor.
-3. Optional map property `background` (colour behind the parallax).
-4. Register in `src/data/levels.json`.
-
-Stars: finish · collect every `coin` · enter the `secret` zone.
-
-## Ads (Poki / CrazyGames)
-Implement `AdService` and replace `new NoopAdService()` in `systems/services.ts`. `gameplayStart/Stop` are called on play/pause/death/complete; audio is muted during ads.
-
-## Save data
-`localStorage` key `firstgame.save.v1` (try/catch; falls back to memory). Unknown weapon ids from older saves are dropped on load.
-
-See `CREDITS.md` for asset licenses (two entries still need confirming).
+**Stars:** finish, all 36 coins, and the secret star.

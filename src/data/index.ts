@@ -1,38 +1,68 @@
-import weaponsJson from './weapons.json';
 import enemiesJson from './enemies.json';
-import levelsJson from './levels.json';
-import type { WeaponDef } from '../weapons/types';
-import type { EnemyDef, LevelDef } from './types';
+import weaponsJson from './weapons.json';
 
-/** Typed views over the JSON content files. */
-export const WEAPONS = weaponsJson as unknown as WeaponDef[];
-export const ENEMIES = enemiesJson as unknown as EnemyDef[];
-export const LEVELS = levelsJson as unknown as LevelDef[];
+export interface Box {
+  /** x: forward from the body centre (mirrored when facing left); y: up from the feet (negative). */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
-export const getWeapon = (id: string): WeaponDef => {
-  const w = WEAPONS.find((x) => x.id === id);
-  if (!w) throw new Error(`Unknown weapon "${id}" (check src/data/weapons.json)`);
-  return w;
-};
+export interface AttackDef {
+  anim: string;
+  fx: string;
+  /** Sprite frame ranges for each phase. */
+  frames: { startup: number[]; active: number[]; recovery: number[] };
+  startup: number;
+  active: number;
+  recovery: number;
+  damage: number;
+  knockback: number;
+  /** Upward pop given to the target. */
+  launch: number;
+  /** Forward step at the start of the active phase. */
+  lunge: number;
+  impact: 'light' | 'heavy';
+  breaksWalls?: boolean;
+  hitbox: Box;
+}
 
-export const getEnemy = (id: string): EnemyDef => {
-  const e = ENEMIES.find((x) => x.id === id);
-  if (!e) throw new Error(`Unknown enemy "${id}" (check src/data/enemies.json)`);
-  return e;
-};
+export interface WeaponDef {
+  name: string;
+  combo: AttackDef[];
+  air: AttackDef;
+}
 
-export const getLevel = (id: string): LevelDef => {
-  const l = LEVELS.find((x) => x.id === id);
-  if (!l) throw new Error(`Unknown level "${id}" (check src/data/levels.json)`);
-  return l;
-};
+export interface EnemyDef {
+  name: string;
+  kind: 'husk' | 'archer';
+  hp: number;
+  body: { w: number; h: number };
+  patrolSpeed: number;
+  chaseSpeed: number;
+  sight: number;
+  attackRange: number;
+  /** The telegraph: held wind-up pose + flash before the attack can hurt. */
+  windupMs: number;
+  attackMs: number;
+  lungeSpeed: number;
+  recoverMs: number;
+  damage: number;
+  arrowSpeed?: number;
+  hitbox: Box;
+  hitstunMs: number;
+  knockbackResist: number;
+  coins: number;
+}
 
-export const nextLevel = (id: string): LevelDef | undefined => {
-  const i = LEVELS.findIndex((x) => x.id === id);
-  return i >= 0 ? LEVELS[i + 1] : undefined;
-};
+export const WEAPONS = weaponsJson as Record<string, WeaponDef>;
+export const ENEMIES = enemiesJson as Record<string, EnemyDef>;
 
-/** Phaser cache key for a level's Tiled map file. */
-export const mapKey = (file: string): string => `map:${file}`;
-/** '#rrggbb' -> 0xrrggbb */
-export const hexColor = (s: string): number => parseInt(s.replace('#', ''), 16);
+export function enemyDef(id: string): EnemyDef {
+  const d = ENEMIES[id];
+  if (!d) throw new Error(`Unknown enemy "${id}" (src/data/enemies.json)`);
+  return d;
+}
+
+export const LEVELS = [{ id: 'tomb1', name: 'The Waking Tomb', map: 'tomb1.json' }];

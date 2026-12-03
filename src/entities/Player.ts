@@ -1,432 +1,453 @@
 import Phaser from 'phaser';
-import { DEPTH, PLAYER } from '../config/constants';
-import { getWeapon, hexColor } from '../data';
-import { HERO_ART, HERO_ATTACKS } from '../data/assets';
-import type { GameScene } from '../scenes/GameScene';
-import type { InputSystem } from '../systems/InputSystem';
-import { services } from '../systems/services';
-import type { WeaponDef } from '../weapons/types';
-import type { Enemy } from './enemies/Enemy';
+import { T } from '../config/tuning';
+import { sfx } from '../core/Sfx';
+import { DEPTH } from '../core/depth';
+import type { Feel } from '../core/Feel';
+import type { Input } from '../core/Input';
+import { RAKAN } from '../data/assets';
+import { WEAPONS, type AttackDef, type Box } from '../data';
 
-type AttackPhase = 'idle' | 'windup' | 'active' | 'recovery';
+/** What the player needs from the level (keeps Player independent of GameScene). */
+export interface World {
+  now: number;
+  controls: Input;
+  feel: Feel;
+  /** Applies an attack rectangle to enemies / pots / arrows / walls; returns enemies hit. */
+  playerAttack(rect: Phaser.Geom.Rectangle, a: AttackDef, facing: 1 | -1, hitSet: Set<unknown>): number;
+  onPlayerDeath(): void;
+}
 
-/** Frame ranges for the 2nd hit of the Light Combo sheet (cosmetic combo). */
-const LIGHT_HIT2 = { windup: [3, 4], active: [10, 10], recovery: [11, 16] } as const;
-const COMBO_WINDOW_MS = 450;
+type State = 'move' | 'attack' | 'dodge' | 'hurt' | 'dead';
+type Phase = 'startup' | 'active' | 'recovery';
 
-/** Moves `value` toward `target` by at most `step`. */
-const approach = (value: number, target: number, step: number): number =>
-  value < target ? Math.min(value + step, target) : Math.max(value - step, target);
+const BODY_W = 12;
+const BODY_H = 26;
 
 /**
- * Rakan. Handles movement feel (accel/friction, variable jump height, double jump, coyote time,
- * jump buffering), the weapon attack state machine (windup -> active -> recovery) driving the
- * hero attack animation, ammo for thrown weapons, and damage / knockback / invincibility.
- *
- * The sprite is positioned at its FEET (origin bottom) and the 10x20 physics body is a small
- * box inside the big 126x71 animation frame.
+ * Rakan. A small state machine (move / attack / dodge / hurt / dead) with:
+ * acceleration-based running, coyote time, jump buffering, variable jump height, fast fall,
+ * apex hang, a 3-hit buffered combo, an air attack with pogo-lite bounce, a dodge roll with
+ * i-frames, and cancels from attack recovery into jump or dodge.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
-  health: number = PLAYER.maxHealth;
-  dead = false;
   facing: 1 | -1 = 1;
+  health = T.maxHealth;
+  mode: State = 'move';
 
-  private weapons: WeaponDef[];
-  private weaponIndex = 0;
-  private readonly ammo: Record<string, number> = {};
-
-  // Movement timers (all in GameScene.gameTime ms)
+  private weapon = WEAPONS.khopesh!;
   private lastGroundedAt = -1e9;
-  private jumpBufferedAt = -1e9;
-  private airJumpsUsed = 0;
-  private jumpingUp = false;
-
-  // Attack state
-  private phase: AttackPhase = 'idle';
-  private phaseStart = 0;
+  private wasGrounded = true;
+  private landUntil = 0;
+  // attack
+  private atk: AttackDef | null = null;
+  private phase: Phase = 'startup';
   private phaseEnd = 0;
-  private attackBufferedAt = -1e9;
-  private comboStep = 0;
-  private lastAttackEndedAt = -1e9;
-  private readonly hitThisSwing = new Set<Enemy>();
-
-  private invincibleUntil = 0;
+  private phaseStart = 0;
+  private comboIndex = 0;
+  private lastAttackEnd = -1e9;
+  private queued: 'attack' | 'jump' | 'dodge' | null = null;
+  private hitSet = new Set<unknown>();
+  private airAttacks = 0;
+  // dodge / hurt
+  private dodgeStart = -1e9;
+  private dodgeEnd = 0;
+  private lastDodgeEnd = -1e9;
+  private iframesUntil = 0;
   private stunUntil = 0;
-  /** While set, the heavy-swing impact pose is held (Ash Strike). */
-  private poseUntil = 0;
   private currentAnim = '';
-  private sheetKind: 'base' | 'light' | 'heavy' = 'base';
+  private runDustAt = 0;
+  godMode = false;
 
   constructor(
-    private readonly gs: GameScene,
+    private readonly lvl: World,
+    scene: Phaser.Scene,
     x: number,
     feetY: number,
-    private readonly input_: InputSystem,
-    unlockedWeaponIds: string[],
   ) {
-    super(gs, x, feetY, 'hero_idle', 0);
-    gs.add.existing(this);
-    gs.physics.add.existing(this);
+    super(scene, x, feetY, 'rakan_idle', 0);
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
     this.setDepth(DEPTH.player);
-    this.weapons = unlockedWeaponIds.map(getWeapon);
-    this.refillAmmo();
-
-    const body = this.body as Phaser.Physics.Arcade.Body;
-    body.setSize(HERO_ART.bodyWidth, HERO_ART.bodyHeight);
-    body.setMaxVelocityY(PLAYER.maxFallSpeed);
-    this.useSheet('base');
-    this.playBase('hero_idle');
+    const b = this.arcade;
+    b.setSize(BODY_W, BODY_H);
+    this.applyFacing();
+    b.setMaxVelocity(400, T.maxFallSpeed);
+    this.play('rakan_idle');
   }
 
-  private get arcade(): Phaser.Physics.Arcade.Body {
+  get arcade(): Phaser.Physics.Arcade.Body {
     return this.body as Phaser.Physics.Arcade.Body;
   }
 
-  get weapon(): WeaponDef {
-    return this.weapons[this.weaponIndex];
+  get grounded(): boolean {
+    return this.arcade.blocked.down;
   }
 
-  /** Ammo for the equipped weapon (undefined for melee). */
-  get currentAmmo(): { count: number; max: number } | undefined {
-    const w = this.weapon;
-    return w.ammo ? { count: this.ammo[w.id] ?? 0, max: w.ammo } : undefined;
+  get dead(): boolean {
+    return this.mode === 'dead';
   }
 
-  get isInvincible(): boolean {
-    return this.gs.gameTime < this.invincibleUntil;
+  get invulnerable(): boolean {
+    const now = this.lvl.now;
+    return (
+      this.godMode ||
+      now < this.iframesUntil ||
+      (this.mode === 'dodge' && now - this.dodgeStart < T.dodgeIframesMs)
+    );
   }
 
-  /** Adds a weapon to the rotation (e.g. from a chest) and equips it. */
-  unlockWeapon(id: string): void {
-    if (this.weapons.some((w) => w.id === id)) return;
-    const w = getWeapon(id);
-    this.weapons.push(w);
-    this.weaponIndex = this.weapons.length - 1;
-    this.refillAmmo();
+  /** Mirrors origin + body offset so the feet pivot stays put when turning. */
+  private applyFacing(): void {
+    const px = this.facing > 0 ? RAKAN.pivotX : RAKAN.fw - RAKAN.pivotX;
+    this.setFlipX(this.facing < 0);
+    this.setOrigin(px / RAKAN.fw, RAKAN.feetY / RAKAN.fh);
+    this.arcade.setOffset(px - BODY_W / 2, RAKAN.feetY - BODY_H);
   }
 
-  refillAmmo(): void {
-    for (const w of this.weapons) if (w.ammo) this.ammo[w.id] = w.ammo;
+  private face(dir: number): void {
+    if (dir === 0 || dir === this.facing) return;
+    this.facing = dir > 0 ? 1 : -1;
+    this.applyFacing();
   }
 
-  /** Returns true if a thrown weapon was picked back up. */
-  addAmmo(weaponId: string, n = 1): boolean {
-    const max = getWeapon(weaponId).ammo ?? 0;
-    const have = this.ammo[weaponId] ?? 0;
-    if (have >= max) return false;
-    this.ammo[weaponId] = Math.min(max, have + n);
-    this.gs.emitHud();
+  private anim(key: string, restart = false): void {
+    if (!restart && this.currentAnim === key) return;
+    this.currentAnim = key;
+    this.play(key);
+  }
+
+  private showFrame(sheet: string, f: number): void {
+    this.currentAnim = '';
+    this.anims.stop();
+    this.setTexture(sheet, f);
+  }
+
+  // ------------------------------------------------------------------ main update
+
+  tick(dt: number): void {
+    const now = this.lvl.now;
+    const inp = this.lvl.controls;
+    const b = this.arcade;
+    const g = this.grounded;
+    b.setMaxVelocity(400, T.maxFallSpeed);
+
+    if (g) {
+      this.lastGroundedAt = now;
+      this.airAttacks = 0;
+      if (!this.wasGrounded && this.mode !== 'dead') this.onLand();
+    }
+    this.wasGrounded = g;
+
+    switch (this.mode) {
+      case 'dead':
+        b.setVelocityX(approach(b.velocity.x, 0, T.groundDecel * dt));
+        break;
+      case 'hurt':
+        b.setVelocityX(approach(b.velocity.x, 0, (g ? T.groundDecel * 0.5 : T.airDecel) * dt));
+        if (now >= this.stunUntil) this.mode = 'move';
+        break;
+      case 'dodge':
+        this.updateDodge(now, dt);
+        break;
+      case 'attack':
+        this.updateAttack(now, dt);
+        break;
+      case 'move':
+        this.updateMove(now, dt);
+        break;
+    }
+
+    this.applyGravity();
+    this.pickAnim(now);
+    this.setAlpha(now < this.iframesUntil && this.mode !== 'dead' && Math.floor(now / 60) % 2 ? 0.35 : 1);
+    void inp;
+  }
+
+  private onLand(): void {
+    const b = this.arcade;
+    if (this.mode === 'move') this.landUntil = this.lvl.now + 110;
+    this.lvl.feel.burst('dust', this.x, b.bottom, 5);
+    sfx('land');
+  }
+
+  private run(dt: number, airScale = 1): void {
+    const b = this.arcade;
+    const dir = this.lvl.controls.axisX();
+    const g = this.grounded;
+    const target = dir * T.runSpeed;
+    const reversing = dir !== 0 && Math.sign(b.velocity.x) === -dir;
+    let rate: number;
+    if (g) rate = dir === 0 || reversing ? T.groundDecel : T.groundAccel;
+    else rate = dir === 0 ? T.airDecel : T.airAccel;
+    b.setVelocityX(approach(b.velocity.x, target, rate * airScale * dt));
+    this.face(dir);
+  }
+
+  private tryJump(now: number): boolean {
+    const inp = this.lvl.controls;
+    if (!inp.buffered('jump', now, T.jumpBufferMs)) return false;
+    if (now - this.lastGroundedAt > T.coyoteMs) return false;
+    inp.consume('jump', now, T.jumpBufferMs);
+    this.lastGroundedAt = -1e9;
+    this.arcade.setVelocityY(-T.jumpVelocity);
+    this.landUntil = 0;
+    this.lvl.feel.burst('dust', this.x, this.arcade.bottom, 4);
+    sfx('jump');
     return true;
   }
 
-  // ------------------------------------------------------------------ frame / sheet handling
-
-  /** Re-anchors origin + body when switching between 126px and 139px hero sheets. */
-  private useSheet(kind: 'base' | 'light' | 'heavy'): void {
-    this.sheetKind = kind;
-    const fw = kind === 'base' ? HERO_ART.frameWidth : HERO_ATTACKS[kind].frameWidth;
-    const pivot = kind === 'base' ? HERO_ART.pivotX : HERO_ATTACKS[kind].pivotX;
-    this.setOrigin(pivot / fw, 1);
-    this.arcade.setOffset(
-      pivot - HERO_ART.bodyWidth / 2,
-      HERO_ART.frameHeight - HERO_ART.bodyHeight,
-    );
+  private tryDodge(now: number): boolean {
+    if (!this.grounded || now - this.lastDodgeEnd < T.dodgeCooldownMs) return false;
+    if (!this.lvl.controls.consume('dodge', now, T.jumpBufferMs)) return false;
+    this.startDodge(now);
+    return true;
   }
 
-  private playBase(key: string, restart = false): void {
-    if (this.sheetKind !== 'base') this.useSheet('base');
-    if (!restart && this.currentAnim === key) return;
-    this.currentAnim = key;
-    this.play(key, false);
+  private startDodge(now: number): void {
+    const dir = this.lvl.controls.axisX();
+    this.face(dir);
+    this.mode = 'dodge';
+    this.atk = null;
+    this.dodgeStart = now;
+    this.dodgeEnd = now + T.dodgeMs;
+    this.anim('rakan_dodge', true);
+    this.lvl.feel.burst('dust', this.x - this.facing * 4, this.arcade.bottom, 6);
+    sfx('dodge');
   }
 
-  private showAttackFrame(kind: 'light' | 'heavy', frame: number): void {
-    this.anims.stop();
-    this.currentAnim = '';
-    this.setTexture(HERO_ATTACKS[kind].sheet, frame);
-    this.useSheet(kind);
-  }
-
-  /** Main per-frame update (called by GameScene when not frozen by hit-stop). */
-  tick(delta: number): void {
-    if (this.dead) return;
-    const now = this.gs.gameTime;
-    const dt = delta / 1000;
-    const inp = this.input_.state;
-    const body = this.arcade;
-    const stunned = now < this.stunUntil;
-    const grounded = body.blocked.down;
-
-    if (grounded) {
-      this.lastGroundedAt = now;
-      this.airJumpsUsed = 0;
+  private updateMove(now: number, dt: number): void {
+    this.run(dt);
+    if (this.tryJump(now)) return;
+    if (this.tryDodge(now)) return;
+    if (this.lvl.controls.consume('attack', now, T.attackBufferMs)) this.startAttack(now);
+    // run dust
+    const b = this.arcade;
+    if (this.grounded && Math.abs(b.velocity.x) > T.runSpeed * 0.8 && now > this.runDustAt) {
+      this.runDustAt = now + 180;
+      this.lvl.feel.burst('dust', this.x - this.facing * 5, b.bottom, 1);
     }
-    if (inp.jumpPressed) this.jumpBufferedAt = now;
-    if (inp.attackPressed) this.attackBufferedAt = now;
-
-    // ---- weapon switching ----
-    if (inp.switchPressed && this.phase === 'idle' && !stunned && this.weapons.length > 1) {
-      this.weaponIndex = (this.weaponIndex + 1) % this.weapons.length;
-      this.comboStep = 0;
-      services.audio.play('switch');
-      this.gs.emitHud();
-    }
-
-    // ---- Ash Strike ----
-    if (inp.specialPressed && !stunned && this.gs.ashFull) {
-      this.phase = 'idle';
-      this.poseUntil = now + 380;
-      this.invincibleUntil = Math.max(this.invincibleUntil, now + 450);
-      this.gs.triggerAshStrike();
-    }
-    const posing = now < this.poseUntil;
-
-    // ---- horizontal movement ----
-    const dir = stunned || posing ? 0 : (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-    if (!stunned) {
-      const mult = this.phase === 'idle' ? 1 : this.weapon.moveMultiplier;
-      const target = dir * PLAYER.runSpeed * mult;
-      const accel =
-        dir !== 0
-          ? grounded
-            ? PLAYER.groundAccel
-            : PLAYER.airAccel
-          : grounded
-            ? PLAYER.groundFriction
-            : PLAYER.airFriction;
-      body.setVelocityX(approach(body.velocity.x, target, accel * dt));
-      // Can't turn around mid-swing: keeps hitboxes predictable.
-      if (dir !== 0 && this.phase === 'idle') {
-        this.facing = dir as 1 | -1;
-        this.setFlipX(this.facing < 0);
-      }
-    } else {
-      body.setVelocityX(approach(body.velocity.x, 0, PLAYER.airFriction * dt));
-    }
-
-    // ---- jumping ----
-    const buffered = now - this.jumpBufferedAt <= PLAYER.jumpBufferMs;
-    if (!stunned && buffered) {
-      if (now - this.lastGroundedAt <= PLAYER.coyoteMs) {
-        body.setVelocityY(PLAYER.jumpVelocity);
-        this.jumpingUp = true;
-        this.lastGroundedAt = -1e9; // consume coyote time
-        this.jumpBufferedAt = -1e9;
-        services.audio.play('jump');
-        this.gs.juice.spark(this.x, body.bottom, 0xffe9b0, 3, 30);
-      } else if (this.airJumpsUsed < PLAYER.airJumps) {
-        body.setVelocityY(PLAYER.airJumpVelocity);
-        this.airJumpsUsed++;
-        this.jumpingUp = true;
-        this.jumpBufferedAt = -1e9;
-        services.audio.play('doubleJump');
-        this.gs.juice.spark(this.x, body.bottom, 0xffb36b, 5, 40);
-      }
-    }
-    // Variable jump height: releasing early cuts upward speed once.
-    if (this.jumpingUp) {
-      if (body.velocity.y >= 0) this.jumpingUp = false;
-      else if (!inp.jumpHeld) {
-        body.setVelocityY(body.velocity.y * PLAYER.jumpCutFactor);
-        this.jumpingUp = false;
-      }
-    }
-
-    // ---- attack state machine ----
-    this.updateAttack(now, stunned);
-
-    // ---- animation ----
-    if (posing) this.showAttackFrame('heavy', 4);
-    else if (this.phase !== 'idle') this.animateAttack(now);
-    else if (stunned) this.playBase('hero_hurt');
-    else if (!grounded) this.playBase(body.velocity.y < 0 ? 'hero_jump' : 'hero_fall');
-    else this.playBase(Math.abs(body.velocity.x) > 12 ? 'hero_run' : 'hero_idle');
-
-    this.setAlpha(this.isInvincible && Math.floor(now / 70) % 2 === 0 ? 0.45 : 1);
   }
 
-  // ------------------------------------------------------------------ attacking
-
-  /** The frame ranges for the swing currently in progress. */
-  private swingFrames(): {
-    sheet: 'light' | 'heavy';
-    windup: readonly number[];
-    active: readonly number[];
-    recovery: readonly number[];
-  } {
-    const kind = this.weapon.swingAnim;
-    if (kind === 'light' && this.weapon.combo && this.comboStep === 1)
-      return { sheet: 'light', ...LIGHT_HIT2 };
-    const a = HERO_ATTACKS[kind];
-    return { sheet: kind, windup: a.windup, active: a.active, recovery: a.recovery };
-  }
-
-  /** Picks the attack-sheet frame from how far through the current phase we are. */
-  private animateAttack(now: number): void {
-    const f = this.swingFrames();
-    const t = Phaser.Math.Clamp(
-      (now - this.phaseStart) / Math.max(1, this.phaseEnd - this.phaseStart),
-      0,
-      1,
-    );
-    const range =
-      this.phase === 'windup' ? f.windup : this.phase === 'active' ? f.active : f.recovery;
-    const frame = Math.min(range[1], Math.floor(range[0] + t * (range[1] - range[0] + 1)));
-    this.showAttackFrame(f.sheet, frame);
-  }
-
-  private setPhase(phase: AttackPhase, now: number, durationMs: number): void {
-    this.phase = phase;
-    this.phaseStart = now;
-    this.phaseEnd = now + durationMs;
-  }
-
-  private updateAttack(now: number, stunned: boolean): void {
-    const w = this.weapon;
-    if (this.phase === 'idle') {
-      if (!stunned && now - this.attackBufferedAt <= PLAYER.attackBufferMs) this.startAttack(now);
+  private updateDodge(now: number, dt: number): void {
+    const t = (now - this.dodgeStart) / T.dodgeMs;
+    const speed = t < 0.7 ? T.dodgeSpeed : T.dodgeSpeed * (1 - (t - 0.7) / 0.3) * 0.8 + 20;
+    this.arcade.setVelocityX(this.facing * speed);
+    // A roll can be cancelled into a jump in its second half (roll-jump feels great).
+    if (t > 0.5 && this.tryJump(now)) {
+      this.mode = 'move';
+      this.lastDodgeEnd = now;
       return;
     }
-    if (this.phase === 'windup' && now >= this.phaseEnd) {
-      this.setPhase('active', now, w.activeMs);
-      this.hitThisSwing.clear();
-      this.arcade.velocity.x += this.facing * w.lungeSpeed;
-      if (w.kind === 'ranged') this.throwProjectile(w);
+    if (now >= this.dodgeEnd) {
+      this.mode = 'move';
+      this.lastDodgeEnd = now;
     }
-    if (this.phase === 'active') {
-      if (w.kind === 'melee') this.meleeHitCheck(w);
-      if (now >= this.phaseEnd) this.setPhase('recovery', now, w.recoveryMs);
-    } else if (this.phase === 'recovery' && now >= this.phaseEnd) {
-      this.phase = 'idle';
-      this.lastAttackEndedAt = now;
-    }
+    void dt;
   }
+
+  // ------------------------------------------------------------------ attacks
 
   private startAttack(now: number): void {
-    const w = this.weapon;
-    if (w.ammo && (this.ammo[w.id] ?? 0) <= 0) {
-      this.attackBufferedAt = -1e9;
-      services.audio.play('click');
-      this.gs.juice.floatText(this.x, this.y - 30, 'No javelins!', '#ff8a8a');
+    const air = !this.grounded;
+    if (air) {
+      if (this.airAttacks >= 2) return;
+      this.airAttacks++;
+      this.atk = this.weapon.air;
+      this.comboIndex = 0;
+    } else {
+      const chained = this.atk === null && now - this.lastAttackEnd <= T.comboWindowMs;
+      this.comboIndex = chained ? (this.comboIndex + 1) % this.weapon.combo.length : 0;
+      this.atk = this.weapon.combo[this.comboIndex]!;
+    }
+    // Turn toward held direction at the start of each swing.
+    this.face(this.lvl.controls.axisX());
+    this.mode = 'attack';
+    this.queued = null;
+    this.setPhase('startup', now, this.atk.startup);
+    sfx(this.atk.impact === 'heavy' ? 'swingHeavy' : 'swing');
+  }
+
+  private setPhase(p: Phase, now: number, ms: number): void {
+    this.phase = p;
+    this.phaseStart = now;
+    this.phaseEnd = now + ms;
+  }
+
+  private updateAttack(now: number, dt: number): void {
+    const a = this.atk;
+    if (!a) {
+      this.mode = 'move';
       return;
     }
-    this.attackBufferedAt = -1e9;
-    // Consecutive swings within the window alternate between hit 1 and hit 2.
-    this.comboStep =
-      w.combo && now - this.lastAttackEndedAt <= COMBO_WINDOW_MS ? (this.comboStep + 1) % 2 : 0;
-    const windup = this.comboStep === 1 ? w.windupMs * 0.6 : w.windupMs;
-    this.setPhase('windup', now, windup);
-    const sfx = w.kind === 'ranged' ? 'throw' : w.damage >= 3 ? 'swingHeavy' : 'swingLight';
-    services.audio.play(sfx);
-  }
+    const inp = this.lvl.controls;
+    const b = this.arcade;
+    const air = !this.grounded;
 
-  private meleeRect(w: WeaponDef): Phaser.Geom.Rectangle {
-    const hb = w.hitbox ?? { width: 20, height: 14, offsetX: 0, offsetY: 0 };
-    const body = this.arcade;
-    const edge = this.facing > 0 ? body.right : body.left;
-    const x = this.facing > 0 ? edge + hb.offsetX : edge - hb.offsetX - hb.width;
-    const y = body.center.y - hb.height / 2 + hb.offsetY;
-    return new Phaser.Geom.Rectangle(x, y, hb.width, hb.height);
-  }
+    // Buffer the next input pressed at any point during the swing.
+    if (inp.consume('attack', now, T.attackBufferMs)) this.queued = 'attack';
+    else if (inp.consume('dodge', now, T.attackBufferMs)) this.queued = 'dodge';
+    else if (inp.buffered('jump', now, T.attackBufferMs) && this.phase !== 'startup') this.queued = 'jump';
 
-  private meleeHitCheck(w: WeaponDef): void {
-    const r = this.meleeRect(w);
-    let hitSomething = false;
-    for (const enemy of this.gs.enemyList()) {
-      if (enemy.ai === 'dead' || this.hitThisSwing.has(enemy)) continue;
-      const eb = enemy.body as Phaser.Physics.Arcade.Body;
-      if (
-        !Phaser.Geom.Intersects.RectangleToRectangle(
-          r,
-          new Phaser.Geom.Rectangle(eb.x, eb.y, eb.width, eb.height),
-        )
-      )
-        continue;
-      this.hitThisSwing.add(enemy);
-      hitSomething = true;
-      const hy = enemy.y - enemy.def.height / 2;
-      this.gs.juice.hitFx(w.hitFx, enemy.x - this.facing * 4, hy, this.facing);
-      this.gs.juice.spark(enemy.x - this.facing * 4, hy, hexColor(w.color), 4, 70);
-      enemy.takeDamage(w.damage, this.x, w.knockback, w.staggerMs);
+    if (air) this.run(dt, 0.6);
+    else b.setVelocityX(approach(b.velocity.x, 0, T.groundDecel * 0.6 * dt));
+    if (a === this.weapon.air && b.velocity.y > T.airAttackMaxFall) b.setVelocityY(T.airAttackMaxFall);
+
+    if (this.phase === 'startup' && now >= this.phaseEnd) {
+      this.setPhase('active', now, a.active);
+      this.hitSet.clear();
+      if (!air && a.lunge) b.setVelocityX(this.facing * a.lunge * 2.2);
+      this.lvl.feel.fx(a.fx as 'slash1', this.x, b.bottom, this.facing);
     }
-    if (w.breaksWalls && this.gs.breakWallsIn(r)) hitSomething = true;
-    if (hitSomething) this.gs.onPlayerHit(w);
+    if (this.phase === 'active') {
+      const hits = this.lvl.playerAttack(this.attackRect(a.hitbox), a, this.facing, this.hitSet);
+      if (hits > 0 && a === this.weapon.air) {
+        b.setVelocityY(-T.airAttackBounce);
+        this.airAttacks = 0;
+      }
+      if (now >= this.phaseEnd) this.setPhase('recovery', now, a.recovery);
+    } else if (this.phase === 'recovery') {
+      // Cancel windows: anything queued fires the moment the hit frame is over.
+      if (this.queued === 'jump' && now - this.lastGroundedAt <= T.coyoteMs) {
+        this.endAttack(now);
+        this.tryJump(now);
+        return;
+      }
+      if (this.queued === 'dodge' && this.grounded) {
+        this.endAttack(now);
+        this.startDodge(now);
+        return;
+      }
+      if (this.queued === 'attack') {
+        this.endAttack(now);
+        this.startAttack(now);
+        return;
+      }
+      if (now >= this.phaseEnd) this.endAttack(now);
+    }
   }
 
-  private throwProjectile(w: WeaponDef): void {
-    const p = w.projectile;
-    if (!p) return;
-    this.ammo[w.id] = Math.max(0, (this.ammo[w.id] ?? 0) - 1);
-    this.gs.emitHud();
-    const cy = this.arcade.center.y - 2;
-    this.gs.spawnProjectile(this.x + this.facing * 10, cy, this.facing * p.speed, -40, {
-      owner: 'player',
-      texture: p.texture,
-      damage: w.damage,
-      speed: p.speed,
-      gravity: p.gravity,
-      lifetimeMs: p.lifetimeMs,
-      pierce: p.pierce,
-      knockback: w.knockback,
-      spin: p.spin,
-      hitStopMs: w.hitStopMs,
-      shakeIntensity: w.shakeIntensity,
-      shakeMs: w.shakeMs,
-      staggerMs: w.staggerMs,
-      recoverable: w.ammo ? w.id : undefined,
-      hitsSwitches: w.hitsSwitches,
-    });
-    this.arcade.velocity.x -= this.facing * 30; // tiny recoil
+  private endAttack(now: number): void {
+    this.atk = null;
+    this.mode = 'move';
+    this.lastAttackEnd = now;
+    this.queued = null;
+  }
+
+  attackRect(hb: Box): Phaser.Geom.Rectangle {
+    const b = this.arcade;
+    const x = this.facing > 0 ? b.center.x + hb.x : b.center.x - hb.x - hb.w;
+    return new Phaser.Geom.Rectangle(x, b.bottom + hb.y, hb.w, hb.h);
+  }
+
+  /** Current active attack hitbox (debug overlay). */
+  activeHitbox(): Phaser.Geom.Rectangle | null {
+    return this.mode === 'attack' && this.phase === 'active' && this.atk ? this.attackRect(this.atk.hitbox) : null;
+  }
+
+  // ------------------------------------------------------------------ physics
+
+  private applyGravity(): void {
+    const b = this.arcade;
+    const vy = b.velocity.y;
+    let mult: number;
+    if (this.grounded) mult = 1;
+    else if (vy < 0) {
+      mult = this.lvl.controls.down.jump || this.mode !== 'move' ? 1 : T.lowJumpGravityMult;
+      if (Math.abs(vy) < T.apexHangSpeed && this.lvl.controls.down.jump) mult = 0.5;
+    } else {
+      mult = Math.abs(vy) < T.apexHangSpeed ? 0.6 : T.fallGravityMult;
+    }
+    b.setGravityY(T.gravity * (mult - 1));
+  }
+
+  // ------------------------------------------------------------------ animation
+
+  private pickAnim(now: number): void {
+    const b = this.arcade;
+    switch (this.mode) {
+      case 'dead':
+        return;
+      case 'hurt':
+        this.anim('rakan_hurt');
+        return;
+      case 'dodge':
+        return;
+      case 'attack': {
+        const a = this.atk!;
+        const range = a.frames[this.phase];
+        const t = Phaser.Math.Clamp((now - this.phaseStart) / Math.max(1, this.phaseEnd - this.phaseStart), 0, 0.999);
+        const f = range[0]! + Math.floor(t * (range[1]! - range[0]! + 1));
+        this.showFrame(`rakan_${a.anim}`, f);
+        return;
+      }
+      case 'move':
+        if (!this.grounded) this.anim(b.velocity.y < 0 ? 'rakan_jump' : 'rakan_fall');
+        else if (now < this.landUntil && Math.abs(b.velocity.x) < 40) this.anim('rakan_land');
+        else this.anim(Math.abs(b.velocity.x) > 14 ? 'rakan_run' : 'rakan_idle');
+    }
   }
 
   // ------------------------------------------------------------------ damage
 
-  /** Returns true if damage was applied (false while invincible / dead). */
-  takeDamage(amount: number, sourceX: number, ignoreInvincibility = false): boolean {
-    if (this.dead || (this.isInvincible && !ignoreInvincibility)) return false;
-    const now = this.gs.gameTime;
-    this.health = Math.max(0, this.health - amount);
-    this.invincibleUntil = now + PLAYER.invincibleMs;
-    this.stunUntil = now + PLAYER.hurtStunMs;
-    this.phase = 'idle';
-    this.poseUntil = 0;
-    const dir = this.x >= sourceX ? 1 : -1;
-    this.arcade.setVelocity(dir * PLAYER.knockbackX, PLAYER.knockbackY);
-    this.jumpingUp = false;
-    this.playBase('hero_hurt', true);
-
-    services.audio.play('hurt');
-    this.gs.juice.shake(0.012, 200);
-    this.gs.juice.hitStop(70);
-    this.gs.juice.spark(this.x, this.y - 10, undefined, 8, 90);
-    this.gs.emitHud();
+  /** Returns true if the hit landed. */
+  hurt(damage: number, fromX: number): boolean {
+    if (this.mode === 'dead' || this.invulnerable) return false;
+    const now = this.lvl.now;
+    this.health = Math.max(0, this.health - damage);
+    this.atk = null;
+    this.mode = 'hurt';
+    this.stunUntil = now + T.hurtStunMs;
+    this.iframesUntil = now + T.hurtIframesMs;
+    const dir = this.x >= fromX ? 1 : -1;
+    this.arcade.setVelocity(dir * T.hurtKnockbackX, -T.hurtKnockbackY);
+    this.face(-dir);
+    this.anim('rakan_hurt', true);
+    const f = this.lvl.feel;
+    f.hitStop(T.hitStopHurt);
+    f.shake(T.shakeHurt, 200);
+    f.flash(this, 90, 0xff6e28);
+    f.burst('embers', this.x, this.y - 16, 10);
+    sfx('hurt');
     if (this.health <= 0) this.die();
     return true;
   }
 
   private die(): void {
-    this.dead = true;
-    this.arcade.setVelocity(0, 0);
-    this.arcade.enable = false;
+    this.mode = 'dead';
+    this.iframesUntil = 0;
     this.setAlpha(1);
-    this.playBase('hero_death', true);
-    this.gs.onPlayerDied();
+    this.anim('rakan_death', true);
+    sfx('death');
+    this.lvl.onPlayerDeath();
   }
 
-  /** Bring the player back (checkpoint respawn / revive). `feetY` is the bottom of the sprite. */
-  respawn(x: number, feetY: number, health: number, invincibleMs: number): void {
-    this.dead = false;
-    this.health = health;
-    this.arcade.enable = true;
-    this.setAlpha(1);
+  respawn(x: number, feetY: number): void {
+    this.health = T.maxHealth;
+    this.mode = 'move';
+    this.atk = null;
     this.setPosition(x, feetY);
-    this.arcade.setVelocity(0, 0);
-    this.phase = 'idle';
-    this.poseUntil = 0;
-    this.invincibleUntil = this.gs.gameTime + invincibleMs;
-    this.stunUntil = 0;
-    this.refillAmmo();
-    this.playBase('hero_idle', true);
-    this.gs.emitHud();
+    this.arcade.reset(x, feetY);
+    this.iframesUntil = this.lvl.now + 800;
+    this.anim('rakan_idle', true);
   }
+
+  /** Spike / pit: damage, then back to safe ground. */
+  fellIntoSpikes(x: number, feetY: number): void {
+    if (this.mode === 'dead') return;
+    const wasInv = this.iframesUntil;
+    this.iframesUntil = 0;
+    const godWas = this.godMode;
+    this.godMode = false;
+    this.hurt(T.spikeDamage, this.x);
+    this.godMode = godWas;
+    if (!this.dead) {
+      this.arcade.reset(x, feetY);
+      this.mode = 'move';
+      this.iframesUntil = Math.max(wasInv, this.lvl.now + T.hurtIframesMs);
+    }
+  }
+}
+
+function approach(v: number, target: number, step: number): number {
+  return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
 }

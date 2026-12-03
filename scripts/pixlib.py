@@ -51,6 +51,8 @@ _add('leather', '#8A5A38', '#64402A', '#442A1C', '#24120C')
 _add('wrap', '#EEDDAA', '#D9C48A', '#A08A5A', '#4A3A24')  # linen bandages
 _add('iron', '#7C86A4', '#4C5472', '#2E3450', '#0E101C')  # dark plate
 _add('char', '#5C4A48', '#3A2E32', '#241C22', '#0C080C')  # burnt armour (Warden phase 2)
+_add('skin', '#E0A878', '#C08860', '#8A5838', '#3A2018')
+_add('arm', '#5A4448', '#3A2C30', '#241A1E', '#0A0608')  # Rakan's cursed arm (charred)
 _add('ash', '#8C8C98', '#62626E', '#40404C', '#1C1C26')  # ash / burnt
 # emissive (no shading, no outline): glow core, orange, red
 _add('e_core', '#FFE6A8', '#FFE6A8', '#FFE6A8', '#FFE6A8', True)
