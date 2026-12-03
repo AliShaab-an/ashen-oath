@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "phaser-core": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/web-engines/phaser-core/SKILL.md",
+      "computedHash": "69e9c66fcd93f13aacd629a5b80c7507ccacbcd1270e49623f0b7e3bcc3d97a7"
+    },
+    "phaser-gamedev": {
+      "source": "chongdashu/phaserjs-tinyswords",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/phaser-gamedev/SKILL.md",
+      "computedHash": "7c189dc3905cea3c83b593bdeaba32d134dd3e3da70e7b7663c1e1612def64bf"
+    },
+    "pixelfx": {
+      "source": "patch-gg/pixelfx",
+      "sourceType": "github",
+      "skillPath": "skills/pixelfx/SKILL.md",
+      "computedHash": "110d31cd87f22db8e3df5fb657efbfcf50a75d4e4c4caa57a3a8d4406ba39720"
+    }
+  }
+}
