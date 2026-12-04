@@ -103,6 +103,7 @@ obj('spikes', 32, H - 1, 3, 1)
 # first husk alone
 obj('inscription', 37, on(37), text='The rain came. Azhar took the people as payment.')
 obj('pot', 40, on(40))
+obj('inscription', 41, on(41), text='They flash before they strike. Meet the blow: {parry}. Then cut deep.')
 obj('enemy', 45, on(45), enemy='sand_husk')
 obj('pot', 49, on(49))
 obj('torch', 47, 6)
@@ -116,6 +117,7 @@ for tx in (62, 63, 64):
 obj('pot', 53, on(53))
 obj('torch', 64, 8)
 # husk on the block (twist)
+obj('inscription', 70, on(70), text='Strike from above: hold {down} and {attack} in the air.')
 obj('enemy', 73, on(73), enemy='sand_husk')
 # checkpoint
 obj('checkpoint', 77, on(77))
@@ -127,6 +129,7 @@ for tx, row in ((81, 7), (82, 6), (83, 6), (84, 7)):
 for tx in (87, 89, 91):
     obj('coin', tx, on(tx) - 1)
 obj('torch', 90, 6)
+obj('inscription', 88, on(88), text='Cut an arrow, or meet it with {parry}: it flies home to the archer.')
 obj('enemy', 98, on(98), enemy='cursed_archer')
 obj('pot', 102, on(102))
 # husk + archer together

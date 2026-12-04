@@ -15,7 +15,7 @@
     "attackMs": 240,
     "lungeSpeed": 155,
     "recoverMs": 560,
-    "damage": 1,
+    "damage": 20,
     "hitbox": {
       "x": 2,
       "y": -24,
@@ -42,7 +42,7 @@
     "attackMs": 200,
     "lungeSpeed": 0,
     "recoverMs": 1250,
-    "damage": 1,
+    "damage": 20,
     "arrowSpeed": 175,
     "hitbox": {
       "x": 0,
@@ -70,7 +70,7 @@
     "attackMs": 220,
     "lungeSpeed": 120,
     "recoverMs": 620,
-    "damage": 1,
+    "damage": 20,
     "hitbox": {
       "x": 4,
       "y": -24,
@@ -97,7 +97,7 @@
     "attackMs": 260,
     "lungeSpeed": 230,
     "recoverMs": 520,
-    "damage": 1,
+    "damage": 20,
     "hitbox": {
       "x": 6,
       "y": -16,
@@ -124,7 +124,7 @@
     "attackMs": 700,
     "lungeSpeed": 210,
     "recoverMs": 700,
-    "damage": 1,
+    "damage": 20,
     "hitbox": {
       "x": -8,
       "y": -12,
@@ -151,7 +151,7 @@
     "attackMs": 170,
     "lungeSpeed": 160,
     "recoverMs": 700,
-    "damage": 2,
+    "damage": 40,
     "hitbox": {
       "x": 2,
       "y": -44,

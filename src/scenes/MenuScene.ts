@@ -75,7 +75,7 @@ export class MenuScene extends Phaser.Scene {
     build();
     const touch = wantsTouch() || services.platform.isMobile();
     this.add
-      .text(GAME_W / 2, GAME_H - 10, touch ? 'Turn your phone sideways. Buttons appear in the level.' : 'arrows/WASD move  Space jump  X attack  C roll  Q swap  F ash  P pause', { ...FONT, color: '#6e6a7a' })
+      .text(GAME_W / 2, GAME_H - 10, touch ? 'Turn your phone sideways. Buttons appear in the level.' : 'arrows move  Space jump  X attack  C dash  V parry  down+X strike  F ash', { ...FONT, color: '#6e6a7a' })
       .setOrigin(0.5);
     const stars = save.totalStars();
     if (stars > 0) this.add.text(GAME_W - 8, 8, `${stars}/${LEVELS.length * 3} stars`, { ...FONT, color: '#B08048' }).setOrigin(1, 0);

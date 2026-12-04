@@ -17,9 +17,23 @@ export interface EnemyWorld {
   markDanger(x: number, y: number, ms: number): void;
   onEnemyKilled(e: Enemy): void;
   onBoss(e: Enemy, event: 'start' | 'phase2' | 'hit'): void;
+  /** The player's guard caught this enemy's attack. */
+  onParry(e: Enemy): void;
 }
 
-export type AiState = 'idle' | 'patrol' | 'chase' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'intro' | 'ember' | 'transform';
+export type AiState =
+  | 'idle'
+  | 'patrol'
+  | 'chase'
+  | 'windup'
+  | 'attack'
+  | 'recover'
+  | 'hurt'
+  | 'stunned'
+  | 'dead'
+  | 'intro'
+  | 'ember'
+  | 'transform';
 
 /**
  * Base enemy. Rules that keep combat FAIR and READABLE:
@@ -152,8 +166,22 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
       const p = this.lvl.player;
       const pb = p.arcade;
       if (Phaser.Geom.Intersects.RectangleToRectangle(hb, new Phaser.Geom.Rectangle(pb.x, pb.y, pb.width, pb.height))) {
-        p.hurt(this.def.damage, this.x);
+        if (p.parrying) this.lvl.onParry(this);
+        else p.hurt(this.def.damage, this.x);
       }
+    }
+    if (this.mark) {
+      if (this.ai === 'stunned' || this.lvl.now <= this.vulnerableUntil) this.mark.setPosition(this.x, this.arcade.y - 8);
+      else this.clearMark();
+    }
+    if (this.ai === 'stunned') {
+      if (this.lvl.now >= this.until) {
+        this.clearMark();
+        this.arcade.setDragX(0);
+        this.setAi('chase');
+        this.onStunEnd();
+      }
+      return;
     }
     if (this.ai === 'hurt') {
       if (this.lvl.now >= this.until) {
@@ -166,6 +194,59 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   protected abstract think(): void;
+
+  // ------------------------------------------------------------------ parry: stun + bonus hit
+
+  /** The next hit before this time does T.parryBonusMult damage. */
+  private vulnerableUntil = 0;
+  private mark?: Phaser.GameObjects.Text;
+
+  get stunned(): boolean {
+    return this.ai === 'stunned';
+  }
+
+  /** Parried: reel back, stunned, with a "!" over the head; the next hit is a critical. */
+  stun(ms: number): void {
+    if (this.ai === 'dead') return;
+    const now = this.lvl.now;
+    this.flashTimer?.remove();
+    this.clearTint();
+    const away = this.lvl.player.x >= this.x ? -1 : 1;
+    this.arcade.setVelocity(this.arcade.allowGravity ? away * 90 : away * 40, this.arcade.allowGravity ? -60 : 0);
+    this.arcade.setDragX(400);
+    this.anim('hurt', true);
+    this.setAi('stunned', ms);
+    this.vulnerableUntil = now + ms + T.parryBonusGraceMs;
+    this.clearMark();
+    this.mark = this.scene.add
+      .text(this.x, this.arcade.y - 8, '!', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#FFC060',
+        stroke: '#0E101C',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.fx + 2);
+    this.scene.tweens.add({ targets: this.mark, scale: { from: 1.8, to: 1 }, duration: 160, ease: 'Back.out' });
+  }
+
+  /** Applies the parry bonus to a hit's damage (once). */
+  bonusDamage(damage: number): { damage: number; crit: boolean } {
+    if (this.lvl.now > this.vulnerableUntil) return { damage, crit: false };
+    this.vulnerableUntil = 0;
+    this.clearMark();
+    return { damage: Math.ceil(damage * T.parryBonusMult), crit: true };
+  }
+
+  protected clearMark(): void {
+    this.mark?.destroy();
+    this.mark = undefined;
+  }
+
+  /** Hook for enemies that need to re-plan after a stun (the boss). */
+  protected onStunEnd(): void {}
 
   /** Ember Khopesh: burning ticks for 1 damage a second without stunning (bosses use takeHit). */
   burnUntil = 0;
@@ -221,6 +302,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   die(dir: 1 | -1 = 1): void {
     this.ai = 'dead';
+    this.clearMark();
     this.flashTimer?.remove();
     this.arcade.setAllowGravity(true);
     this.arcade.setVelocity(dir * 60, -80);
@@ -250,6 +332,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Back to the spawn point (player respawn). Dead enemies stay dead. */
   reset(): void {
     if (this.ai === 'dead') return;
+    this.clearMark();
+    this.vulnerableUntil = 0;
     this.hp = this.def.hp;
     this.arcade.reset(this.home.x, this.home.y);
     this.clearTint();
@@ -333,7 +417,7 @@ export class Husk extends Enemy {
 export class Shield extends Husk {
   override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
     const front = (fromX - this.x) * this.facing > 0;
-    const guarding = this.ai !== 'windup' && this.ai !== 'attack' && this.ai !== 'hurt' && this.ai !== 'dead';
+    const guarding = this.ai !== 'windup' && this.ai !== 'attack' && this.ai !== 'hurt' && this.ai !== 'stunned' && this.ai !== 'dead';
     if (front && guarding && !guardBreak) {
       this.anim('block', true);
       this.arcade.setVelocityX(-this.facing * 60);
@@ -601,15 +685,15 @@ export class Warden extends Enemy {
     if (!this.fired && t >= 700) {
       this.fired = true;
       const y = this.arcade.bottom - 7;
-      this.lvl.spawnFireball(this.x + 14, y, 150, 0, 1, true);
-      this.lvl.spawnFireball(this.x - 14, y, -150, 0, 1, true);
+      this.lvl.spawnFireball(this.x + 14, y, 150, 0, 20, true);
+      this.lvl.spawnFireball(this.x - 14, y, -150, 0, 20, true);
       // three embers fall where the player stands (marked first)
       const p = this.lvl.player;
       for (const off of [-48, 0, 48]) {
         const x = p.x + off;
         this.lvl.markDanger(x, this.home.y, 650);
         this.scene.time.delayedCall(650, () => {
-          if (this.active && this.alive) this.lvl.spawnFireball(x, this.home.y - 150, 0, 260, 1, false);
+          if (this.active && this.alive) this.lvl.spawnFireball(x, this.home.y - 150, 0, 260, 20, false);
         });
       }
       this.lvl.feel.shake(T.shakeHeavy, 260);
@@ -642,6 +726,11 @@ export class Warden extends Enemy {
 
   override activeHitbox(): Phaser.Geom.Rectangle | null {
     return this.ai === 'attack' ? this.hitboxRect(this.def.hitbox) : null;
+  }
+
+  protected override onStunEnd(): void {
+    this.nextAttack = this.lvl.now + (this.phase2 ? 300 : 500);
+    this.currentAnim = '';
   }
 }
 

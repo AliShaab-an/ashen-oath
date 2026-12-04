@@ -332,6 +332,26 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=1, lean=3, hip_drop=5, front=(6, 0), back=(-5, 0), hand=(6, 9), weapon='none', fist=2, cape=(3, 1)),
         rakan(t=2, lean=1, hip_drop=1, front=(4, 0), back=(-3, 0), hand=(4, 6), weapon='khopesh', blade=50),
     ]
+    # Phase 1 combat poses, one sheet per weapon (khopesh / maul / javelin)
+    for suffix, wpn in (('', 'khopesh'), ('_maul', 'maul'), ('_jav', 'javelin')):
+        # Parry: snap the weapon up across the body (guard), hold, ease back
+        a['parry' + suffix] = [
+            rakan(t=0, lean=-1, hip_drop=2, front=(4, 0), back=(-4, 0), hand=(4, 1), blade=-70, weapon=wpn, cape=(1, -1)),
+            rakan(t=1, lean=-2, hip_drop=3, front=(5, 0), back=(-5, 0), hand=(6, -2), blade=-95, weapon=wpn, cape=(2, -2),
+                  eyes='e_core'),
+            rakan(t=2, lean=0, hip_drop=1, front=(4, 0), back=(-3, 0), hand=(5, 3), blade=-40, weapon=wpn, cape=(1, 0)),
+        ]
+        # Down strike: plunging with the weapon pointed straight down, cloak streaming up
+        a['plunge' + suffix] = [
+            rakan(t=0, dy=-2, front=(3, 7), back=(-1, 6), hand=(2, 6), blade=95, weapon=wpn, cape=(1, 5), head=(0, 1)),
+            rakan(t=1, dy=-2, front=(3, 7), back=(-1, 6), hand=(2, 7), blade=92, weapon=wpn, cape=(2, 6), head=(0, 1)),
+        ]
+        # Dash: low, stretched forward, weapon trailing behind
+        a['dash' + suffix] = [
+            rakan(t=0, lean=4, hip_drop=3, front=(7, 1), back=(-7, 2), hand=(-5, 4), blade=165, weapon=wpn, cape=(6, 2)),
+            rakan(t=1, lean=5, hip_drop=3, front=(7, 2), back=(-8, 3), hand=(-6, 4), blade=170, weapon=wpn, cape=(7, 3)),
+            rakan(t=2, lean=2, hip_drop=2, front=(5, 0), back=(-4, 0), hand=(2, 6), blade=90, weapon=wpn, cape=(3, 1)),
+        ]
     return a
 
 

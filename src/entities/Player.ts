@@ -21,12 +21,14 @@ export interface World {
   shockwave(x: number, y: number, facing: 1 | -1): void;
   ashReady(): boolean;
   ashStrike(x: number, y: number): void;
+  /** Down strike landed on the floor (Quake Maul shockwave, dust). */
+  plungeLanded(x: number, y: number, a: AttackDef): void;
   onPlayerChanged(): void;
   onPlayerDeath(): void;
   toast(text: string): void;
 }
 
-export type PlayerMode = 'move' | 'attack' | 'dodge' | 'ash' | 'hurt' | 'dead';
+export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'ash' | 'hurt' | 'dead';
 type Phase = 'startup' | 'active' | 'recovery';
 
 const BODY_W = 12;
@@ -35,12 +37,15 @@ const ASH_MS = 680;
 const ASH_HIT_MS = 300;
 const JAVELIN_REGEN_MS = 3500;
 const REGEN_PER_QUIVER_MS = 700;
+/** Pose sheet suffix per weapon family (rakan_parry, rakan_parry_maul, rakan_parry_jav...). */
+const POSE: Record<string, string> = { khopesh: '', maul: '_maul', javelins: '_jav' };
 
 /**
- * Rakan. A small state machine (move / attack / dodge / ash / hurt / dead) with acceleration-based
- * running, coyote time, jump buffering, variable jump height, fast fall, apex hang, buffered combos,
- * cancels from attack recovery into jump or dodge, a dodge roll with i-frames, three weapons and
- * the Ash Strike. Shop upgrades (save.upgrade) are applied here.
+ * Rakan. A small state machine (move / attack / plunge / dash / parry / ash / hurt / dead) with
+ * acceleration-based running, coyote time, jump buffering, double jump, fast fall, apex hang,
+ * buffered combos, cancels from attack recovery, a dash with i-frames (one in the air), a parry
+ * on its own button, a down strike that bounces off foes, three weapons and the Ash Strike.
+ * Shop upgrades (save.upgrade) are applied here.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: 1 | -1 = 1;
@@ -62,13 +67,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private phaseStart = 0;
   private comboIndex = 0;
   private lastAttackEnd = -1e9;
-  private queued: 'attack' | 'jump' | 'dodge' | null = null;
+  private queued: 'attack' | 'jump' | 'dash' | null = null;
   private hitSet = new Set<unknown>();
   private airAttacks = 0;
   private airJumps = 0;
-  private dodgeStart = -1e9;
-  private dodgeEnd = 0;
-  private lastDodgeEnd = -1e9;
+  private dashStart = -1e9;
+  private dashEnd = -1e9;
+  private airDashes = 0;
+  private ghostAt = 0;
+  private parryStart = -1e9;
+  private parryHit = false;
+  private parryEndAt = 0;
   private iframesUntil = 0;
   private stunUntil = 0;
   private ashStart = 0;
@@ -91,7 +100,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.arcade.setSize(BODY_W, BODY_H);
     this.applyFacing();
     this.arcade.setMaxVelocity(400, T.maxFallSpeed);
-    this.maxHealth = T.maxHealth + save.upgrade('vitality') + (hasSkin('sentinel') ? 1 : 0);
+    this.maxHealth = T.maxHealth + save.upgrade('vitality') * 20 + (hasSkin('sentinel') ? 20 : 0);
     this.health = this.maxHealth;
     this.maxAmmo = (WEAPONS.javelins?.ammo ?? 3) + save.upgrade('quiver') + (effectOf('javelins') === 'storm' ? 2 : 0);
     this.ammo = this.maxAmmo;
@@ -111,7 +120,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return WEAPONS[this.weaponId] ?? WEAPONS.khopesh!;
   }
   private get iframesMs(): number {
-    return T.dodgeIframesMs + save.upgrade('windstep') * 80 + (hasSkin('stalker') ? 80 : 0);
+    return T.dashIframesMs + save.upgrade('windstep') * 40 + (hasSkin('stalker') ? 40 : 0);
+  }
+  private get dashCooldown(): number {
+    return Math.max(150, T.dashCooldownMs - save.upgrade('windstep') * 150 - (hasSkin('stalker') ? 150 : 0));
   }
   get invulnerable(): boolean {
     const now = this.lvl.now;
@@ -119,8 +131,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.godMode ||
       this.mode === 'ash' ||
       now < this.iframesUntil ||
-      (this.mode === 'dodge' && now - this.dodgeStart < this.iframesMs)
+      (this.mode === 'dash' && now - this.dashStart < this.iframesMs)
     );
+  }
+  /** The guard is up: enemy attacks and projectiles that touch Rakan now are parried. */
+  get parrying(): boolean {
+    return this.mode === 'parry' && !this.parryHit && this.lvl.now - this.parryStart < T.parryWindowMs;
+  }
+  /** 0..1 dash recharge for the HUD / touch button (1 = ready). */
+  dashCharge(): number {
+    if (this.mode === 'dash') return 0;
+    if (!this.grounded && this.airDashes >= T.airDashes) return 0;
+    return Phaser.Math.Clamp((this.lvl.now - this.dashEnd) / this.dashCooldown, 0, 1);
+  }
+  /** 0..1 parry recharge (1 = ready). */
+  parryCharge(): number {
+    return Phaser.Math.Clamp((this.lvl.now - this.parryStart) / T.parryCooldownMs, 0, 1);
   }
 
   private applyFacing(): void {
@@ -220,12 +246,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.lastGroundedAt = now;
       this.airAttacks = 0;
       this.airJumps = 0;
+      this.airDashes = 0;
       if (!this.wasGrounded && this.mode !== 'dead') this.onLand();
     }
     this.wasGrounded = g;
 
     if (this.mode === 'move' || this.mode === 'attack') {
       const inp = this.lvl.controls;
+      if (this.tryParry(now)) return this.endTick(now);
       if (inp.consume('swap', now, 120)) this.swapWeapon();
       if (inp.consume('ash', now, 150)) {
         if (this.lvl.ashReady()) this.startAsh(now);
@@ -241,8 +269,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         b.setVelocityX(approach(b.velocity.x, 0, (g ? T.groundDecel * 0.5 : T.airDecel) * dt));
         if (now >= this.stunUntil) this.mode = 'move';
         break;
-      case 'dodge':
-        this.updateDodge(now);
+      case 'dash':
+        this.updateDash(now);
+        break;
+      case 'parry':
+        this.updateParry(now, dt);
+        break;
+      case 'plunge':
+        this.updatePlunge(now);
         break;
       case 'ash':
         this.updateAsh(now, dt);
@@ -254,7 +288,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.updateMove(now, dt);
         break;
     }
+    this.endTick(now);
+  }
 
+  private endTick(now: number): void {
     this.regenAmmo(now);
     this.applyGravity();
     this.pickAnim(now);
@@ -323,51 +360,195 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
-  private tryDodge(now: number): boolean {
-    const cd = T.dodgeCooldownMs - save.upgrade('windstep') * 100 - (hasSkin('stalker') ? 120 : 0);
-    if (!this.grounded || now - this.lastDodgeEnd < cd) return false;
-    if (!this.lvl.controls.consume('dodge', now, T.jumpBufferMs)) return false;
-    this.startDodge(now);
+  // ------------------------------------------------------------------ dash
+
+  private canDash(): boolean {
+    return this.dashCharge() >= 1;
+  }
+
+  private tryDash(now: number): boolean {
+    if (!this.lvl.controls.buffered('dash', now, T.jumpBufferMs) || !this.canDash()) return false;
+    this.lvl.controls.consume('dash', now, T.jumpBufferMs);
+    this.startDash(now);
     return true;
   }
 
-  private startDodge(now: number): void {
+  private startDash(now: number): void {
     this.face(this.lvl.controls.axisX());
-    this.mode = 'dodge';
+    if (!this.grounded) this.airDashes++;
+    this.mode = 'dash';
     this.atk = null;
-    this.dodgeStart = now;
-    this.dodgeEnd = now + T.dodgeMs;
-    this.anim('rakan_dodge', true);
+    this.dashStart = now;
+    this.dashEnd = now + T.dashMs;
+    this.ghostAt = 0;
+    this.landUntil = 0;
+    this.arcade.setVelocityY(0);
     this.lvl.feel.burst('dust', this.x - this.facing * 4, this.arcade.bottom, 6);
+    this.lvl.feel.burst('embers', this.x - this.facing * 6, this.y - 12, 4);
     sfx('dodge');
+  }
+
+  private updateDash(now: number): void {
+    const b = this.arcade;
+    const t = (now - this.dashStart) / T.dashMs;
+    const top = T.dashSpeed * (hasSkin('stalker') ? 1.15 : 1);
+    b.setVelocityX(this.facing * (t < 0.75 ? top : top * 0.6));
+    b.setVelocityY(0); // a dash holds its height, also in the air
+    if (now >= this.ghostAt) {
+      this.ghostAt = now + 28;
+      this.ghost();
+    }
+    if (t > 0.45 && this.tryJump(now)) {
+      this.endDash(now);
+      return;
+    }
+    if (t > 0.5 && this.lvl.controls.buffered('attack', now, T.attackBufferMs)) {
+      this.endDash(now);
+      this.lvl.controls.consume('attack', now, T.attackBufferMs);
+      this.startAttack(now);
+      return;
+    }
+    if (now >= this.dashEnd) this.endDash(now);
+  }
+
+  private endDash(now: number): void {
+    this.mode = 'move';
+    this.dashEnd = Math.min(this.dashEnd, now);
+    const b = this.arcade;
+    b.setVelocityX(this.facing * Math.min(Math.abs(b.velocity.x), T.runSpeed));
+  }
+
+  /** Fading after-image (dash / plunge trail). */
+  private ghost(): void {
+    const g = this.scene.add
+      .image(this.x, this.y, this.texture.key, this.frame.name)
+      .setOrigin(this.originX, this.originY)
+      .setFlipX(this.flipX)
+      .setDepth(DEPTH.player - 1)
+      .setTintFill(0xff6e28)
+      .setAlpha(0.45)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: 200, onComplete: () => g.destroy() });
+  }
+
+  // ------------------------------------------------------------------ parry
+
+  private tryParry(now: number): boolean {
+    const inp = this.lvl.controls;
+    if (!inp.buffered('parry', now, 90)) return false;
+    if (this.parryCharge() < 1) return false;
+    inp.consume('parry', now, 90);
+    this.mode = 'parry';
+    this.atk = null;
+    this.queued = null;
+    this.parryStart = now;
+    this.parryHit = false;
+    this.face(inp.axisX());
+    sfx('parryWhiff');
+    return true;
+  }
+
+  /** Called by the level when the guard caught an attack or a projectile. */
+  parrySuccess(fromX: number): void {
+    const now = this.lvl.now;
+    this.parryHit = true;
+    this.face(fromX >= this.x ? 1 : -1);
+    this.iframesUntil = Math.max(this.iframesUntil, now + 260);
+    // a clean parry recharges almost at once, so a crowd can be parried in a row
+    this.parryStart = Math.min(this.parryStart, now - T.parryCooldownMs + 140);
+    this.parryEndAt = now + 110;
+  }
+
+  private updateParry(now: number, dt: number): void {
+    const b = this.arcade;
+    if (this.grounded) b.setVelocityX(approach(b.velocity.x, 0, T.groundDecel * dt));
+    else {
+      this.run(dt, 0.35);
+      if (b.velocity.y > 60) b.setVelocityY(60); // the guard slows a fall a little
+    }
+    if (this.parryHit) {
+      // after a successful parry: free to act right away (counter-attack!)
+      if (now >= this.parryEndAt || this.lvl.controls.buffered('attack', now, T.attackBufferMs)) this.mode = 'move';
+      return;
+    }
+    if (now - this.parryStart >= T.parryWindowMs + T.parryRecoveryMs) this.mode = 'move';
+  }
+
+  // ------------------------------------------------------------------ down strike
+
+  private startPlunge(now: number): void {
+    const a = this.tuned(this.weapon.plunge ?? WEAPONS.khopesh!.plunge);
+    this.atk = a;
+    this.mode = 'plunge';
+    this.queued = null;
+    this.hitSet.clear();
+    this.setPhase('startup', now, a.startup);
+    this.arcade.setVelocity(this.arcade.velocity.x * 0.3, -40);
+    sfx('swing');
+  }
+
+  private updatePlunge(now: number): void {
+    const a = this.atk;
+    const b = this.arcade;
+    if (!a) {
+      this.mode = 'move';
+      return;
+    }
+    if (this.phase === 'startup') {
+      b.setVelocity(0, Math.min(b.velocity.y, 0) * 0.8);
+      if (now >= this.phaseEnd) {
+        this.setPhase('active', now, a.active);
+        sfx('plunge');
+      }
+      return;
+    }
+    if (this.phase === 'active') {
+      b.setMaxVelocity(400, T.plungeSpeed);
+      b.setVelocity(this.lvl.controls.axisX() * 30, T.plungeSpeed);
+      if (now >= this.ghostAt) {
+        this.ghostAt = now + 40;
+        this.ghost();
+      }
+      const hits = this.lvl.playerAttack(this.attackRect(a.hitbox), a, this.facing, this.hitSet);
+      if (hits > 0) {
+        // bounce off the foe: jumps, dashes and air attacks come back
+        b.setVelocityY(-T.plungeBounce);
+        this.airJumps = 0;
+        this.airDashes = 0;
+        this.airAttacks = 0;
+        this.atk = null;
+        this.mode = 'move';
+        this.lvl.feel.burst('embers', this.x, b.bottom, 10);
+        return;
+      }
+      if (this.grounded || now >= this.phaseEnd) {
+        // landed: one last strike around the feet (breaks pots, cracked floors with the maul)
+        const r = this.attackRect({ x: a.hitbox.x - 6, y: -14, w: a.hitbox.w + 12, h: 18 });
+        this.lvl.playerAttack(r, a, this.facing, this.hitSet);
+        this.lvl.plungeLanded(this.x, b.bottom, a);
+        b.setVelocityX(0);
+        this.setPhase('recovery', now, a.recovery);
+      }
+      return;
+    }
+    b.setVelocityX(0);
+    if (now >= this.phaseEnd) {
+      this.atk = null;
+      this.mode = 'move';
+      this.landUntil = 0;
+    }
   }
 
   private updateMove(now: number, dt: number): void {
     this.run(dt);
     if (this.tryJump(now)) return;
-    if (this.tryDodge(now)) return;
+    if (this.tryDash(now)) return;
     if (this.lvl.controls.consume('attack', now, T.attackBufferMs)) this.startAttack(now);
     const b = this.arcade;
     if (this.grounded && Math.abs(b.velocity.x) > T.runSpeed * 0.8 && now > this.runDustAt) {
       this.runDustAt = now + 180;
       this.lvl.feel.burst('dust', this.x - this.facing * 5, b.bottom, 1);
       sfx('step');
-    }
-  }
-
-  private updateDodge(now: number): void {
-    const t = (now - this.dodgeStart) / T.dodgeMs;
-    const top = T.dodgeSpeed * (hasSkin('stalker') ? 1.18 : 1);
-    const speed = t < 0.7 ? top : top * (1 - (t - 0.7) / 0.3) * 0.8 + 20;
-    this.arcade.setVelocityX(this.facing * speed);
-    if (t > 0.5 && this.tryJump(now)) {
-      this.mode = 'move';
-      this.lastDodgeEnd = now;
-      return;
-    }
-    if (now >= this.dodgeEnd) {
-      this.mode = 'move';
-      this.lastDodgeEnd = now;
     }
   }
 
@@ -398,6 +579,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private startAttack(now: number): void {
     const w = this.weapon;
     const air = !this.grounded;
+    if (air && this.lvl.controls.down.down) {
+      this.startPlunge(now);
+      return;
+    }
     if (w.combo[0]?.ranged && this.ammo <= 0) {
       sfx('click');
       this.lvl.toast('No javelins. Pick them up again.');
@@ -439,7 +624,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const air = !this.grounded;
 
     if (inp.consume('attack', now, T.attackBufferMs)) this.queued = 'attack';
-    else if (inp.consume('dodge', now, T.attackBufferMs)) this.queued = 'dodge';
+    else if (inp.consume('dash', now, T.attackBufferMs)) this.queued = 'dash';
     else if (inp.buffered('jump', now, T.attackBufferMs) && this.phase !== 'startup') this.queued = 'jump';
 
     if (air) this.run(dt, 0.6);
@@ -478,9 +663,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.tryJump(now);
         return;
       }
-      if (this.queued === 'dodge' && this.grounded) {
+      if (this.queued === 'dash' && this.canDash()) {
         this.endAttack(now);
-        this.startDodge(now);
+        this.startDash(now);
         return;
       }
       if (this.queued === 'attack') {
@@ -533,7 +718,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const b = this.arcade;
     switch (this.mode) {
       case 'dead':
-      case 'dodge':
+        return;
+      case 'dash': {
+        const t = (now - this.dashStart) / T.dashMs;
+        this.showFrame(`rakan_dash${POSE[this.weaponId] ?? ''}`, t < 0.4 ? 0 : t < 0.85 ? 1 : 2);
+        return;
+      }
+      case 'parry': {
+        const t = now - this.parryStart;
+        const f = this.parryHit ? 1 : t < 40 ? 0 : t < T.parryWindowMs ? 1 : 2;
+        this.showFrame(`rakan_parry${POSE[this.weaponId] ?? ''}`, f);
+        return;
+      }
+      case 'plunge':
+        this.showFrame(`rakan_plunge${POSE[this.weaponId] ?? ''}`, this.phase === 'active' ? Math.floor(now / 60) % 2 : 0);
         return;
       case 'hurt':
         this.anim('rakan_hurt');
@@ -609,7 +807,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const god = this.godMode;
     this.iframesUntil = 0;
     this.godMode = false;
-    if (this.mode === 'ash' || this.mode === 'dodge') this.mode = 'move';
+    if (this.mode === 'ash' || this.mode === 'dash' || this.mode === 'parry' || this.mode === 'plunge') this.mode = 'move';
     this.hurt(T.spikeDamage, this.x);
     this.godMode = god;
     if (!this.dead) {

@@ -7,9 +7,24 @@ import { TouchControls, wantsTouch } from '../ui/Touch';
 import { Menu, panel } from '../ui/Menu';
 import type { GameScene, HudState } from './GameScene';
 
-/** HUD overlay: health, ash, weapon, coins, star, boss bar, cards, inscriptions, pause, death choice. */
+const BAR_X = 6;
+const BAR_Y = 6;
+const BAR_H = 7;
+/** Health bar length: 0.8 px per HP (100 HP = 80 px, grows with upgrades). */
+const PX_PER_HP = 0.8;
+
+/** HUD overlay: health bar, dash recharge, ash, weapon, coins, star, boss bar, cards, inscriptions, pause, death choice. */
 export class HudScene extends Phaser.Scene {
-  private hearts: Phaser.GameObjects.Image[] = [];
+  private hpFrame!: Phaser.GameObjects.Rectangle;
+  private hpChip!: Phaser.GameObjects.Rectangle;
+  private hpFill!: Phaser.GameObjects.Rectangle;
+  private hpShine!: Phaser.GameObjects.Rectangle;
+  private hpText!: Phaser.GameObjects.Text;
+  private hpShown = -1;
+  private hpLowPulse?: Phaser.Tweens.Tween;
+  private dashPie!: Phaser.GameObjects.Graphics;
+  private dashX = 0;
+  private dashReady = true;
   private coinText!: Phaser.GameObjects.Text;
   private star!: Phaser.GameObjects.Image;
   private ashFill!: Phaser.GameObjects.Image;
@@ -36,11 +51,19 @@ export class HudScene extends Phaser.Scene {
 
   create(): void {
     const game = this.scene.get('Game') as GameScene;
-    this.hearts = [];
     this.overlay = [];
     this.menu = undefined;
     this.ashPulse = undefined;
-    for (let i = 0; i < 8; i++) this.hearts.push(this.add.image(11 + i * 14, 11, 'icon_health').setVisible(false));
+    this.hpLowPulse = undefined;
+    this.hpShown = -1;
+    this.dashReady = true;
+    // health bar: frame, a pale "chip" that drains after the red fill (shows the damage taken), shine
+    this.hpFrame = this.add.rectangle(BAR_X - 2, BAR_Y - 2, 84, BAR_H + 4, 0x0e101c, 0.9).setOrigin(0).setStrokeStyle(1, 0xb08048);
+    this.hpChip = this.add.rectangle(BAR_X, BAR_Y, 80, BAR_H, 0xffe0a0).setOrigin(0);
+    this.hpFill = this.add.rectangle(BAR_X, BAR_Y, 80, BAR_H, 0xbe281e).setOrigin(0);
+    this.hpShine = this.add.rectangle(BAR_X, BAR_Y, 80, 2, 0xff6e28).setOrigin(0);
+    this.hpText = this.add.text(0, BAR_Y + BAR_H / 2, '', { ...FONT, color: '#E8DEC4' }).setOrigin(0, 0.5);
+    this.dashPie = this.add.graphics();
     // ash meter
     this.add.image(5, 22, 'ash_meter_bg').setOrigin(0);
     this.ashFill = this.add.image(7, 24, 'ash_meter_fill').setOrigin(0);
@@ -93,11 +116,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   private render(s: HudState): void {
-    this.hearts.forEach((h, i) => {
-      h.setVisible(i < s.maxHealth);
-      if (i < s.health) h.clearTint().setAlpha(1);
-      else h.setTint(0x222233).setAlpha(0.6);
-    });
+    this.renderHealth(s.health, s.maxHealth);
+    this.renderDash(s.dash);
     this.coinText.setText(s.wave !== null ? `wave ${s.wave}  (${s.gold})` : `${s.coins}/${s.totalCoins}  (${s.gold})`);
     if (s.star) this.star.clearTint().setAlpha(1);
     const pct = Phaser.Math.Clamp(s.ash / 100, 0, 1);
@@ -105,6 +125,7 @@ export class HudScene extends Phaser.Scene {
     const full = pct >= 1;
     this.ashLabel.setText(full ? (this.touch ? 'ASH  READY' : 'ASH  [F]') : 'ASH');
     this.touch?.setAshReady(full);
+    this.touch?.setCharge('parry', s.parry);
     if (full && !this.ashPulse) {
       this.ashPulse = this.tweens.add({ targets: [this.ashFill, this.ashLabel], alpha: 0.45, duration: 260, yoyo: true, repeat: -1 });
     } else if (!full && this.ashPulse) {
@@ -120,6 +141,66 @@ export class HudScene extends Phaser.Scene {
       this.bossName.setText(s.boss.name);
       this.bossFill.width = 200 * (s.boss.hp / s.boss.max);
     } else this.bossBar.setVisible(false);
+  }
+
+  private renderHealth(hp: number, max: number): void {
+    const w = Math.round(max * PX_PER_HP);
+    this.hpFrame.width = w + 4;
+    this.hpFrame.setSize(w + 4, BAR_H + 4);
+    const fw = Math.max(0, Math.round(hp * PX_PER_HP));
+    this.hpFill.width = fw;
+    this.hpShine.width = fw;
+    this.hpText.setX(BAR_X + w + 6).setText(`${Math.ceil(hp)}`);
+    this.dashX = BAR_X + w + 6 + this.hpText.width + 9;
+    if (this.hpShown < 0 || hp > this.hpShown) {
+      // healing (or first draw): the chip follows at once
+      this.tweens.killTweensOf(this.hpChip);
+      this.hpChip.width = fw;
+    } else if (hp < this.hpShown) {
+      // damage: the chip waits, then drains down to the new value
+      this.tweens.killTweensOf(this.hpChip);
+      this.tweens.add({ targets: this.hpChip, width: fw, delay: 350, duration: 400, ease: 'Cubic.in' });
+      this.hpFill.setFillStyle(0xffffff);
+      this.time.delayedCall(70, () => this.hpFill.setFillStyle(0xbe281e));
+    }
+    this.hpShown = hp;
+    const low = hp > 0 && hp <= max * 0.3;
+    if (low && !this.hpLowPulse) {
+      this.hpLowPulse = this.tweens.add({ targets: [this.hpFill, this.hpShine], alpha: 0.4, duration: 300, yoyo: true, repeat: -1 });
+    } else if (!low && this.hpLowPulse) {
+      this.hpLowPulse.stop();
+      this.hpLowPulse = undefined;
+      this.hpFill.setAlpha(1);
+      this.hpShine.setAlpha(1);
+    }
+  }
+
+  /** Dash recharge: a small pie next to the health bar; flashes when it is ready again. */
+  private renderDash(charge: number): void {
+    const g = this.dashPie;
+    const x = this.dashX;
+    const y = BAR_Y + BAR_H / 2;
+    const r = 5;
+    g.clear();
+    g.fillStyle(0x0e101c, 0.9).fillCircle(x, y, r + 1);
+    const ready = charge >= 1;
+    if (ready) g.fillStyle(0xff6e28, 1).fillCircle(x, y, r);
+    else if (charge > 0) {
+      g.fillStyle(0x8a5a30, 1).slice(x, y, r, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2, false).fillPath();
+    }
+    g.lineStyle(1, ready ? 0xffe0a0 : 0xb08048, 1).strokeCircle(x, y, r + 1);
+    // two little chevrons: ">>" = dash
+    g.lineStyle(1, ready ? 0x0e101c : 0xe8dec4, ready ? 1 : 0.6);
+    g.lineBetween(x - 2.5, y - 2, x - 0.5, y);
+    g.lineBetween(x - 0.5, y, x - 2.5, y + 2);
+    g.lineBetween(x + 0.5, y - 2, x + 2.5, y);
+    g.lineBetween(x + 2.5, y, x + 0.5, y + 2);
+    if (ready && !this.dashReady) {
+      const ring = this.add.circle(x, y, r + 1).setStrokeStyle(1, 0xffe0a0);
+      this.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 260, onComplete: () => ring.destroy() });
+    }
+    this.dashReady = ready;
+    this.touch?.setCharge('dash', charge);
   }
 
   private showInscription(t: string | null): void {

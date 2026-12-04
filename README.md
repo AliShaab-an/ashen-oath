@@ -31,7 +31,9 @@ The submission kit (zip, covers, store text, checklist) is in **`submission/`**.
 | Move | Arrows / WASD |
 | Jump | Space / Z |
 | Attack / throw | X / J |
-| Roll | C / K / Shift |
+| Down strike | Down + X in the air |
+| Dash | C / K / Shift |
+| Parry | V / I |
 | Switch weapon | Q |
 | Ash Strike | F (when the meter is full) |
 | Pause | P / Esc |
@@ -41,7 +43,7 @@ The submission kit (zip, covers, store text, checklist) is in **`submission/`**.
 
 | Level | Teaches |
 | --- | --- |
-| 1. The Waking Tomb | Move, jump, combo, dodge, the Husk and the Archer |
+| 1. The Waking Tomb | Move, jump, combo, dash, parry, down strike, the Husk and the Archer |
 | 2. Halls of the Sleepers | Timed spike traps, Ash Strike |
 | 3. The Maul Vault | **Stone Maul**: breaks walls and Shieldbearer guards |
 | 4. Collapsed Market | Dune Scorpions, crumbling floors |

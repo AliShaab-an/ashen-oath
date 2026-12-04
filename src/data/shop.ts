@@ -38,7 +38,7 @@ export const SKINS: SkinDef[] = [
   {
     id: 'stalker',
     name: 'Night Stalker',
-    desc: 'Rolls go further, recharge faster and stay invincible longer.',
+    desc: 'Dashes go further, recharge faster and stay invincible longer.',
     cost: 400,
     cloak: ['#34344A', '#1E1E2E', '#121220'],
     scarf: ['#B070D0', '#7A3C9A', '#44205C'],
@@ -55,7 +55,7 @@ export const SKINS: SkinDef[] = [
   {
     id: 'sentinel',
     name: 'Bone Sentinel',
-    desc: '+1 heart. Hearts from pots heal twice as much.',
+    desc: '+20 max health. Hearts from pots heal more.',
     cost: 650,
     cloak: ['#F6EEDB', '#D8CCB0', '#A09070'],
     scarf: ['#4C5472', '#2E3450', '#1C2038'],
@@ -64,7 +64,7 @@ export const SKINS: SkinDef[] = [
   {
     id: 'sunguard',
     name: "Sun King's Guard",
-    desc: 'Every 8 kills restores a heart.',
+    desc: 'Every 8 kills restores some health.',
     cost: 900,
     cloak: ['#F0C060', '#C98A30', '#8A5A20'],
     scarf: ['#F6EEDB', '#E8DEC4', '#B8A888'],

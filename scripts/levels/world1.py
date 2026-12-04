@@ -18,7 +18,7 @@ def tomb2():
     L.wall()
     L.run(20, 12)  # 2-21
     L.obj('player_spawn', 4)
-    L.say(7, 'Each blow feeds the ember in your arm.')
+    L.say(7, 'Each blow feeds the ember in your arm. {dash} to dash through danger.')
     L.obj('torch', 6, 7)
     L.obj('torch', 16, 7)
     L.coins(range(10, 21, 2))
@@ -42,7 +42,7 @@ def tomb2():
     L.enemy('cursed_archer', 71)
     L.obj('torch', 66, 6)
     L.run(22, 12)  # 73-94 Ash Strike lesson: a crowd
-    L.say(76, 'When the ash burns full, let it out.  [F]')
+    L.say(76, 'When the ash burns full, let it out.  {ash}')
     L.enemy('sand_husk', 83)
     L.enemy('sand_husk', 87)
     L.enemy('sand_husk', 91)

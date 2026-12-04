@@ -41,7 +41,7 @@ What exists today and how it compares with the design:
 
 ---
 
-## Phase 1: core combat
+## Phase 1: core combat (done 2026-12-04)
 
 - **Parry** on its own button (keyboard key, gamepad button, touch button).
   - About 150ms active window, about 0.5s cooldown, a whiff/ready cue.

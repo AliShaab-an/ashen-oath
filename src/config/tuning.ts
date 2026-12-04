@@ -30,12 +30,39 @@ export const T = {
   coyoteMs: 100,
   jumpBufferMs: 120,
 
-  // ---------------------------------------------------------------- dodge roll
-  dodgeSpeed: 240,
-  dodgeMs: 260,
-  /** Invincible from the start of the roll for this long. */
-  dodgeIframesMs: 220,
-  dodgeCooldownMs: 320,
+  // ---------------------------------------------------------------- dash
+  dashSpeed: 330,
+  dashMs: 165,
+  /** Invincible from the start of the dash for this long. */
+  dashIframesMs: 175,
+  /** Recharge after a dash ends (shown on the HUD). */
+  dashCooldownMs: 620,
+  /** Dashes allowed before touching the ground again. */
+  airDashes: 1,
+
+  // ---------------------------------------------------------------- parry
+  /** The guard is up (parries) for this long after the press. */
+  parryWindowMs: 150,
+  /** Pose held after the window when nothing was parried (the whiff cost). */
+  parryRecoveryMs: 150,
+  /** From press to the next possible parry, so it cannot be spammed. */
+  parryCooldownMs: 500,
+  /** A parried enemy is stunned this long ("!"); bosses for parryBossStunMs. */
+  parryStunMs: 1100,
+  parryBossStunMs: 650,
+  /** The next hit on a parried enemy does this much more damage. */
+  parryBonusMult: 2,
+  /** ...as long as it lands within this long after the stun ends. */
+  parryBonusGraceMs: 400,
+  hitStopParry: 120,
+
+  // ---------------------------------------------------------------- deflect / down strike
+  /** Deflected arrows / fireballs fly back this much faster and hurt enemies. */
+  deflectSpeedMult: 1.5,
+  deflectDamage: 2,
+  /** Down strike (down + attack in the air): plunge speed and the bounce off a foe. */
+  plungeSpeed: 400,
+  plungeBounce: 320,
 
   // ---------------------------------------------------------------- attacks (khopesh)
   /** Inputs pressed this long before an attack can start are kept (buffer). */
@@ -61,14 +88,16 @@ export const T = {
   cameraLead: 26,
   cameraLerp: 0.14,
 
-  // ---------------------------------------------------------------- player health
-  maxHealth: 5,
+  // ---------------------------------------------------------------- player health (bar, HP)
+  maxHealth: 100,
+  /** A heart pickup restores this much. */
+  heartHeal: 25,
   hurtIframesMs: 900,
   hurtStunMs: 260,
   hurtKnockbackX: 150,
   hurtKnockbackY: 170,
   /** Falling into spikes: damage, then back to the last safe ground. */
-  spikeDamage: 1,
+  spikeDamage: 20,
   /** Death -> respawn at the checkpoint (must stay under 1 s). */
   respawnMs: 650,
 
@@ -103,9 +132,12 @@ export const TUNING_PANEL: [TuningKey, number, number, number][] = [
   ['maxFallSpeed', 200, 700, 10],
   ['coyoteMs', 0, 250, 5],
   ['jumpBufferMs', 0, 300, 5],
-  ['dodgeSpeed', 100, 400, 5],
-  ['dodgeMs', 100, 500, 10],
-  ['dodgeIframesMs', 0, 500, 10],
+  ['dashSpeed', 100, 500, 5],
+  ['dashMs', 60, 400, 5],
+  ['dashCooldownMs', 0, 2000, 20],
+  ['parryWindowMs', 40, 400, 5],
+  ['parryCooldownMs', 100, 1500, 20],
+  ['plungeSpeed', 200, 600, 10],
   ['comboWindowMs', 50, 600, 10],
   ['hitStopLight', 0, 150, 5],
   ['hitStopHeavy', 0, 200, 5],

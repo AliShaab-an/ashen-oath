@@ -86,7 +86,9 @@ export function torch(scene: Phaser.Scene, x: number, y: number): void {
 
 export class Arrow extends Phaser.Physics.Arcade.Image {
   stuck = false;
-  readonly dir: 1 | -1;
+  /** Knocked back by a parry / attack: now it hurts enemies, not Rakan. */
+  reflected = false;
+  dir: 1 | -1;
   constructor(scene: Phaser.Scene, x: number, y: number, readonly vx: number, readonly vy: number, readonly damage: number) {
     super(scene, x, y, 'arrow');
     scene.add.existing(this);
@@ -97,6 +99,23 @@ export class Arrow extends Phaser.Physics.Arcade.Image {
     const b = this.body as Phaser.Physics.Arcade.Body;
     b.setAllowGravity(false);
     b.setSize(6, 6);
+  }
+  /** Sends the arrow back the way it came, faster. */
+  reflect(speedMult: number, dir: 1 | -1, aim?: { x: number; y: number }): void {
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    const speed = b.velocity.length() * speedMult;
+    let vx = Math.abs(b.velocity.x) * speedMult * dir;
+    let vy = -b.velocity.y * speedMult * 0.5;
+    if (aim) {
+      // flies straight back at the enemy it was aimed at
+      const ang = Math.atan2(aim.y - this.y, aim.x - this.x);
+      vx = Math.cos(ang) * speed;
+      vy = Math.sin(ang) * speed;
+    }
+    b.setVelocity(vx, vy);
+    this.dir = vx < 0 ? -1 : 1;
+    this.reflected = true;
+    this.setRotation(Math.atan2(vy, vx)).setTint(0xffc060);
   }
   stick(): void {
     if (this.stuck) return;
@@ -148,6 +167,15 @@ export class Javelin extends Phaser.Physics.Arcade.Image {
 }
 
 export class Fireball extends Phaser.Physics.Arcade.Image {
+  /** Knocked back: now it burns enemies. */
+  reflected = false;
+  reflect(speedMult: number, dir: 1 | -1): void {
+    const b = this.body as Phaser.Physics.Arcade.Body;
+    b.setVelocity(Math.max(120, Math.abs(b.velocity.x)) * speedMult * dir, 0);
+    this.setFlipX(b.velocity.x < 0);
+    this.reflected = true;
+    this.setTint(0xffe080);
+  }
   constructor(scene: Phaser.Scene, x: number, y: number, vx: number, vy: number, readonly damage: number, readonly grounded: boolean) {
     super(scene, x, y, 'fireball');
     scene.add.existing(this);

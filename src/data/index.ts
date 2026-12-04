@@ -43,6 +43,8 @@ export interface WeaponDef {
   ammo?: number;
   combo: AttackDef[];
   air: AttackDef;
+  /** Down strike: down + attack in the air. Plunges until it lands or hits (then bounces). */
+  plunge: AttackDef;
 }
 
 export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss';
@@ -128,9 +130,9 @@ export interface UpgradeDef {
 
 /** Gold shop. Effects are applied in Player / GameScene via save.upgrade(id). */
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'vitality', name: 'Vitality', desc: '+1 heart', costs: [60, 140, 260] },
+  { id: 'vitality', name: 'Vitality', desc: '+20 max health', costs: [60, 140, 260] },
   { id: 'edge', name: 'Sharpened Edge', desc: 'Khopesh +1 damage on the finisher, then on every hit', costs: [90, 220] },
-  { id: 'windstep', name: 'Wind Step', desc: 'Longer dodge invincibility, faster recovery', costs: [110] },
+  { id: 'windstep', name: 'Wind Step', desc: 'Longer dash invincibility, faster recharge', costs: [110] },
   { id: 'ember', name: 'Ember Heart', desc: 'Ash meter fills 30% faster', costs: [80, 200] },
   { id: 'might', name: 'Stone Might', desc: 'Stone Maul +1 damage', costs: [120], needs: 'maul' },
   { id: 'quiver', name: 'Deep Quiver', desc: '+1 Oath Javelin, and they re-form faster', costs: [70, 160], needs: 'javelins' },

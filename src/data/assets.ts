@@ -86,6 +86,16 @@ export const RAKAN: CharArt = {
     maul: [5, 1, 0],
     throw: [4, 1, 0],
     ash: [6, 1, 0],
+    // Phase 1 combat poses (frame-driven); one sheet per weapon family
+    parry: [3, 1, 0],
+    parry_maul: [3, 1, 0],
+    parry_jav: [3, 1, 0],
+    plunge: [2, 12],
+    plunge_maul: [2, 12],
+    plunge_jav: [2, 12],
+    dash: [3, 1, 0],
+    dash_maul: [3, 1, 0],
+    dash_jav: [3, 1, 0],
   },
 };
 

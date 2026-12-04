@@ -50,7 +50,12 @@ export type SfxName =
   | 'waveStart'
   | 'waveClear'
   | 'hover'
-  | 'jump2';
+  | 'jump2'
+  | 'parry'
+  | 'parryWhiff'
+  | 'crit'
+  | 'plunge'
+  | 'plungeLand';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -196,6 +201,11 @@ const BANK: Record<SfxName, () => void> = {
   checkpoint: () => [293.7, 370, 440, 587.3].forEach((f, i) => tone(f, f, 0.35, 'triangle', 0.12, i * 0.09)),
   arrow: () => (noise(0.08, 0.22, 3000), tone(700, 300, 0.08, 'triangle', 0.06)),
   telegraph: () => tone(150, 230, 0.16, 'sawtooth', 0.08),
+  parry: () => (tone(1800, 2400, 0.16, 'triangle', 0.16), tone(900, 1200, 0.2, 'square', 0.06), noise(0.08, 0.4, 3500)),
+  parryWhiff: () => noise(0.09, 0.14, 1800, 0, sfxBus, undefined, 7000),
+  crit: () => (noise(0.18, 0.6, 400), tone(160, 50, 0.24, 'square', 0.25), tone(1400, 700, 0.18, 'triangle', 0.12)),
+  plunge: () => noise(0.22, 0.2, 700, 0, sfxBus, undefined, 5000),
+  plungeLand: () => (noise(0.18, 0.5, 200, 0, sfxBus, undefined, 2500), tone(110, 45, 0.2, 'square', 0.2)),
   deflect: () => (tone(1500, 900, 0.08, 'square', 0.1), noise(0.05, 0.25, 3000)),
   wallBreak: () => (noise(0.45, 0.6, 100, 0, sfxBus, undefined, 2500), tone(90, 35, 0.35, 'triangle', 0.3)),
   secret: () => [587.3, 740, 880, 1174.7].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.11, i * 0.08)),

@@ -27,7 +27,7 @@ The videos show the combo, rolling through an arrow, Ash Strike, a secret wall a
 > Rakan, last of the Oathguard, wakes in a tomb beneath the buried city of Ur-Saba. To end a drought, the king made a pact with Azhar, the Ember Djinn. The djinn took the people as payment and buried the city in sand. The unfinished oath still burns in Rakan's arm.
 >
 > Cut through ten handcrafted levels of tombs, collapsed markets, drought temples and storm-swept bridges.
-> - **Combat:** chain a 3-hit khopesh combo and roll through attacks.
+> - **Combat:** chain a 3-hit khopesh combo, parry blows to stun foes, knock arrows back at archers, dash through danger and plunge onto enemies from above.
 > - **Weapons:** smash guards and cracked walls with the Stone Maul, and throw Oath Javelins (then pick them back up).
 > - **Ash Strike:** unleash it when the curse burns full.
 > - **Rewards:** find hidden chambers, earn three stars per level, and spend gold in the shop.
@@ -41,7 +41,9 @@ The videos show the combo, rolling through an arrow, Ash Strike, a secret wall a
 | Move | Arrow keys or WASD |
 | Jump | Space, Z or Up (press again in the air to double jump) |
 | Attack / throw | X or J (press again for the combo) |
-| Dodge roll | C, K or Shift |
+| Down strike | Hold Down and press X in the air |
+| Dash | C, K or Shift (also in the air) |
+| Parry | V or I |
 | Switch weapon | Q |
 | Ash Strike | F, when the meter is full |
 | Pause | P or Esc |

@@ -51,6 +51,9 @@ export interface HudState {
   maxAmmo: number;
   canSwap: boolean;
   boss: { name: string; hp: number; max: number } | null;
+  /** 0..1 recharge (1 = ready), rounded so the HUD only redraws on visible change. */
+  dash: number;
+  parry: number;
 }
 
 export interface Results {
@@ -71,6 +74,22 @@ export interface Results {
 }
 
 type Prop = { [k: string]: string | number };
+
+const KEY_HINTS: Record<string, [desktop: string, touch: string]> = {
+  attack: ['[X]', 'ATK'],
+  jump: ['[Space]', 'JUMP'],
+  dash: ['[C]', 'DASH'],
+  parry: ['[V]', 'PARRY'],
+  ash: ['[F]', 'ASH'],
+  down: ['[Down]', 'the down arrow'],
+  swap: ['[Q]', 'SWAP'],
+};
+
+/** Inscriptions name buttons as {parry}, {attack}...: shown as keys on desktop, button names on touch. */
+function keyHints(text: string): string {
+  const touch = services.platform.isMobile() || wantsTouch();
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => KEY_HINTS[k]?.[touch ? 1 : 0] ?? m);
+}
 
 export class GameScene extends Phaser.Scene implements World, EnemyWorld {
   now = 0;
@@ -307,8 +326,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     }
     ph.add.collider(this.looseCoins, this.ground);
     ph.add.collider(this.looseCoins, this.crumbles);
-    ph.add.collider(this.arrows, this.ground, (a) => (a as Arrow).stick());
-    ph.add.collider(this.arrows, this.gates, (a) => (a as Arrow).stick());
+    // a deflected arrow flies home to its archer through ledges and plinths (it already found its target)
+    const solidFor = (a: unknown): boolean => !(a as Arrow).reflected;
+    ph.add.collider(this.arrows, this.ground, (a) => (a as Arrow).stick(), (a) => solidFor(a));
+    ph.add.collider(this.arrows, this.gates, (a) => (a as Arrow).stick(), (a) => solidFor(a));
     ph.add.collider(this.javelins, this.ground, (j) => this.javelinStick(j as Javelin));
     ph.add.collider(this.javelins, this.gates, (j) => this.javelinStick(j as Javelin));
     ph.add.collider(this.javelins, this.crumbles, (j) => this.javelinStick(j as Javelin));
@@ -586,6 +607,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
   playerAttack(rect: Phaser.Geom.Rectangle, a: AttackDef, facing: 1 | -1, hitSet: Set<unknown>): number {
     let hits = 0;
     let killed = false;
+    let crit = false;
     for (const e of this.enemies) {
       if (!e.alive || hitSet.has(e)) continue;
       const b = e.arcade;
@@ -595,15 +617,26 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
       const hx = Phaser.Math.Clamp(e.x - facing * 4, rect.x, rect.right);
       const hy = Math.max(rect.y, b.y + 6);
       const hp = e.hp;
-      if (e.takeHit(a.damage, this.player.x, a.knockback, a.launch, a.guardBreak)) killed = true;
+      const bonus = e.bonusDamage(a.damage);
+      if (bonus.crit) {
+        crit = true;
+        this.critFx(hx, hy + 4);
+      }
+      if (e.takeHit(bonus.damage, this.player.x, a.knockback * (bonus.crit ? 1.5 : 1), a.launch, a.guardBreak || bonus.crit)) killed = true;
       if (e.hp < hp) this.addAsh(T.ashPerHit);
       if (a.effect === 'burn' && e.alive) e.ignite(this.now);
       this.feel.fx('spark', hx, hy + 10, facing);
       this.feel.burst('embers', hx, hy + 4, a.impact === 'heavy' ? 10 : 5);
     }
     if (hits > 0) {
-      this.feel.impact(killed ? 'kill' : a.impact);
-      sfx(a.impact === 'heavy' ? 'hitHeavy' : 'hit');
+      if (crit) {
+        this.feel.hitStop(T.hitStopHeavy + 40);
+        this.feel.shake(T.shakeHeavy * 1.2, 200);
+        sfx('crit');
+      } else {
+        this.feel.impact(killed ? 'kill' : a.impact);
+        sfx(a.impact === 'heavy' ? 'hitHeavy' : 'hit');
+      }
     }
     for (const p of this.pots) {
       if (p.broken || hitSet.has(p) || !Phaser.Geom.Intersects.RectangleToRectangle(rect, p.bounds())) continue;
@@ -613,17 +646,120 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     for (const l of this.levers) {
       if (!l.pulled && Phaser.Geom.Intersects.RectangleToRectangle(rect, l.bounds())) this.pullLever(l);
     }
+    // a well-timed swing knocks arrows and fireballs back at the enemies
     for (const g of [this.arrows, this.fireballs]) {
-      for (const s of g.getChildren() as Phaser.GameObjects.Image[]) {
-        if (!s.active || (s instanceof Arrow && s.stuck) || !Phaser.Geom.Intersects.RectangleToRectangle(rect, s.getBounds())) continue;
-        this.feel.fx('spark', s.x, s.y + 8, facing);
-        this.feel.hitStop(35);
-        sfx('deflect');
-        s.destroy();
+      for (const s of g.getChildren() as (Arrow | Fireball)[]) {
+        if (!s.active || s.reflected || (s instanceof Arrow && s.stuck) || hitSet.has(s)) continue;
+        if (!Phaser.Geom.Intersects.RectangleToRectangle(rect, s.getBounds())) continue;
+        hitSet.add(s);
+        this.deflect(s, facing);
       }
     }
     if (a.breaksWalls) this.breakWalls(rect, false);
     return hits;
+  }
+
+  /** Sends a projectile back (parry or swing). Falling embers just burst. */
+  private deflect(s: Arrow | Fireball, facing: 1 | -1): void {
+    this.feel.fx('spark', s.x, s.y + 8, facing);
+    this.feel.burst('embers', s.x, s.y, 6);
+    this.feel.hitStop(45);
+    sfx('deflect');
+    const b = s.body as Phaser.Physics.Arcade.Body;
+    if (s instanceof Fireball && Math.abs(b.velocity.y) > Math.abs(b.velocity.x)) {
+      s.destroy();
+      return;
+    }
+    if (s instanceof Arrow) s.reflect(T.deflectSpeedMult, facing, this.deflectTarget(s, facing));
+    else s.reflect(T.deflectSpeedMult, facing); // ground fire rolls straight back
+  }
+
+  /** Nearest living enemy ahead (in the way Rakan faces) for a deflected arrow to fly back at. */
+  private deflectTarget(s: Phaser.GameObjects.Image, facing: 1 | -1): { x: number; y: number } | undefined {
+    let best: Enemy | undefined;
+    let bestD = 260;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const dx = (e.x - s.x) * facing;
+      const c = e.arcade.center;
+      if (dx < 8 || Math.abs(c.y - s.y) > dx * 0.8 + 20) continue;
+      const d = Math.hypot(c.x - s.x, c.y - s.y);
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+    return best ? { x: best.arcade.center.x, y: best.arcade.center.y } : undefined;
+  }
+
+  /** The guard caught an enemy attack: stun it, reward the timing. */
+  onParry(e: Enemy): void {
+    const p = this.player;
+    if (!p.parrying) return;
+    p.parrySuccess(e.x);
+    e.stun(e.isBoss ? T.parryBossStunMs : T.parryStunMs);
+    this.parryFx((p.x + e.x) / 2, p.y - 16, p.facing);
+    this.addAsh(T.ashPerHit * 2);
+  }
+
+  private parryProjectile(s: Arrow | Fireball): void {
+    const p = this.player;
+    p.parrySuccess(s.x);
+    this.parryFx(s.x, s.y, p.facing);
+    this.deflect(s, p.facing);
+    this.addAsh(T.ashPerHit);
+  }
+
+  private parryFx(x: number, y: number, facing: 1 | -1): void {
+    this.feel.fx('spark', x, y + 8, facing);
+    this.feel.burst('embers', x, y, 16);
+    this.feel.hitStop(T.hitStopParry);
+    this.feel.shake(T.shakeLight * 2, 140);
+    const ring = this.add.image(x, y, 'glow').setTint(0xffe0a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.fx).setScale(0.3);
+    this.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 240, onComplete: () => ring.destroy() });
+    sfx('parry');
+  }
+
+  /** Critical hit on a parried foe: big spark + "CRIT". */
+  private critFx(x: number, y: number): void {
+    this.feel.burst('embers', x, y, 18);
+    const t = this.add
+      .text(x, y - 10, 'CRIT', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#FFC060', stroke: '#0E101C', strokeThickness: 3 })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.fx + 2);
+    this.tweens.add({ targets: t, y: y - 24, alpha: 0, duration: 650, ease: 'Cubic.out', onComplete: () => t.destroy() });
+  }
+
+  /** Down strike hits the floor. */
+  plungeLanded(x: number, y: number, a: AttackDef): void {
+    this.feel.burst('dust', x - 6, y, 6);
+    this.feel.burst('dust', x + 6, y, 6);
+    this.feel.shake(a.breaksWalls ? T.shakeHeavy : T.shakeLight * 1.5, 140);
+    sfx('plungeLand');
+    if (a.effect === 'quake') this.shockwave(x, y, this.player.facing);
+  }
+
+  /** Reflected projectile vs enemies. Returns true if it hit one. */
+  private reflectedHit(s: Arrow | Fireball): boolean {
+    const r = s.getBounds();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const b = e.arcade;
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(r, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) continue;
+      const hp = e.hp;
+      const bonus = e.bonusDamage(T.deflectDamage);
+      if (bonus.crit) this.critFx(s.x, s.y);
+      const bv = (s.body as Phaser.Physics.Arcade.Body).velocity.x;
+      const killed = e.takeHit(bonus.damage, s.x - Math.sign(bv) * 10, 140, 60, true);
+      if (e.hp < hp) this.addAsh(T.ashPerHit);
+      this.feel.fx('spark', s.x, s.y + 8, bv < 0 ? -1 : 1);
+      this.feel.burst('embers', s.x, s.y, 10);
+      this.feel.impact(killed ? 'kill' : 'heavy');
+      sfx(bonus.crit ? 'crit' : 'hitHeavy');
+      s.destroy();
+      return true;
+    }
+    return false;
   }
 
   private breakPot(p: Pot): void {
@@ -808,7 +944,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     const obsidian = this.player.weaponId === 'maul' && effectOf('maul') === 'obsidian';
     this.addAsh(T.ashPerKill * (obsidian ? 2 : 1));
     this.kills++;
-    if (hasSkin('sunguard') && this.kills % 8 === 0 && this.player.heal(1)) {
+    if (hasSkin('sunguard') && this.kills % 8 === 0 && this.player.heal(15)) {
       this.feel.burst('embers', this.player.x, this.player.y - 16, 10);
       sfx('heal');
     }
@@ -940,15 +1076,27 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     const p = this.player;
     const pr = this.playerRect();
     const cam = this.cameras.main;
+    // the guard reaches a little in front of Rakan, so arrows are caught before they land
+    const guard = new Phaser.Geom.Rectangle(pr.x - 6, pr.y - 4, pr.width + 12, pr.height + 4);
     for (const a of this.arrows.getChildren() as Arrow[]) {
       if (!a.active || a.stuck) continue;
-      if (Phaser.Geom.Intersects.RectangleToRectangle(pr, a.getBounds()) && p.hurt(a.damage, a.x - a.dir * 10)) a.destroy();
+      if (a.reflected) {
+        if (!this.reflectedHit(a) && (a.x < cam.scrollX - 64 || a.x > cam.scrollX + GAME_W + 64)) a.destroy();
+        continue;
+      }
+      if (p.parrying && Phaser.Geom.Intersects.RectangleToRectangle(guard, a.getBounds())) this.parryProjectile(a);
+      else if (Phaser.Geom.Intersects.RectangleToRectangle(pr, a.getBounds()) && p.hurt(a.damage, a.x - a.dir * 10)) a.destroy();
       else if (a.x < cam.scrollX - 64 || a.x > cam.scrollX + GAME_W + 64) a.destroy();
     }
     for (const f of this.fireballs.getChildren() as Fireball[]) {
       if (!f.active) continue;
+      if (f.reflected) {
+        this.reflectedHit(f);
+        continue;
+      }
       const fb = new Phaser.Geom.Rectangle(f.x - 4, f.y - 4, 8, 8);
-      if (Phaser.Geom.Intersects.RectangleToRectangle(pr, fb) && p.hurt(f.damage, f.x)) f.destroy();
+      if (p.parrying && Phaser.Geom.Intersects.RectangleToRectangle(guard, fb)) this.parryProjectile(f);
+      else if (Phaser.Geom.Intersects.RectangleToRectangle(pr, fb) && p.hurt(f.damage, f.x)) f.destroy();
     }
     for (const j of this.javelins.getChildren() as Javelin[]) {
       if (!j.active) continue;
@@ -965,7 +1113,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
           if (!Phaser.Geom.Intersects.RectangleToRectangle(jb, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) continue;
           j.hitSet.add(e);
           const hp = e.hp;
-          const killed = e.takeHit(j.damage, j.x - j.dir * 10, 140, 40, false);
+          const bonus = e.bonusDamage(j.damage);
+          if (bonus.crit) {
+            this.critFx(j.x, j.y);
+            sfx('crit');
+          }
+          const killed = e.takeHit(bonus.damage, j.x - j.dir * 10, 140, 40, bonus.crit);
           if (e.hp < hp) this.addAsh(T.ashPerHit);
           this.feel.fx('spark', j.x, j.y + 8, j.dir);
           this.feel.impact(killed ? 'kill' : 'light');
@@ -1029,7 +1182,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
       }
     }
     for (const h of this.hearts) {
-      if (h.active && Math.abs(h.x - px) < 11 && Math.abs(h.y - py) < 18 && p.heal(hasSkin('sentinel') ? 2 : 1)) {
+      if (h.active && Math.abs(h.x - px) < 11 && Math.abs(h.y - py) < 18 && p.heal(T.heartHeal + (hasSkin('sentinel') ? 15 : 0))) {
         this.feel.burst('embers', h.x, h.y, 8);
         sfx('heal');
         h.destroy();
@@ -1103,7 +1256,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     for (const t of this.tablets) if (Math.abs(t.x - p.x) < 22 && Math.abs(t.y - p.y) < 40) near = t;
     if (near !== this.shownTablet) {
       this.shownTablet = near;
-      this.events.emit('inscription', near ? near.text : null);
+      this.events.emit('inscription', near ? keyHints(near.text) : null);
     }
     if (this.secretZone && !this.secretFound && Phaser.Geom.Intersects.RectangleToRectangle(pr, this.secretZone)) {
       this.secretFound = true;
@@ -1171,6 +1324,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
       maxAmmo: p?.maxAmmo ?? 0,
       canSwap: save.data.weapons.length > 1,
       boss: this.boss && this.bossActive ? { name: this.boss.def.name, hp: Math.max(0, this.boss.hp), max: this.boss.def.hp } : null,
+      dash: p ? Math.round(p.dashCharge() * 20) / 20 : 1,
+      parry: p ? Math.round(p.parryCharge() * 20) / 20 : 1,
     };
     const key = JSON.stringify(s);
     if (!force && key === this.hudKey) return;

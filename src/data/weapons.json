@@ -135,7 +135,39 @@
         "h": 34
       }
     },
-    "icon": 0
+    "icon": 0,
+    "plunge": {
+      "fx": "",
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "recovery": [
+          1,
+          1
+        ]
+      },
+      "startup": 60,
+      "active": 2000,
+      "recovery": 140,
+      "knockback": 60,
+      "launch": 0,
+      "lunge": 0,
+      "impact": "heavy",
+      "hitbox": {
+        "x": -11,
+        "y": -10,
+        "w": 22,
+        "h": 20
+      },
+      "anim": "plunge",
+      "damage": 2
+    }
   },
   "maul": {
     "name": "Stone Maul",
@@ -209,6 +241,40 @@
         "w": 38,
         "h": 34
       }
+    },
+    "plunge": {
+      "fx": "",
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "recovery": [
+          1,
+          1
+        ]
+      },
+      "startup": 60,
+      "active": 2000,
+      "recovery": 140,
+      "knockback": 60,
+      "launch": 0,
+      "lunge": 0,
+      "impact": "heavy",
+      "hitbox": {
+        "x": -13,
+        "y": -10,
+        "w": 26,
+        "h": 22
+      },
+      "anim": "plunge_maul",
+      "damage": 3,
+      "breaksWalls": true,
+      "guardBreak": true
     }
   },
   "javelins": {
@@ -282,6 +348,38 @@
         "w": 0,
         "h": 0
       }
+    },
+    "plunge": {
+      "fx": "",
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "recovery": [
+          1,
+          1
+        ]
+      },
+      "startup": 60,
+      "active": 2000,
+      "recovery": 140,
+      "knockback": 60,
+      "launch": 0,
+      "lunge": 0,
+      "impact": "heavy",
+      "hitbox": {
+        "x": -11,
+        "y": -10,
+        "w": 22,
+        "h": 20
+      },
+      "anim": "plunge_jav",
+      "damage": 2
     }
   }
 }

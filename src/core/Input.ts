@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
-export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'attack' | 'dodge' | 'swap' | 'ash';
-const ACTIONS: Action[] = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dodge', 'swap', 'ash'];
+export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'attack' | 'dash' | 'parry' | 'swap' | 'ash';
+const ACTIONS: Action[] = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'parry', 'swap', 'ash'];
 
 const KEYS: Record<Action, string[]> = {
   left: ['LEFT', 'A'],
@@ -10,8 +10,9 @@ const KEYS: Record<Action, string[]> = {
   down: ['DOWN', 'S'],
   jump: ['SPACE', 'Z', 'UP', 'W'],
   attack: ['X', 'J'],
-  dodge: ['C', 'K', 'SHIFT'],
-  swap: ['Q', 'V'],
+  dash: ['C', 'K', 'SHIFT'],
+  parry: ['V', 'I'],
+  swap: ['Q'],
   ash: ['F', 'L', 'E'],
 };
 
