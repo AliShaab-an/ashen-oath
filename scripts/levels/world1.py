@@ -32,6 +32,7 @@ def tomb2():
     L.obj('pot', 42)
     L.enemy('sand_husk', 47)
     L.enemy('sand_husk', 53)
+    L.stone(50, 7)  # lure the husks under it
     L.platform(44, 9, 4)
     L.coins(range(44, 48), row=8)
     L.run(3, None)  # 56-58
@@ -154,9 +155,11 @@ def market1():
     L.coins(range(10, 19, 2))
     L.obj('pot', 15)
     L.obj('pot', 17)
-    L.run(16, 12)  # 20-35 first scorpion
+    L.run(6, 12)  # 20-25
     L.say(21, 'The scorpions raise their tails before they strike.')
-    L.enemy('dune_scorpion', 30)
+    L.sandpit(4, 12)  # 26-29 quicksand: jump over, or lure the scorpion in
+    L.run(6, 12)  # 30-35 first scorpion
+    L.enemy('dune_scorpion', 32)
     L.obj('pot', 34)
     L.run(5, None)  # 36-40 crumbling bridge
     L.obj('crumble', 36, 11, w=5, h=1)
@@ -300,11 +303,13 @@ def temple1():
     L.run(16, 9)  # 60-75 traps + swarm
     L.obj('spiketrap', 63, 9, w=3, h=1, offset=0)
     L.obj('spiketrap', 69, 9, w=3, h=1, offset=1500)
+    L.firejet(66, height=3, period=2800)
     L.flyer(70, 4)
     L.coins([66, 67, 73])
     L.run(14, 12)  # 76-89
     L.enemy('cursed_archer', 88)
     L.enemy('sand_husk', 82)
+    L.firejet(85, height=3, period=3200, offset=1000)
     L.obj('pot', 78)
     L.say(80, 'Rain fell for a year. Then the people were gone.')
     L.run(14, 12)  # 90-103 secret above

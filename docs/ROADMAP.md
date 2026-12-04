@@ -53,7 +53,7 @@ What exists today and how it compares with the design:
 - Keep the fixed jump plus double jump.
 - Feel pass: tune hit-stop and shake for the parry, and check telegraph readability.
 
-## Phase 2: movement, AI, traps
+## Phase 2: movement, AI, traps (done 2026-12-04)
 
 - **Ledge hang and climb**: auto-grab when falling past a ledge corner; jump or up to climb, down to drop.
 - **Enemy awareness**:

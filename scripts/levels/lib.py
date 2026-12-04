@@ -12,7 +12,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'maps'
 T = 16
 EMPTY, TOP, FILL, SAND, CRACK, SHADOW = 0, 1, 2, 3, 4, 5
-STANDING = {'player_spawn', 'pot', 'checkpoint', 'shrine', 'lever', 'exit', 'inscription', 'heart'}
+STANDING = {'player_spawn', 'pot', 'checkpoint', 'shrine', 'lever', 'exit', 'inscription', 'heart', 'firejet', 'chest'}
 
 
 class Level:
@@ -89,6 +89,20 @@ class Level:
 
     def say(self, x: int, text: str, row: int | None = None) -> None:
         self.obj('inscription', x, row, text=text)
+
+    # ------------------------------------------------------------------ traps (hurt enemies too)
+    def stone(self, x: int, row: int) -> None:
+        """A stone hanging in tile row-1 (row = the first empty row under it), on a chain from the ceiling."""
+        self.obj('stone', x, row)
+
+    def sandpit(self, w: int, row: int) -> int:
+        """Quicksand `w` wide: the surface is at `row`, a solid floor 2 tiles down. Sinking hurts."""
+        start = self.run(w, row + 2)
+        self.obj('sandpit', start, row, w=w, h=2)
+        return start
+
+    def firejet(self, x: int, height: int = 3, period: int = 3000, offset: int = 0) -> None:
+        self.obj('firejet', x, None, height=height, period=period, offset=offset)
 
     # ------------------------------------------------------------------ build
     def grid(self) -> list[list[int]]:

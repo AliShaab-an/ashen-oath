@@ -18,6 +18,8 @@ import {
   Checkpoint,
   Coin,
   Crumble,
+  FallingStone,
+  FireJet,
   Fireball,
   Gate,
   HeartPickup,
@@ -25,11 +27,13 @@ import {
   Lever,
   LooseCoin,
   Pot,
+  SandPit,
   Shrine,
   SpikeTrap,
   Tablet,
   WindZone,
   torch,
+  makeTrapTextures,
 } from '../entities/Props';
 
 const CRACKED = 4;
@@ -116,6 +120,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
   private shrines: Shrine[] = [];
   private hearts: HeartPickup[] = [];
   private traps: SpikeTrap[] = [];
+  private trapHits = new Map<unknown, Map<Enemy, number>>();
+  private stones: FallingStone[] = [];
+  private sands: SandPit[] = [];
+  private jets: FireJet[] = [];
   private winds: { z: WindZone; fx: Phaser.GameObjects.Particles.ParticleEmitter }[] = [];
   private spikes: Phaser.Geom.Rectangle[] = [];
   private bg: { s: Phaser.GameObjects.TileSprite; f: number }[] = [];
@@ -174,6 +182,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     this.shrines = [];
     this.hearts = [];
     this.traps = [];
+    this.trapHits = new Map();
+    this.stones = [];
+    this.sands = [];
+    this.jets = [];
     this.winds = [];
     this.spikes = [];
     this.bg = [];
@@ -199,6 +211,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     this.controls = new Input(this);
     this.feel = new Feel(this);
     ensureSkin(this);
+    makeTrapTextures(this);
 
     for (const l of BACKGROUNDS[this.level.bg]) {
       const s = this.add.tileSprite(0, 0, GAME_W, GAME_H, l.key).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.bg);
@@ -261,6 +274,19 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
           break;
         case 'spiketrap':
           this.traps.push(new SpikeTrap(this, x, y, w, Number(props.offset ?? 0)));
+          break;
+        case 'stone': {
+          // hangs from the ceiling: find the solid tile above
+          let cy = y;
+          while (cy > 0 && !(ground.getTileAtWorldXY(x, cy - 1)?.collides ?? false)) cy -= TILE;
+          this.stones.push(new FallingStone(this, x, y - TILE, cy));
+          break;
+        }
+        case 'sandpit':
+          this.sands.push(new SandPit(this, x, y, w, h));
+          break;
+        case 'firejet':
+          this.jets.push(new FireJet(this, x, y, Number(props.height ?? 3) * TILE, Number(props.period ?? 3000), Number(props.offset ?? 0)));
           break;
         case 'crumble':
           for (let cx = x; cx < x + w; cx += TILE) this.crumbles.add(new Crumble(this, cx, y));
@@ -1212,8 +1238,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     if (!p.dead && pb.top > this.physics.world.bounds.bottom - 70) p.fellIntoSpikes(this.lastSafe.x, this.lastSafe.y);
     for (const t of this.traps) {
       t.update(this.now);
-      if (t.state === 'up' && Phaser.Geom.Intersects.RectangleToRectangle(pr, t.rect)) p.hurt(1, p.x - p.facing * 4);
+      if (t.state !== 'up') continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(pr, t.rect)) p.hurt(T.trapDamage, p.x - p.facing * 4);
+      this.trapEnemies(t.rect, T.trapEnemyDamage, t);
     }
+    this.updateTraps(pr);
     for (const w of this.winds) {
       const on = w.z.update(this.now);
       w.fx.emitting = on;
@@ -1222,7 +1251,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
     if (p.grounded && p.mode === 'move') {
       const near = this.spikes.some((s) => p.x > s.x - 24 && p.x < s.right + 24);
       const onCrumble = (this.crumbles.getChildren() as Crumble[]).some((c) => p.x > c.x - 8 && p.x < c.x + 24 && Math.abs(pb.bottom - c.y) < 4);
-      if (!near && !onCrumble) this.lastSafe = { x: p.x, y: pb.bottom };
+      const sandy = this.sands.some((s) => p.x > s.rect.x - 20 && p.x < s.rect.right + 20);
+      if (!near && !onCrumble && !sandy) this.lastSafe = { x: p.x, y: pb.bottom };
     }
     for (const c of this.checkpoints) {
       if (Math.abs(c.x - p.x) < 12 && Math.abs(c.y - pb.bottom) < 24 && c.light()) {
@@ -1276,6 +1306,99 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld {
       this.boss.setActive(true);
     }
     if (this.exitZone && Phaser.Geom.Intersects.RectangleToRectangle(pr, this.exitZone) && !this.boss?.alive) this.complete();
+  }
+
+  /** Traps hurt enemies too (each trap hits each enemy at most every 0.6 s). */
+  private trapEnemies(rect: Phaser.Geom.Rectangle, damage: number, src: unknown, burn = false): void {
+    for (const e of this.enemies) {
+      if (!e.alive || e.isBoss) continue;
+      const b = e.arcade;
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(rect, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) continue;
+      let hits = this.trapHits.get(src);
+      if (!hits) this.trapHits.set(src, (hits = new Map<Enemy, number>()));
+      if (this.now - (hits.get(e) ?? -1e9) < 600) continue;
+      hits.set(e, this.now);
+      e.takeHit(damage, rect.centerX, 90, 160, true);
+      if (burn && e.alive) e.ignite(this.now);
+      this.feel.burst('embers', b.center.x, b.center.y, 8);
+      sfx('hit');
+    }
+  }
+
+  private updateTraps(pr: Phaser.Geom.Rectangle): void {
+    const p = this.player;
+    // falling stones: anyone underneath sets them off
+    for (const st of this.stones) {
+      if (st.phase === 'idle') {
+        const zone = st.triggerZone(160);
+        let below = false;
+        for (let yy = zone.y; yy < zone.bottom; yy += TILE) if (this.isSolidAt(st.x, yy)) { zone.height = yy - zone.y; break; }
+        if (!p.dead && Phaser.Geom.Intersects.RectangleToRectangle(pr, zone)) below = true;
+        for (const e of this.enemies) if (e.alive && Phaser.Geom.Intersects.RectangleToRectangle(e.getBounds(), zone)) below = true;
+        if (below) {
+          st.phase = 'shake';
+          st.stateAt = this.now;
+          this.feel.burst('dust', st.x, st.y, 4);
+          this.tweens.add({ targets: st, angle: { from: -6, to: 6 }, duration: 60, yoyo: true, repeat: 3 });
+        }
+      } else if (st.phase === 'shake' && this.now - st.stateAt > 420) {
+        st.phase = 'fall';
+        st.vy = 0;
+        st.setAngle(0);
+        st.release();
+      } else if (st.phase === 'fall') {
+        st.vy = Math.min(520, st.vy + 1100 * (1 / 60));
+        st.y += st.vy / 60;
+        const r = st.bounds();
+        if (!p.dead && Phaser.Geom.Intersects.RectangleToRectangle(pr, r)) p.hurt(T.stoneDamage, st.x);
+        this.trapEnemies(r, T.stoneEnemyDamage, st);
+        if (this.isSolidAt(st.x, r.bottom + 1) || st.y > this.physics.world.bounds.bottom) {
+          st.phase = 'gone';
+          st.stateAt = this.now;
+          st.setAlpha(0);
+          this.feel.burst('shards', st.x, r.bottom - 4, 12);
+          this.feel.burst('dust', st.x, r.bottom, 8);
+          this.feel.shake(T.shakeLight * 2, 160);
+          sfx('stone');
+          this.trapHits.delete(st);
+        }
+      } else if (st.phase === 'gone' && this.now - st.stateAt > 3500) st.reset();
+    }
+    // quicksand
+    p.inSand = false;
+    for (const sp of this.sands) {
+      if (!p.dead && Phaser.Geom.Intersects.RectangleToRectangle(pr, sp.rect)) {
+        p.inSand = true;
+        if (Math.random() < 0.2) this.feel.burst('sand', p.x, sp.rect.y, 1);
+        if (pr.top > sp.rect.y + 3) {
+          // swallowed: hurt and back to safe ground
+          sfx('sink');
+          p.fellIntoSpikes(this.lastSafe.x, this.lastSafe.y);
+        }
+      }
+      for (const e of this.enemies) {
+        if (!e.alive || e.isBoss || !e.arcade.allowGravity) continue;
+        const b = e.arcade;
+        if (!Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height), sp.rect)) continue;
+        b.setVelocityX(b.velocity.x * 0.5);
+        if (b.velocity.y > 18) b.setVelocityY(18);
+        if (b.top > sp.rect.y + 2) {
+          sfx('sink');
+          this.feel.burst('sand', b.center.x, sp.rect.y, 10);
+          e.die();
+        }
+      }
+    }
+    // fire jets
+    const cam = this.cameras.main;
+    for (const j of this.jets) {
+      if (j.update(this.now) && j.x > cam.scrollX - 32 && j.x < cam.scrollX + GAME_W + 32) sfx('flame');
+      if (j.state !== 'fire') continue;
+      if (!p.dead && Phaser.Geom.Intersects.RectangleToRectangle(pr, j.rect)) p.hurt(T.trapDamage, j.x);
+      this.trapEnemies(j.rect, T.trapEnemyDamage, j, true);
+    }
+    // enemies that fell out of the world are gone
+    for (const e of this.enemies) if (e.alive && e.y > this.physics.world.bounds.bottom - 40) e.die();
   }
 
   private updateCamera(dt: number): void {

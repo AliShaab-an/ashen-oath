@@ -332,6 +332,15 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=1, lean=3, hip_drop=5, front=(6, 0), back=(-5, 0), hand=(6, 9), weapon='none', fist=2, cape=(3, 1)),
         rakan(t=2, lean=1, hip_drop=1, front=(4, 0), back=(-3, 0), hand=(4, 6), weapon='khopesh', blade=50),
     ]
+    # Ledge hang (both hands up on the edge, legs dangling) and the climb over it
+    a['hang'] = [
+        rakan(t=0, hand=(3, -10), bhand=(5, -9), front=(1, 1), back=(-1, 0), weapon='none', cape=(0, -2), head=(0, 1)),
+        rakan(t=1, hand=(3, -10), bhand=(5, -9), front=(2, 1), back=(-2, 0), weapon='none', cape=(1, -2), head=(0, 1)),
+    ]
+    a['climb'] = [
+        rakan(t=0, lean=2, hand=(3, -5), bhand=(5, -5), front=(4, 7), back=(-2, 3), weapon='none', cape=(1, -1)),
+        rakan(t=1, lean=3, hip_drop=4, dy=1, hand=(5, 3), bhand=(4, 4), front=(5, 0), back=(-4, 2), weapon='none', cape=(2, 0)),
+    ]
     # Phase 1 combat poses, one sheet per weapon (khopesh / maul / javelin)
     for suffix, wpn in (('', 'khopesh'), ('_maul', 'maul'), ('_jav', 'javelin')):
         # Parry: snap the weapon up across the body (guard), hold, ease back

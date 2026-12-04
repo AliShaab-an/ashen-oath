@@ -305,3 +305,143 @@ export class WindZone {
     return this.active;
   }
 }
+
+// ============================================================================ Phase 2 traps
+// Every trap here hurts enemies as well as Rakan: lure foes into them.
+
+/** Draws the small trap textures once (no files needed). */
+export function makeTrapTextures(scene: Phaser.Scene): void {
+  const tx = scene.textures;
+  if (!tx.exists('trap_stone')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x3a2a24).fillRect(0, 0, 16, 14);
+    g.fillStyle(0x8a6a4c).fillRect(1, 1, 14, 11);
+    g.fillStyle(0xb08a60).fillRect(2, 2, 11, 3);
+    g.fillStyle(0x5a4234).fillRect(3, 7, 4, 1).fillRect(9, 9, 4, 1).fillRect(7, 5, 1, 4);
+    g.fillStyle(0x2a1e1a).fillRect(4, 12, 8, 2);
+    g.generateTexture('trap_stone', 16, 14);
+    g.destroy();
+  }
+  if (!tx.exists('trap_chain')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x6e6a7a).fillRect(1, 0, 2, 3).fillRect(1, 5, 2, 3);
+    g.fillStyle(0x3a3848).fillRect(0, 3, 4, 2);
+    g.generateTexture('trap_chain', 4, 8);
+    g.destroy();
+  }
+  if (!tx.exists('trap_sand')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xc8965a).fillRect(0, 0, 16, 16);
+    g.fillStyle(0xe0b070).fillRect(0, 0, 16, 2);
+    const dots: [number, number, number][] = [
+      [2, 4, 0xa87a48], [9, 6, 0xa87a48], [5, 10, 0xb88a50], [12, 12, 0xa87a48], [14, 3, 0xd8a868], [7, 14, 0xa07040], [1, 13, 0xd8a868],
+    ];
+    for (const [x, y, c] of dots) g.fillStyle(c).fillRect(x, y, 2, 1);
+    g.generateTexture('trap_sand', 16, 16);
+    g.destroy();
+  }
+  if (!tx.exists('trap_jet')) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x1c1a24).fillRect(0, 2, 14, 6);
+    g.fillStyle(0x6e5a48).fillRect(1, 3, 12, 4);
+    g.fillStyle(0xb08048).fillRect(1, 3, 12, 1);
+    g.fillStyle(0x0e0c10).fillRect(4, 0, 6, 4);
+    g.fillStyle(0xbe281e).fillRect(5, 1, 4, 2);
+    g.generateTexture('trap_jet', 14, 8);
+    g.destroy();
+  }
+}
+
+/** A stone hanging from a chain. Anyone walking underneath: it shakes, then drops and shatters. */
+export class FallingStone extends Phaser.GameObjects.Image {
+  phase: 'idle' | 'shake' | 'fall' | 'gone' = 'idle';
+  vy = 0;
+  stateAt = 0;
+  readonly home: { x: number; y: number };
+  private chain: Phaser.GameObjects.TileSprite;
+  constructor(scene: Phaser.Scene, x: number, y: number, ceilingY: number) {
+    super(scene, x, y, 'trap_stone');
+    scene.add.existing(this);
+    this.setOrigin(0.5, 0).setDepth(DEPTH.props);
+    this.home = { x, y };
+    const len = Math.max(0, y - ceilingY);
+    this.chain = scene.add.tileSprite(x, ceilingY, 4, Math.max(1, len), 'trap_chain').setOrigin(0.5, 0).setDepth(DEPTH.props - 1);
+    this.chain.setVisible(len > 0);
+  }
+  bounds(): Phaser.Geom.Rectangle {
+    return new Phaser.Geom.Rectangle(this.x - 7, this.y + 2, 14, 12);
+  }
+  /** The column under the stone where walking triggers it. */
+  triggerZone(depth: number): Phaser.Geom.Rectangle {
+    return new Phaser.Geom.Rectangle(this.x - 14, this.y + 14, 28, depth);
+  }
+  reset(): void {
+    this.phase = 'idle';
+    this.vy = 0;
+    this.setPosition(this.home.x, this.home.y).setAlpha(0).setAngle(0);
+    this.scene.tweens.add({ targets: this, alpha: 1, duration: 400 });
+    this.chain.setVisible(true);
+  }
+  release(): void {
+    this.chain.setVisible(false);
+  }
+}
+
+/** Quicksand: whoever stands in it is slowed and sinks; sinking all the way hurts (enemies die). */
+export class SandPit {
+  readonly rect: Phaser.Geom.Rectangle;
+  constructor(scene: Phaser.Scene, x: number, y: number, w: number, h: number) {
+    this.rect = new Phaser.Geom.Rectangle(x, y, w, h);
+    scene.add.tileSprite(x, y, w, h, 'trap_sand').setOrigin(0).setDepth(DEPTH.props + 2).setAlpha(0.92);
+    const fx = scene.add.particles(0, 0, 'particles', {
+      frame: [0, 1, 7],
+      x: { min: x, max: x + w },
+      y: { min: y - 1, max: y + 2 },
+      lifespan: { min: 400, max: 900 },
+      speedY: { min: -14, max: -4 },
+      speedX: { min: -6, max: 6 },
+      alpha: { start: 0.8, end: 0 },
+      frequency: Math.max(60, 600 - w * 4),
+    });
+    fx.setDepth(DEPTH.props + 3);
+  }
+}
+
+/** A nozzle in the floor: sputters (warning), then a column of fire. */
+export class FireJet {
+  state: 'idle' | 'warn' | 'fire' = 'idle';
+  readonly rect: Phaser.Geom.Rectangle;
+  readonly flame: Phaser.GameObjects.Particles.ParticleEmitter;
+  readonly glow: Phaser.GameObjects.Image;
+  readonly hitAt = new Map<unknown, number>();
+  constructor(scene: Phaser.Scene, readonly x: number, readonly y: number, readonly height: number, readonly period: number, readonly offset: number) {
+    this.rect = new Phaser.Geom.Rectangle(x - 6, y - height, 12, height);
+    scene.add.image(x, y, 'trap_jet').setOrigin(0.5, 1).setDepth(DEPTH.props + 1);
+    this.flame = scene.add.particles(x, y - 4, 'particles', {
+      frame: [3, 3, 4, 5],
+      lifespan: { min: 260, max: 420 },
+      speedY: { min: -height * 2.6, max: -height * 3.4 },
+      speedX: { min: -14, max: 14 },
+      scale: { start: 1.6, end: 0.6 },
+      alpha: { start: 1, end: 0 },
+      frequency: 12,
+      emitting: false,
+    });
+    this.flame.setDepth(DEPTH.fx);
+    this.glow = scene.add.image(x, y - height / 2, 'glow').setTint(0xff6e28).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.glow);
+    this.glow.setScale(0.5, height / 40).setAlpha(0);
+  }
+  /** Cycle (period ms): idle, 550 ms warning, 950 ms of fire. Returns true when the fire starts. */
+  update(now: number): boolean {
+    const t = (now + this.offset) % this.period;
+    const s: FireJet['state'] = t < this.period - 1500 ? 'idle' : t < this.period - 950 ? 'warn' : 'fire';
+    if (s === this.state) {
+      if (s === 'warn' && Math.random() < 0.35) this.flame.explode(1, this.x, this.y - 4);
+      return false;
+    }
+    this.state = s;
+    this.flame.emitting = s === 'fire';
+    this.glow.setAlpha(s === 'fire' ? 0.55 : 0);
+    return s === 'fire';
+  }
+}

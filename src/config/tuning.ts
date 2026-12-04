@@ -115,6 +115,15 @@ export const T = {
 
   // ---------------------------------------------------------------- enemies (shared)
   enemyFlashBeforeAttack: true,
+  /** Rakan behind an enemy: noticed after this long ("?" then "!"). Twice as fast when close. */
+  enemyNoticeBehindMs: 750,
+  /** An alerted enemy keeps chasing this long after losing sight. */
+  enemyMemoryMs: 1800,
+  /** Trap damage. */
+  trapDamage: 20,
+  trapEnemyDamage: 2,
+  stoneDamage: 25,
+  stoneEnemyDamage: 4,
 };
 
 export type TuningKey = keyof typeof T;

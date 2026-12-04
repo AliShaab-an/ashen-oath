@@ -55,7 +55,11 @@ export type SfxName =
   | 'parryWhiff'
   | 'crit'
   | 'plunge'
-  | 'plungeLand';
+  | 'plungeLand'
+  | 'alert'
+  | 'flame'
+  | 'stone'
+  | 'sink';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -206,6 +210,10 @@ const BANK: Record<SfxName, () => void> = {
   crit: () => (noise(0.18, 0.6, 400), tone(160, 50, 0.24, 'square', 0.25), tone(1400, 700, 0.18, 'triangle', 0.12)),
   plunge: () => noise(0.22, 0.2, 700, 0, sfxBus, undefined, 5000),
   plungeLand: () => (noise(0.18, 0.5, 200, 0, sfxBus, undefined, 2500), tone(110, 45, 0.2, 'square', 0.2)),
+  alert: () => (tone(700, 1100, 0.06, 'square', 0.07), tone(1100, 1100, 0.05, 'square', 0.06, 0.06)),
+  flame: () => noise(0.5, 0.22, 300, 0, sfxBus, undefined, 2200),
+  stone: () => (noise(0.28, 0.55, 150, 0, sfxBus, undefined, 1800), tone(90, 40, 0.25, 'square', 0.2)),
+  sink: () => noise(0.25, 0.12, 200, 0, sfxBus, undefined, 900),
   deflect: () => (tone(1500, 900, 0.08, 'square', 0.1), noise(0.05, 0.25, 3000)),
   wallBreak: () => (noise(0.45, 0.6, 100, 0, sfxBus, undefined, 2500), tone(90, 35, 0.35, 'triangle', 0.3)),
   secret: () => [587.3, 740, 880, 1174.7].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.11, i * 0.08)),

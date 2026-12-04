@@ -121,6 +121,95 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return !p.dead && Math.abs(p.x - this.x) < this.def.sight && Math.abs(p.y - this.y) < 56;
   }
 
+  // ------------------------------------------------------------------ awareness
+  // In front: noticed at once. Behind: a "?" grows for a moment first (sneak up and strike).
+  // Once alert, an enemy remembers Rakan for a while after losing sight of him.
+
+  private suspicion = 0;
+  private alertUntil = 0;
+  private lastAwareCheck = 0;
+  private alertMark?: Phaser.GameObjects.Text;
+
+  get alert(): boolean {
+    return this.lvl.now < this.alertUntil;
+  }
+
+  protected aware(): boolean {
+    const p = this.lvl.player;
+    const now = this.lvl.now;
+    const dt = Math.min(50, now - this.lastAwareCheck);
+    this.lastAwareCheck = now;
+    if (p.dead) {
+      this.alertUntil = 0;
+      this.suspicion = 0;
+      this.showAlert(null);
+      return false;
+    }
+    if (!this.sees()) {
+      this.suspicion = Math.max(0, this.suspicion - dt);
+      if (this.suspicion <= 0 && !this.alert) this.showAlert(null);
+      return this.alert;
+    }
+    const dx = p.x - this.x;
+    const inFront = dx * this.facing >= 0 || Math.abs(dx) < 12;
+    if (this.alert || inFront || this.def.sight >= 1000) {
+      if (!this.alert) this.showAlert('!');
+      this.alertUntil = now + T.enemyMemoryMs;
+      this.suspicion = 0;
+      return true;
+    }
+    // behind: build up suspicion (faster when Rakan is close or attacking)
+    const close = Math.abs(dx) < 36 || p.mode === 'attack';
+    this.suspicion += dt * (close ? 2 : 1);
+    this.showAlert('?');
+    if (this.suspicion >= T.enemyNoticeBehindMs) {
+      this.face(dx >= 0 ? 1 : -1);
+      this.showAlert('!');
+      this.alertUntil = now + T.enemyMemoryMs;
+      this.suspicion = 0;
+      return true;
+    }
+    return false;
+  }
+
+  /** Being hit always alerts. */
+  protected alarm(): void {
+    if (!this.alert) this.showAlert('!');
+    this.alertUntil = this.lvl.now + T.enemyMemoryMs;
+  }
+
+  private showAlert(t: '?' | '!' | null): void {
+    if (t === null || this.ai === 'dead') {
+      this.alertMark?.destroy();
+      this.alertMark = undefined;
+      return;
+    }
+    if (this.alertMark?.text === t) return;
+    this.alertMark?.destroy();
+    const m = this.scene.add
+      .text(this.x, this.arcade.y - 6, t, {
+        fontFamily: 'monospace',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: t === '!' ? '#FF6E28' : '#E8DEC4',
+        stroke: '#0E101C',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.fx + 2);
+    this.alertMark = m;
+    if (t === '!') {
+      sfx('alert');
+      this.scene.tweens.add({ targets: m, scale: { from: 1.7, to: 1 }, duration: 140, ease: 'Back.out' });
+      this.scene.time.delayedCall(650, () => {
+        if (this.alertMark === m) {
+          m.destroy();
+          this.alertMark = undefined;
+        }
+      });
+    }
+  }
+
   protected floorAhead(): boolean {
     const b = this.arcade;
     return this.lvl.isSolidAt(this.x + this.facing * (this.def.body.w / 2 + 4), b.bottom + 4);
@@ -170,6 +259,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
         else p.hurt(this.def.damage, this.x);
       }
     }
+    this.alertMark?.setPosition(this.x, this.arcade.y - 6);
     if (this.mark) {
       if (this.ai === 'stunned' || this.lvl.now <= this.vulnerableUntil) this.mark.setPosition(this.x, this.arcade.y - 8);
       else this.clearMark();
@@ -281,6 +371,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   takeHit(damage: number, fromX: number, knockback: number, launch: number, _guardBreak = false): boolean {
     if (this.ai === 'dead') return false;
     this.hp -= damage;
+    this.alarm();
     const dir: 1 | -1 = this.x >= fromX ? 1 : -1;
     const k = 1 - this.def.knockbackResist;
     this.lvl.feel.flash(this);
@@ -303,6 +394,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   die(dir: 1 | -1 = 1): void {
     this.ai = 'dead';
     this.clearMark();
+    this.showAlert(null);
     this.flashTimer?.remove();
     this.arcade.setAllowGravity(true);
     this.arcade.setVelocity(dir * 60, -80);
@@ -333,6 +425,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   reset(): void {
     if (this.ai === 'dead') return;
     this.clearMark();
+    this.showAlert(null);
+    this.alertUntil = 0;
+    this.suspicion = 0;
     this.vulnerableUntil = 0;
     this.hp = this.def.hp;
     this.arcade.reset(this.home.x, this.home.y);
@@ -355,7 +450,7 @@ export class Husk extends Enemy {
     switch (this.ai) {
       case 'idle':
       case 'patrol': {
-        if (this.sees()) {
+        if (this.aware()) {
           this.setAi('chase');
           break;
         }
@@ -368,7 +463,7 @@ export class Husk extends Enemy {
         break;
       }
       case 'chase': {
-        if (!this.sees()) {
+        if (!this.aware()) {
           this.setAi('patrol');
           break;
         }
@@ -380,7 +475,9 @@ export class Husk extends Enemy {
           this.telegraph(d.windupMs);
           break;
         }
-        const blocked = !this.floorAhead() || this.wallAhead();
+        // an alert chaser is reckless: it follows Rakan over an edge (into pits, sand and traps)
+        const lured = Math.abs(dx) > 24 && p.arcade.bottom >= b.bottom - 8;
+        const blocked = this.wallAhead() || (!this.floorAhead() && !lured);
         b.setVelocityX(blocked ? 0 : this.facing * d.chaseSpeed);
         this.anim(blocked ? 'idle' : 'move');
         break;
@@ -446,7 +543,7 @@ export class Archer extends Enemy {
       case 'patrol':
       case 'chase':
         this.anim('idle');
-        if (this.sees()) {
+        if (this.aware()) {
           this.face(this.dirToPlayer());
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
@@ -504,7 +601,7 @@ export class Swarm extends Enemy {
       case 'chase': {
         // hover and drift above the player, keeping the home height
         const bob = Math.sin(now / 260 + this.home.x) * 10;
-        const near = this.sees();
+        const near = this.aware();
         const tx = near ? Phaser.Math.Clamp(p.x - this.facing * 40, this.home.x - 120, this.home.x + 120) : this.home.x;
         b.setVelocity(Phaser.Math.Clamp((tx - this.x) * 2, -d.chaseSpeed, d.chaseSpeed), (this.home.y + bob - this.y) * 3);
         if (near) this.face(this.dirToPlayer());

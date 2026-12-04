@@ -24,11 +24,13 @@ export interface World {
   /** Down strike landed on the floor (Quake Maul shockwave, dust). */
   plungeLanded(x: number, y: number, a: AttackDef): void;
   onPlayerChanged(): void;
+  /** Solid tile (or crumble) at a world point: used for ledge grabs. */
+  isSolidAt(x: number, y: number): boolean;
   onPlayerDeath(): void;
   toast(text: string): void;
 }
 
-export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'ash' | 'hurt' | 'dead';
+export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'hang' | 'climb' | 'ash' | 'hurt' | 'dead';
 type Phase = 'startup' | 'active' | 'recovery';
 
 const BODY_W = 12;
@@ -39,6 +41,9 @@ const JAVELIN_REGEN_MS = 3500;
 const REGEN_PER_QUIVER_MS = 700;
 /** Pose sheet suffix per weapon family (rakan_parry, rakan_parry_maul, rakan_parry_jav...). */
 const POSE: Record<string, string> = { khopesh: '', maul: '_maul', javelins: '_jav' };
+const CLIMB_MS = 230;
+/** Hanging: the body top sits this far below the ledge top (hands on the edge). */
+const HANG_DROP = 4;
 
 /**
  * Rakan. A small state machine (move / attack / plunge / dash / parry / ash / hurt / dead) with
@@ -56,6 +61,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   ammo = 0;
   maxAmmo = 0;
   godMode = false;
+  /** Set by the level each frame: standing in quicksand (slow, sinking, weak jumps). */
+  inSand = false;
 
   private lastGroundedAt = -1e9;
   private wasGrounded = true;
@@ -78,6 +85,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private parryStart = -1e9;
   private parryHit = false;
   private parryEndAt = 0;
+  private ledge = { x: 0, top: 0 };
+  private hangAt = 0;
+  private lastHangEnd = -1e9;
+  private climbStart = 0;
+  private climbFrom = { x: 0, y: 0 };
   private iframesUntil = 0;
   private stunUntil = 0;
   private ashStart = 0;
@@ -278,6 +290,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       case 'plunge':
         this.updatePlunge(now);
         break;
+      case 'hang':
+        this.updateHang(now);
+        break;
+      case 'climb':
+        this.updateClimb(now);
+        break;
       case 'ash':
         this.updateAsh(now, dt);
         break;
@@ -319,7 +337,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private run(dt: number, airScale = 1): void {
     const b = this.arcade;
     const dir = this.lvl.controls.axisX();
-    const target = dir * T.runSpeed;
+    const target = dir * T.runSpeed * (this.inSand ? 0.4 : 1);
     const reversing = dir !== 0 && Math.sign(b.velocity.x) === -dir;
     let rate: number;
     if (this.grounded) rate = dir === 0 || reversing ? T.groundDecel : T.groundAccel;
@@ -335,7 +353,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** A jump is possible: on the ground (with coyote time) or a double jump is left. */
   private canJump(now: number): boolean {
-    return now - this.lastGroundedAt <= T.coyoteMs || this.airJumps < T.airJumps;
+    return this.inSand || now - this.lastGroundedAt <= T.coyoteMs || this.airJumps < T.airJumps;
   }
 
   private tryJump(now: number): boolean {
@@ -343,9 +361,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!inp.buffered('jump', now, T.jumpBufferMs) || !this.canJump(now)) return false;
     inp.consume('jump', now, T.jumpBufferMs);
     this.landUntil = 0;
-    if (now - this.lastGroundedAt <= T.coyoteMs) {
+    if (this.inSand || now - this.lastGroundedAt <= T.coyoteMs) {
       this.lastGroundedAt = -1e9;
-      this.arcade.setVelocityY(-T.jumpVelocity);
+      this.arcade.setVelocityY(-T.jumpVelocity * (this.inSand ? 0.75 : 1));
       this.lvl.feel.burst('dust', this.x, this.arcade.bottom, 4);
       sfx('jump');
     } else {
@@ -358,6 +376,101 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       sfx('jump2');
     }
     return true;
+  }
+
+  // ------------------------------------------------------------------ ledge hang / climb
+
+  /** Falling past a ledge corner while moving toward it: grab it. */
+  private tryLedge(now: number): boolean {
+    const b = this.arcade;
+    const inp = this.lvl.controls;
+    if (this.grounded || this.inSand || b.velocity.y < -20 || now - this.lastHangEnd < 280 || inp.down.down) return false;
+    const toward = inp.axisX() === this.facing || (this.facing > 0 ? b.blocked.right : b.blocked.left);
+    if (!toward) return false;
+    const solid = (x: number, y: number): boolean => this.lvl.isSolidAt(x, y);
+    const fx = this.facing > 0 ? b.right + 2 : b.left - 2;
+    const top = Math.floor((b.top + 8) / 16) * 16; // the tile row whose top edge is near the hands
+    if (top < b.top - 7 || top > b.top + 8) return false;
+    if (!solid(fx, top + 4) || solid(fx, top - 4) || solid(fx, top - 20)) return false; // a corner, with room above
+    if (solid(b.center.x, top - 4) || solid(b.center.x, top + 2)) return false; // nothing over Rakan's own head
+    const edge = this.facing > 0 ? Math.floor(fx / 16) * 16 : Math.floor(fx / 16) * 16 + 16;
+    this.ledge = { x: edge, top };
+    this.mode = 'hang';
+    this.atk = null;
+    this.hangAt = now;
+    this.airJumps = 0;
+    this.airDashes = 0;
+    this.airAttacks = 0;
+    b.setAllowGravity(false);
+    b.setVelocity(0, 0);
+    b.reset(edge - this.facing * (BODY_W / 2), top + HANG_DROP + BODY_H);
+    this.lvl.feel.burst('dust', edge, top, 3);
+    sfx('step');
+    return true;
+  }
+
+  private updateHang(now: number): void {
+    const b = this.arcade;
+    const inp = this.lvl.controls;
+    b.setVelocity(0, 0);
+    const away = inp.axisX() === -this.facing;
+    if (inp.consume('jump', now, T.jumpBufferMs)) {
+      this.releaseBody();
+      this.mode = 'move';
+      this.lastHangEnd = now;
+      if (away) {
+        // leap away from the wall
+        this.face(-this.facing);
+        b.setVelocity(this.facing * T.runSpeed, -T.jumpVelocity * 0.9);
+        sfx('jump');
+      } else this.startClimb(now);
+      return;
+    }
+    if (inp.down.down || (away && now - this.hangAt > 120)) {
+      this.releaseBody();
+      this.mode = 'move';
+      this.lastHangEnd = now;
+      return;
+    }
+    if ((inp.down.up || inp.axisX() === this.facing) && now - this.hangAt > 140) this.startClimb(now);
+    else if (inp.consume('attack', now, T.attackBufferMs)) this.startClimb(now);
+  }
+
+  private startClimb(now: number): void {
+    this.mode = 'climb';
+    this.climbStart = now;
+    this.climbFrom = { x: this.x, y: this.y };
+    const b = this.arcade;
+    b.setAllowGravity(false);
+    b.checkCollision.none = true;
+    b.setVelocity(0, 0);
+    sfx('jump');
+  }
+
+  private updateClimb(now: number): void {
+    const t = Math.min(1, (now - this.climbStart) / CLIMB_MS);
+    const b = this.arcade;
+    const endX = this.ledge.x + this.facing * 7;
+    const endY = this.ledge.top;
+    // up first, then over the edge
+    const up = Math.min(1, t / 0.6);
+    const over = Math.max(0, (t - 0.45) / 0.55);
+    b.reset(this.climbFrom.x + (endX - this.climbFrom.x) * over, this.climbFrom.y + (endY - this.climbFrom.y) * up);
+    if (t >= 1) {
+      this.releaseBody();
+      b.reset(endX, endY);
+      this.mode = 'move';
+      this.lastHangEnd = now;
+      this.landUntil = now + 90;
+      this.lvl.feel.burst('dust', endX, endY, 4);
+    }
+  }
+
+  /** Back to normal physics after a hang / climb. */
+  private releaseBody(): void {
+    const b = this.arcade;
+    b.setAllowGravity(true);
+    b.checkCollision.none = false;
   }
 
   // ------------------------------------------------------------------ dash
@@ -541,6 +654,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private updateMove(now: number, dt: number): void {
     this.run(dt);
+    if (this.tryLedge(now)) return;
     if (this.tryJump(now)) return;
     if (this.tryDash(now)) return;
     if (this.lvl.controls.consume('attack', now, T.attackBufferMs)) this.startAttack(now);
@@ -702,6 +816,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const b = this.arcade;
     const vy = b.velocity.y;
     let mult: number;
+    if (this.inSand && vy > 22) b.setVelocityY(22);
     if (this.grounded) mult = 1;
     else if (vy < 0) {
       // every jump is full height: no need to hold the button
@@ -733,6 +848,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       case 'plunge':
         this.showFrame(`rakan_plunge${POSE[this.weaponId] ?? ''}`, this.phase === 'active' ? Math.floor(now / 60) % 2 : 0);
         return;
+      case 'hang':
+        this.anim('rakan_hang');
+        return;
+      case 'climb':
+        this.showFrame('rakan_climb', now - this.climbStart < CLIMB_MS * 0.5 ? 0 : 1);
+        return;
       case 'hurt':
         this.anim('rakan_hurt');
         return;
@@ -763,6 +884,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const now = this.lvl.now;
     this.health = Math.max(0, this.health - damage);
     this.atk = null;
+    this.releaseBody();
     this.mode = 'hurt';
     this.stunUntil = now + T.hurtStunMs;
     this.iframesUntil = now + T.hurtIframesMs;
@@ -792,6 +914,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Respawn (checkpoint) or revive in place (Rise Again). */
   respawn(x: number, feetY: number): void {
+    this.releaseBody();
     this.health = this.maxHealth;
     this.mode = 'move';
     this.atk = null;
@@ -807,7 +930,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const god = this.godMode;
     this.iframesUntil = 0;
     this.godMode = false;
-    if (this.mode === 'ash' || this.mode === 'dash' || this.mode === 'parry' || this.mode === 'plunge') this.mode = 'move';
+    this.releaseBody();
+    if (this.mode !== 'hurt' && this.mode !== 'move' && this.mode !== 'attack') this.mode = 'move';
     this.hurt(T.spikeDamage, this.x);
     this.godMode = god;
     if (!this.dead) {
