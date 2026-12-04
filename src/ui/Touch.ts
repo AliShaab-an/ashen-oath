@@ -23,8 +23,9 @@ interface Btn {
 /**
  * Multi-touch buttons sized for thumbs.
  *  Left thumb: big move arrows, a down arrow above them (down + ATK in the air = down strike).
- *  Right thumb: JUMP (largest, far right), ATK, DASH and PARRY above them, ASH and SWAP further in.
- * Hit areas are larger than the drawn circles. DASH and PARRY show their recharge as a sweep.
+ *  Right thumb: JUMP (largest, far right), ATK and SPEC(ial) beside it, DASH and PARRY above,
+ *  the two ability slots on top. Tap the weapon on the HUD to switch weapons.
+ * Hit areas are larger than the drawn circles; every skill button shows its recharge as a sweep.
  */
 export class TouchControls {
   private btns = new Map<Action, Btn>();
@@ -73,8 +74,8 @@ export class TouchControls {
     btn(W - 40, H - 100, 17, 'DASH', 'dash');
     btn(W - 96, H - 86, 17, 'PARRY', 'parry');
     btn(W - 146, H - 30, 16, 'SPEC', 'special');
-    btn(W - 150, H - 78, 14, 'ASH', 'ability1');
-    btn(W - 150, H - 118, 13, '', 'ability2');
+    btn(W - 40, H - 148, 14, 'ASH', 'ability1');
+    btn(W - 90, H - 136, 13, '', 'ability2');
     for (const a of ['dash', 'parry', 'special', 'ability1', 'ability2'] as Action[]) {
       const b = this.btns.get(a)!;
       b.cd = scene.add.graphics().setDepth(DEPTH.hud);

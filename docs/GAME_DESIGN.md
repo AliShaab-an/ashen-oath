@@ -68,7 +68,7 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   to the last checkpoint and drops 15% of the gold found in that run (`deathGoldLossPct` in
   economy.json). "Rise Again" (rewarded, once per level) returns him to the checkpoint without
   the loss and with a full Ash meter. In the Trial (one life) Rise Again continues the run once.
-  The choice only shows when there is gold at risk, so respawn stays instant otherwise.
+  The choice only shows when 25+ gold is at risk (or at the boss), so respawn stays instant otherwise.
 - **D4 · Ash Strike is an ability.** It sits in an ability slot like Ember Bolt and Sand Veil
   (it fires from the full Ash meter instead of a cooldown). Slot 1 is free, slot 2 is bought.
   Keys: R weapon special, F slot 1, G slot 2 (touch: SPEC and the two ability buttons).

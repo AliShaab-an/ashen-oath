@@ -1322,7 +1322,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.feel.burst('embers', this.player.x, this.player.y - 14, 24);
     this.feel.shake(T.shakeHeavy, 260);
     // Rise Again (rewarded): story = back at the checkpoint without losing gold; trial = keep the run going
-    const atRisk = this.goldLoss() >= 5;
+    const atRisk = this.goldLoss() >= 25; // small losses: respawn at once (quick respawn)
     const offer = !this.reviveUsed && !(this.run?.revived ?? false) && services.platform.rewardedAvailable() && (this.trial || atRisk || this.bossActive);
     this.time.delayedCall(Math.max(100, T.respawnMs - 300), () => {
       if (offer) {

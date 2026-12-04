@@ -14,7 +14,7 @@ Regenerate the covers with `npm run gen:covers`.
 | `videos/ashen-oath-landscape-1920x1080.mp4` | Preview video, landscape 16:9 (16 s, no audio, opens on the cover) |
 | `videos/ashen-oath-portrait-720x1080.mp4` | Preview video, portrait 2:3 (16 s, follows Rakan) |
 
-The videos show the combo, rolling through an arrow, Ash Strike, a secret wall and the Warden's phase 2. They are captured frame-perfect from the real game (`scripts/video/`). If CrazyGames asks for a 1080-*wide* portrait video, re-encode with `ffmpeg -i ashen-oath-portrait-720x1080.mp4 -vf scale=1080:1620:flags=neighbor out.mp4`.
+The videos show a parry and critical counter, an arrow deflected home to its archer, the down strike, the Spinning Slash special, a fake-wall secret with its gilded chest and Ash Strike. They are captured frame-perfect from the real game (`scripts/video/capture.js` + `frame-server.mjs` + `make-videos.py`). If CrazyGames asks for a 1080-*wide* portrait video, re-encode with `ffmpeg -i ashen-oath-portrait-720x1080.mp4 -vf scale=1080:1620:flags=neighbor out.mp4`.
 
 ## Store text
 

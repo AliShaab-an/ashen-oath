@@ -126,7 +126,7 @@ What exists today and how it compares with the design:
 - Interstitials only between levels through `AdService.gameplayStop/Start`, with a frequency cap in `ads.json`.
 - IAP-ready interface stub, with no real-money purchases.
 
-## Phase 9: release
+## Phase 9: release (done 2026-12-04)
 
 - Full feel-checklist pass on desktop and iPhone.
 - Performance check.
