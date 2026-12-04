@@ -12,7 +12,7 @@ const js = ts.transpileModule(fs.readFileSync('src/data/assets.ts', 'utf8'), {
 }).outputText;
 const manifest = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 const keep = new Set();
-for (const list of [manifest.IMAGES, manifest.BACKGROUND, manifest.SHEETS]) for (const a of list) keep.add(a.path);
+for (const list of [manifest.IMAGES, ...Object.values(manifest.BACKGROUNDS), manifest.SHEETS]) for (const a of list) keep.add(a.path);
 // level maps: `map: 'xxx.json'` entries in src/data/index.ts
 for (const m of fs.readFileSync('src/data/index.ts', 'utf8').matchAll(/map: '([^']+\.json)'/g)) keep.add(`maps/${m[1]}`);
 

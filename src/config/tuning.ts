@@ -20,8 +20,10 @@ export const T = {
   jumpVelocity: 330,
   /** Gravity multiplier while falling: faster fall than rise. */
   fallGravityMult: 1.7,
-  /** Gravity multiplier while rising with jump released: variable jump height. */
-  lowJumpGravityMult: 2.8,
+  /** Second jump in the air (always full height, no need to hold the button). */
+  doubleJumpVelocity: 300,
+  /** Jumps allowed in the air after leaving the ground. */
+  airJumps: 1,
   /** Near the apex (|vy| < this) gravity is halved: a tiny hang for air control. */
   apexHangSpeed: 40,
   maxFallSpeed: 390,
@@ -70,6 +72,18 @@ export const T = {
   /** Death -> respawn at the checkpoint (must stay under 1 s). */
   respawnMs: 650,
 
+  // ---------------------------------------------------------------- Ash meter / Ash Strike
+  ashPerHit: 6,
+  ashPerKill: 14,
+  ashRadius: 76,
+  ashDamage: 4,
+  ashKnockback: 320,
+  hitStopAsh: 150,
+
+  // ---------------------------------------------------------------- Rise Again (rewarded revive)
+  /** Only offered when the checkpoint is at least this far back (px), or during the boss. */
+  reviveMinDistance: 420,
+
   // ---------------------------------------------------------------- enemies (shared)
   enemyFlashBeforeAttack: true,
 };
@@ -85,7 +99,7 @@ export const TUNING_PANEL: [TuningKey, number, number, number][] = [
   ['gravity', 400, 2000, 20],
   ['jumpVelocity', 150, 500, 5],
   ['fallGravityMult', 1, 3, 0.05],
-  ['lowJumpGravityMult', 1, 5, 0.1],
+  ['doubleJumpVelocity', 100, 500, 5],
   ['maxFallSpeed', 200, 700, 10],
   ['coyoteMs', 0, 250, 5],
   ['jumpBufferMs', 0, 300, 5],
@@ -98,4 +112,6 @@ export const TUNING_PANEL: [TuningKey, number, number, number][] = [
   ['shakeLight', 0, 0.02, 0.0005],
   ['shakeHeavy', 0, 0.03, 0.0005],
   ['cameraLead', 0, 80, 2],
+  ['ashPerHit', 0, 30, 1],
+  ['ashRadius', 30, 140, 2],
 ];

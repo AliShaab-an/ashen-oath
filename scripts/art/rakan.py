@@ -54,6 +54,32 @@ def khopesh(c: Canvas, hx, hy, ang, smear=None):
                 c.px('e_bone' if d == 0 else 'e_gold', hx + math.cos(t) * (r - d), hy + math.sin(t) * (r - d))
 
 
+def maul(c: Canvas, hx, hy, ang, smear=None):
+    """Stone Maul: long wooden haft, a heavy sandstone head bound with bronze."""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+    ex, ey = hx + ca * 12, hy + sa * 12
+    c.line('leather', hx - ca * 2, hy - sa * 2, ex, ey, 2)
+    px, py = -sa, ca
+    c.line('sand', ex - px * 4, ey - py * 4, ex + px * 4, ey + py * 4, 5)
+    c.line('bronze', ex + ca * 0 - px * 4, ey - py * 4, ex + px * 4, ey + py * 4, 1)
+    if smear:
+        a0, a1, r = smear
+        for k in range(36):
+            t = math.radians(a0 + (a1 - a0) * k / 35)
+            w = 1 + (3 * k) // 36
+            for d in range(w):
+                c.px('e_sand' if d else 'e_bone', hx + math.cos(t) * (r - d), hy + math.sin(t) * (r - d))
+
+
+def javelin(c: Canvas, hx, hy, ang):
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+    c.line('leather', hx - ca * 7, hy - sa * 7, hx + ca * 9, hy + sa * 9, 1)
+    c.line('bronze', hx + ca * 9, hy + sa * 9, hx + ca * 12, hy + sa * 12, 2)
+    c.px('red', hx - ca * 6, hy - sa * 6 - 1)
+
+
 def cracks(c: Canvas, sh, hand, t):
     """Ember cracks along the cursed arm (shoulder -> hand), pulsing with t."""
     n = 6
@@ -82,6 +108,8 @@ def rakan(
     head=(0, 0),
     eyes='e_org',
     knee_bend=1,
+    weapon='khopesh',
+    fist=0,
 ) -> Canvas:
     c = Canvas(W, H)
     hipY = G - 13 + hip_drop
@@ -128,9 +156,18 @@ def rakan(
     # front (cursed) arm + khopesh
     fs = (sx + 2, shY + 2)
     hnd = (fs[0] + hand[0], fs[1] + hand[1])
-    khopesh(c, hnd[0], hnd[1], blade, smear)
+    if weapon == 'khopesh':
+        khopesh(c, hnd[0], hnd[1], blade, smear)
+    elif weapon == 'maul':
+        maul(c, hnd[0], hnd[1], blade, smear)
+    elif weapon == 'javelin':
+        javelin(c, hnd[0], hnd[1], blade)
     limb(c, 'arm', fs, hnd, 4, 4, -1, 2)
     cracks(c, fs, hnd, t)
+    if fist:  # Ash Strike: the cursed fist blazes
+        c.ell('e_red', hnd[0], hnd[1], fist + 1, fist + 1)
+        c.ell('e_org', hnd[0], hnd[1], fist, fist)
+        c.ell('e_core', hnd[0], hnd[1], max(1, fist - 2), max(1, fist - 2))
     return c
 
 
@@ -270,6 +307,30 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=1, lean=-2, hip_drop=4, front=(4, 0), back=(-4, 0), hand=(3, 8), blade=90),
         rakan(t=2, lean=1, hip_drop=7, front=(6, 0), back=(-2, 0), hand=(6, 8), blade=10, eyes='e_red'),
         corpse(0), corpse(1), corpse(1), corpse(2), corpse(2),
+    ]
+    # Stone Maul: big wind-up over the shoulder, smash into the floor, heavy recovery
+    a['maul'] = [
+        rakan(t=0, lean=-2, hip_drop=1, front=(3, 0), back=(-3, 0), hand=(-3, -5), blade=-120, weapon='maul', cape=(0, -1)),
+        rakan(t=1, lean=-3, dy=-1, front=(3, 1), back=(-3, 0), hand=(-1, -8), blade=-95, weapon='maul', cape=(0, -2)),
+        rakan(t=2, lean=4, hip_drop=4, front=(7, 0), back=(-4, 0), hand=(9, 4), blade=22, weapon='maul', cape=(4, 3), smear=(-100, 22, 15)),
+        rakan(t=0, lean=4, hip_drop=4, front=(7, 0), back=(-4, 0), hand=(9, 5), blade=30, weapon='maul', cape=(4, 1)),
+        rakan(t=1, lean=1, hip_drop=1, front=(4, 0), back=(-3, 0), hand=(5, 5), blade=40, weapon='maul', cape=(2, 0)),
+    ]
+    # Oath Javelin throw
+    a['throw'] = [
+        rakan(t=0, lean=-2, front=(3, 0), back=(-3, 0), hand=(-4, -2), blade=-10, weapon='javelin', bhand=(4, 2)),
+        rakan(t=1, lean=3, front=(5, 0), back=(-3, 0), hand=(8, -1), blade=-5, weapon='none', bhand=(-4, 4), cape=(3, 1)),
+        rakan(t=2, lean=2, front=(5, 0), back=(-3, 0), hand=(7, 3), blade=30, weapon='none', cape=(2, 0)),
+        rakan(t=0, lean=1, front=(4, 0), back=(-3, 0), hand=(4, 6), blade=60, weapon='none'),
+    ]
+    # Ash Strike: gather (fist ignites), rise, slam the ember fist down, hold, recover
+    a['ash'] = [
+        rakan(t=0, lean=-1, hip_drop=3, front=(4, 0), back=(-4, 0), hand=(2, 2), weapon='none', fist=2, cape=(0, -2)),
+        rakan(t=1, lean=-1, dy=-2, front=(3, 2), back=(-3, 1), hand=(1, -9), weapon='none', fist=4, cape=(1, -3), eyes='e_core'),
+        rakan(t=2, lean=2, dy=-2, front=(3, 2), back=(-3, 1), hand=(2, -10), weapon='none', fist=5, cape=(1, -3), eyes='e_core'),
+        rakan(t=0, lean=3, hip_drop=5, front=(6, 0), back=(-5, 0), hand=(6, 9), weapon='none', fist=4, cape=(4, 3), eyes='e_core'),
+        rakan(t=1, lean=3, hip_drop=5, front=(6, 0), back=(-5, 0), hand=(6, 9), weapon='none', fist=2, cape=(3, 1)),
+        rakan(t=2, lean=1, hip_drop=1, front=(4, 0), back=(-3, 0), hand=(4, 6), weapon='khopesh', blade=50),
     ]
     return a
 

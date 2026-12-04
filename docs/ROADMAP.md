@@ -1,0 +1,133 @@
+# Ashen Oath — Roadmap
+
+Every phase follows [GAME_DESIGN.md](GAME_DESIGN.md), which is the source of truth. A phase is
+done only when its features work on desktop **and** iPhone (touch), the build has no errors,
+and the **feel checklist** passes:
+
+> tight controls · hit-stop · screen shake · enemy flash · readable telegraphs ·
+> quick respawn (<1s) · constant small rewards · secrets that feel clever to find
+
+Originality: systems and feel are inspired by Apple Knight 2. All names, art, levels and story
+are our own. Copy none of its assets, names or level layouts.
+
+---
+
+## Phase 0: current build (done)
+
+What exists today and how it compares with the design:
+
+| Area | Today | Design gap |
+|---|---|---|
+| Melee | 3-hit ground combo, air attack that bounces on a hit | Needs a dedicated **downward** air strike |
+| Parry | None (roll/dodge only) | Own button, ~150ms window, ~0.5s cooldown, stun "!", bonus hit |
+| Deflect | None | Hits and parries send arrows back |
+| Dash | Roll with i-frames | Becomes a dash with a cooldown shown on the HUD |
+| Jump | Fixed height plus double jump (**kept**, user's choice) | none |
+| Ledge hang | None | Grab and climb |
+| Health | Hearts | Health **bar** |
+| Enemy AI | Distance-only sight, telegraphs, patrol/chase | Delayed notice from behind; lure-able into traps |
+| Traps | Spikes (player only) | Spikes, falling stones, sand pits, fire jets; they hurt enemies too |
+| Levels | 11 named levels plus the Warden boss | Sunken City 1-1…1-10, boss on 1-10, exactly 2 secrets each, chests |
+| Results | Time, deaths, coins, gold | Chests X/Y, secrets X/2, time, gold; completion % on level select |
+| Shop | Weapons (variants) / Skins / Upgrades tabs | ARMORS / WEAPONS / ABILITIES / COMPANIONS, grid + preview + stats + play |
+| Armors | 6 skins with perks, no levels | Levels 1–5; renamed to match the design |
+| Weapons | Khopesh, Maul, Javelins plus 9 forged variants | Per-weapon special on a cooldown; damage/speed upgrades |
+| Abilities | Ash meter attack only | Ember Bolt, Sand Veil, Ash Strike (1–2 slots) |
+| Companions | None | Desert Falcon, Ember Wisp, Sand Scarab |
+| Currency | Gold | Gold + **Ember Shards** |
+| Data | Weapons/enemies in JSON; shop data in `shop.ts` | All stats, prices and curves in `src/data/*.json` |
+| Modes | Story + Trial of Embers (endless waves) | Trial of the Sands (random levels, 1 life, shards, best streak, unlocks after 1-5) |
+| Ads | Rewarded gold (shop), revive, double gold; interstitials | Offering, Rise Again at checkpoint, double rewards, sealed chest; frequency cap in config; IAP stub |
+
+---
+
+## Phase 1: core combat
+
+- **Parry** on its own button (keyboard key, gamepad button, touch button).
+  - About 150ms active window, about 0.5s cooldown, a whiff/ready cue.
+  - On success: hit-stop, spark, "!" over the enemy, enemy stunned; the next hit does bonus damage.
+- **Deflect**: a parry, or a well-timed attack, sends arrows back as player projectiles that hurt enemies.
+- **Down air strike** (down + attack in the air): a plunge that bounces off enemies and refreshes the double jump.
+- **Dash** replaces the roll: short, with i-frames, cooldown shown on the HUD and the touch button.
+- **Health bar** replaces hearts (HUD, pickups, upgrades and armor bonuses become HP values).
+- Keep the fixed jump plus double jump.
+- Feel pass: tune hit-stop and shake for the parry, and check telegraph readability.
+
+## Phase 2: movement, AI, traps
+
+- **Ledge hang and climb**: auto-grab when falling past a ledge corner; jump or up to climb, down to drop.
+- **Enemy awareness**:
+  - Facing check: a player behind an enemy is noticed only after a short delay, shown with a "?" then "!".
+  - Every attack stays telegraphed.
+- **Lure-able AI**: chasers do not refuse hazards, so they can be led into pits and traps.
+- **Traps that hurt everyone**: spikes, falling stones, sand pits (slow sink), fire jets (timed).
+- Level DSL and validator support for the new traps.
+
+## Phase 3: data and currency
+
+- Move every stat, price and upgrade curve into `src/data/*.json`:
+  - `armors.json`, `weapons.json`, `abilities.json`, `companions.json`, `economy.json`, `ads.json`.
+  - Feel tuning (jump, gravity) stays in `tuning.ts`.
+- **Ember Shards** as a second currency: secret areas, bosses, Trial mode, achievements.
+- Save v3 with migration from v2:
+  - Keep gold, owned skins (as armors) and owned forged versions (as weapons, per decision D1).
+  - Refund gold spent on the old Upgrades tab (decision D2).
+- Forged versions become entries in `weapons.json`, each with stats and a special variant. Upgrade levels are stored per weapon family.
+
+## Phase 4: loadout screen
+
+- Tabs: ARMORS · WEAPONS · ABILITIES · COMPANIONS.
+  - Item grid on the left; preview, stats and upgrade buttons on the right.
+  - "Equipped" label and a Play button.
+  - The layout works on the 384–468px wide view and with touch.
+- **Armors**: 6 total, upgradable to level 1–5, each a distinct Rakan recolor/variant.
+  - Oathguard, Sand Wanderer, Bronze Sentinel, Ash Wraith, Djinn-Touched, plus one more.
+- **Weapons**: every forged version is its own grid item (D1). Damage and speed upgrades are shared across a family. Each family has a special on a cooldown, flavored per version:
+  - Khopesh: spinning slash.
+  - Stone Maul: ground-slam shockwave that breaks cracked walls.
+  - Oath Javelins: piercing throw.
+- Offering (rewarded +gold) stays on this screen.
+
+## Phase 5: abilities and companions
+
+- **Abilities**, 1–2 slots:
+  - Ember Bolt: projectile.
+  - Sand Veil: brief shield.
+  - Ash Strike: big burst that uses the ash meter.
+- **Companions**, upgradable, with new pixel art:
+  - Desert Falcon: dives at enemies.
+  - Ember Wisp: shoots small embers.
+  - Sand Scarab: collects nearby gold.
+- Touch buttons for ability slots.
+
+## Phase 6: World 1, The Sunken City
+
+- Rebuild and extend to levels **1-1 … 1-10**, with the boss on 1-10. Reuse the current maps where they fit.
+- Every level has:
+  - Exactly **2 secret areas** (cracked walls, hidden ledges, fake walls) with treasure and shards.
+  - Several chests, checkpoints and traps.
+- Validator enforces: 2 secrets, at least 1 chest, a checkpoint, an exit.
+- **Results**: chests X/Y, secrets X/2, time, gold earned.
+- **Level select**: completion per level (chests, secrets).
+- Ship World 1 only when all 10 levels are done.
+
+## Phase 7: Trial of the Sands
+
+- Unlocks after 1-5. Random levels (from a room pool), **one life**, rewards Ember Shards, tracks best streak.
+- Replaces Trial of Embers. The current wave arena can become one of its rooms.
+
+## Phase 8: monetization (all optional)
+
+- Rewarded ads:
+  - **Offering**: +gold on the shop screen.
+  - **Rise Again**: revive at the checkpoint, once per level.
+  - **Double rewards** on level complete.
+  - **Open the sealed chest**: bonus chest at level end.
+- Interstitials only between levels through `AdService.gameplayStop/Start`, with a frequency cap in `ads.json`.
+- IAP-ready interface stub, with no real-money purchases.
+
+## Phase 9: release
+
+- Full feel-checklist pass on desktop and iPhone.
+- Performance check.
+- Re-record trailer and gameplay videos, update covers, update `submission/SUBMISSION.md`, rebuild the zip.

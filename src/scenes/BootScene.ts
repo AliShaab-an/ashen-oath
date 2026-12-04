@@ -1,24 +1,37 @@
 import Phaser from 'phaser';
+import { initServices, services } from '../ads/services';
 import { GAME_H, GAME_W } from '../core/depth';
-import { LEVELS } from '../data';
-import { ANIMS, BACKGROUND, IMAGES, SHEETS } from '../data/assets';
+import { save } from '../core/Save';
+import { setAudioFlags, unlockAudio } from '../core/Sfx';
+import { LEVELS, TRIAL } from '../data';
+import { ANIMS, BACKGROUNDS, IMAGES, SHEETS } from '../data/assets';
 
-/** Loads everything in data/assets.ts + the level maps, registers anims, makes the glow texture. */
+/**
+ * Boot: init the portal SDK (CrazyGames v3), load the save (SDK Data module or localStorage),
+ * load every asset + map, register anims, wire audio to platform mute and ad playback.
+ */
 export class BootScene extends Phaser.Scene {
+  private ready: Promise<void> = Promise.resolve();
+
   constructor() {
     super('Boot');
   }
 
   preload(): void {
+    this.ready = initServices().then(() => {
+      services.platform.loadingStart();
+      save.load();
+    });
     const bar = this.add.rectangle(GAME_W / 2 - 60, GAME_H / 2, 0, 3, 0xff6e28).setOrigin(0, 0.5);
     this.add.rectangle(GAME_W / 2, GAME_H / 2, 122, 5).setStrokeStyle(1, 0xb08048);
+    this.add.text(GAME_W / 2, GAME_H / 2 - 14, 'ASHEN OATH', { fontFamily: 'monospace', fontSize: '10px', color: '#B08048' }).setOrigin(0.5);
     this.load.on('progress', (p: number) => (bar.width = 120 * p));
     this.load.on('loaderror', (f: Phaser.Loader.File) => console.error('[assets] failed', f.url));
     this.load.setPath('assets/');
     for (const i of IMAGES) this.load.image(i.key, i.path);
-    for (const b of BACKGROUND) this.load.image(b.key, b.path);
+    for (const set of Object.values(BACKGROUNDS)) for (const b of set) this.load.image(b.key, b.path);
     for (const s of SHEETS) this.load.spritesheet(s.key, s.path, { frameWidth: s.fw, frameHeight: s.fh });
-    for (const l of LEVELS) this.load.tilemapTiledJSON(l.id, `maps/${l.map}`);
+    for (const l of [...LEVELS, TRIAL]) this.load.tilemapTiledJSON(l.id, `maps/${l.map}`);
   }
 
   create(): void {
@@ -31,7 +44,6 @@ export class BootScene extends Phaser.Scene {
         repeat: a.repeat ?? -1,
       });
     }
-    // soft radial glow (additive light for torches and the cursed arm)
     if (!this.textures.exists('glow')) {
       const c = this.textures.createCanvas('glow', 64, 64);
       if (c) {
@@ -45,6 +57,30 @@ export class BootScene extends Phaser.Scene {
         c.refresh();
       }
     }
-    this.scene.start('Title');
+    // iOS / Safari: resume audio inside the first touch, click or key
+    const unlock = (): void => unlockAudio();
+    window.addEventListener('touchend', unlock, { passive: true });
+    window.addEventListener('pointerup', unlock);
+    window.addEventListener('keydown', unlock);
+
+    void this.ready.then(() => {
+      const p = services.platform;
+      setAudioFlags({ music: save.data.music, sfx: save.data.sfx, platformMuted: p.platformMuted() });
+      p.onPlatformMute((m) => setAudioFlags({ platformMuted: m }));
+      // Mute only while an ad really plays, and freeze the level under it. Only scenes the ad
+      // itself paused are resumed afterwards (a level the player paused stays paused).
+      let pausedByAd: Phaser.Scene[] = [];
+      p.onAd((playing) => {
+        setAudioFlags({ ad: playing });
+        if (playing) {
+          pausedByAd = this.scene.manager.getScenes(true).filter((s) => s.scene.key === 'Game');
+          for (const s of pausedByAd) s.scene.pause();
+        } else {
+          for (const s of pausedByAd) if (s.scene.isPaused()) s.scene.resume();
+          pausedByAd = [];
+        }
+      });
+      this.scene.start('Menu');
+    });
   }
 }

@@ -3,3 +3,5 @@ dist
 *.log
 __pycache__/
 scripts/fx-src/**/contact.png
+submission/*.zip
+submission/videos/

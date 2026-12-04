@@ -3,7 +3,10 @@
     "name": "Sand Husk",
     "kind": "husk",
     "hp": 3,
-    "body": { "w": 14, "h": 24 },
+    "body": {
+      "w": 14,
+      "h": 24
+    },
     "patrolSpeed": 20,
     "chaseSpeed": 46,
     "sight": 130,
@@ -13,7 +16,12 @@
     "lungeSpeed": 155,
     "recoverMs": 560,
     "damage": 1,
-    "hitbox": { "x": 2, "y": -24, "w": 22, "h": 20 },
+    "hitbox": {
+      "x": 2,
+      "y": -24,
+      "w": 22,
+      "h": 20
+    },
     "hitstunMs": 280,
     "knockbackResist": 0,
     "coins": 2
@@ -22,7 +30,10 @@
     "name": "Cursed Archer",
     "kind": "archer",
     "hp": 2,
-    "body": { "w": 12, "h": 26 },
+    "body": {
+      "w": 12,
+      "h": 26
+    },
     "patrolSpeed": 0,
     "chaseSpeed": 0,
     "sight": 200,
@@ -33,9 +44,123 @@
     "recoverMs": 1250,
     "damage": 1,
     "arrowSpeed": 175,
-    "hitbox": { "x": 0, "y": 0, "w": 0, "h": 0 },
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
     "hitstunMs": 320,
     "knockbackResist": 0.2,
     "coins": 3
+  },
+  "shieldbearer": {
+    "name": "Shieldbearer",
+    "kind": "shield",
+    "hp": 5,
+    "body": {
+      "w": 16,
+      "h": 26
+    },
+    "patrolSpeed": 16,
+    "chaseSpeed": 34,
+    "sight": 120,
+    "attackRange": 32,
+    "windupMs": 560,
+    "attackMs": 220,
+    "lungeSpeed": 120,
+    "recoverMs": 620,
+    "damage": 1,
+    "hitbox": {
+      "x": 4,
+      "y": -24,
+      "w": 26,
+      "h": 16
+    },
+    "hitstunMs": 240,
+    "knockbackResist": 0.5,
+    "coins": 4
+  },
+  "dune_scorpion": {
+    "name": "Dune Scorpion",
+    "kind": "husk",
+    "hp": 2,
+    "body": {
+      "w": 22,
+      "h": 12
+    },
+    "patrolSpeed": 30,
+    "chaseSpeed": 70,
+    "sight": 140,
+    "attackRange": 44,
+    "windupMs": 420,
+    "attackMs": 260,
+    "lungeSpeed": 230,
+    "recoverMs": 520,
+    "damage": 1,
+    "hitbox": {
+      "x": 6,
+      "y": -16,
+      "w": 26,
+      "h": 14
+    },
+    "hitstunMs": 300,
+    "knockbackResist": 0,
+    "coins": 2
+  },
+  "carrion_swarm": {
+    "name": "Carrion Swarm",
+    "kind": "swarm",
+    "hp": 1,
+    "body": {
+      "w": 16,
+      "h": 12
+    },
+    "patrolSpeed": 30,
+    "chaseSpeed": 60,
+    "sight": 170,
+    "attackRange": 0,
+    "windupMs": 520,
+    "attackMs": 700,
+    "lungeSpeed": 210,
+    "recoverMs": 700,
+    "damage": 1,
+    "hitbox": {
+      "x": -8,
+      "y": -12,
+      "w": 18,
+      "h": 12
+    },
+    "hitstunMs": 250,
+    "knockbackResist": 0,
+    "coins": 2
+  },
+  "hollow_warden": {
+    "name": "The Hollow Warden",
+    "kind": "boss",
+    "hp": 44,
+    "body": {
+      "w": 20,
+      "h": 38
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 42,
+    "sight": 400,
+    "attackRange": 46,
+    "windupMs": 620,
+    "attackMs": 170,
+    "lungeSpeed": 160,
+    "recoverMs": 700,
+    "damage": 2,
+    "hitbox": {
+      "x": 2,
+      "y": -44,
+      "w": 44,
+      "h": 44
+    },
+    "hitstunMs": 0,
+    "knockbackResist": 0.9,
+    "coins": 40,
+    "arrowSpeed": 140
   }
 }

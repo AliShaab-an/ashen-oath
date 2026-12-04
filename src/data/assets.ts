@@ -28,14 +28,29 @@ export const IMAGES: { key: string; path: string }[] = [
   { key: 'tablet', path: 'props/tablet.png' },
   { key: 'door', path: 'props/door.png' },
   { key: 'arrow', path: 'fx/proj_arrow.png' },
+  { key: 'javelin', path: 'ashen/javelin_24x7.png' },
+  { key: 'fireball', path: 'fx/proj_fireball.png' },
+  { key: 'gate', path: 'props/gate.png' },
+  { key: 'heart', path: 'props/heart.png' },
+  { key: 'ash_meter_bg', path: 'ashen/ui_ash_meter_bg_64x10.png' },
+  { key: 'ash_meter_fill', path: 'ashen/ui_ash_meter_fill_60x6.png' },
 ];
 
-/** Tomb parallax, back -> front. f = horizontal parallax factor. */
-export const BACKGROUND: { key: string; path: string; f: number }[] = [5, 4, 3, 2, 1].map((n, i) => ({
-  key: `bg_ug${n}`,
-  path: `${FOOZLE}Backgrounds/Underground/PNGs/Desert Background Underground Layer ${n}.png`,
-  f: [0, 0.08, 0.18, 0.3, 0.45][i],
-}));
+/** Parallax sets, back -> front. f = horizontal parallax factor. */
+const FACTORS = [0, 0.08, 0.18, 0.3, 0.45];
+export const BACKGROUNDS: Record<'underground' | 'desert', { key: string; path: string; f: number }[]> = {
+  underground: [5, 4, 3, 2, 1].map((n, i) => ({
+    key: `bg_ug${n}`,
+    path: `${FOOZLE}Backgrounds/Underground/PNGs/Desert Background Underground Layer ${n}.png`,
+    f: FACTORS[i]!,
+  })),
+  desert: [5, 4, 3, 2, 1].map((n, i) => ({
+    key: `bg_de${n}`,
+    path: `${FOOZLE}Backgrounds/Desert/PNGs/Desert Background Desert Layer ${n}.png`,
+    f: FACTORS[i]!,
+  })),
+};
+export const BACKGROUND = BACKGROUNDS.underground;
 
 // ------------------------------------------------------------------------ characters
 /** Character art: frames drawn facing right, feet on row `feetY - 1`, pivot = feet centre. */
@@ -68,6 +83,9 @@ export const RAKAN: CharArt = {
     dodge: [6, 22, 0],
     hurt: [2, 10, 0],
     death: [8, 12, 0],
+    maul: [5, 1, 0],
+    throw: [4, 1, 0],
+    ash: [6, 1, 0],
   },
 };
 
@@ -102,9 +120,45 @@ export const ENEMY_ART: Record<string, CharArt> = {
       death: [6, 10, 0],
     },
   },
+  shieldbearer: {
+    prefix: 'shieldbearer',
+    fw: 48,
+    fh: 40,
+    pivotX: 17,
+    feetY: 39,
+    anims: { idle: [4, 5], move: [6, 7], windup: [3, 6, 0], attack: [3, 14, 0], block: [2, 12, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  dune_scorpion: {
+    prefix: 'dune_scorpion',
+    fw: 48,
+    fh: 40,
+    pivotX: 20,
+    feetY: 39,
+    anims: { idle: [4, 6], move: [6, 14], windup: [3, 8, 0], attack: [3, 14, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  carrion_swarm: {
+    prefix: 'carrion_swarm',
+    fw: 48,
+    fh: 40,
+    pivotX: 22,
+    feetY: 28,
+    anims: { idle: [4, 10], move: [4, 12], windup: [3, 7, 0], attack: [2, 10], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  hollow_warden: {
+    prefix: 'warden',
+    fw: 72,
+    fh: 56,
+    pivotX: 22,
+    feetY: 55,
+    anims: { idle: [4, 5], move: [6, 7], sword: [6, 1, 0], ember: [6, 1, 0], hurt: [2, 10, 0], death: [8, 8, 0] },
+  },
 };
 
+/** Boss phase 2 uses the same frames with the burning art. */
+export const WARDEN2: CharArt = { ...(ENEMY_ART.hollow_warden as CharArt), prefix: 'warden2' };
+
 function charSheets(a: CharArt, dir: string): Sheet[] {
+  if (a.prefix.startsWith('warden')) dir = 'enemies/hollow_warden';
   return Object.keys(a.anims).map((name) => ({
     key: `${a.prefix}_${name}`,
     path: `${dir}/${a.prefix}_${name}.png`,
@@ -141,6 +195,7 @@ export const FX: Record<string, FxDef> = {
   spark: { key: 'fx_spark_ember', path: 'fx/fx_spark_ember.png', fw: 136, fh: 80, frames: 16, fps: 36, pivot: [44, 64] },
   poof: { key: 'fx_death_poof', path: 'fx/fx_death_poof.png', fw: 112, fh: 92, frames: 49, fps: 40, pivot: [56, 80] },
   collect: { key: 'fx_collect', path: 'fx/fx_collect.png', fw: 112, fh: 108, frames: 42, fps: 42, pivot: [56, 94] },
+  ash: { key: 'fx_ash_burst', path: 'fx/fx_ash_burst.png', fw: 128, fh: 128, frames: 8, fps: 18, pivot: [64, 64] },
 };
 
 export const SHEETS: Sheet[] = [
@@ -150,8 +205,13 @@ export const SHEETS: Sheet[] = [
   { key: 'spikes', path: `${FOOZLE}Traps/PNGs/Retracting Spikes.png`, fw: 32, fh: 32 },
   /** 0 sand, 1 sand2, 2 ash, 3 ember, 4 ember big, 5 ember red, 6 bone mote, 7 ash flake */
   { key: 'particles', path: 'fx/fx_particles.png', fw: 8, fh: 8 },
+  { key: 'shrine_maul', path: 'props/shrine_maul.png', fw: 24, fh: 32 },
+  { key: 'shrine_javelins', path: 'props/shrine_javelins.png', fw: 24, fh: 32 },
+  { key: 'lever', path: 'props/lever.png', fw: 16, fh: 16 },
+  { key: 'crumble', path: 'props/crumble.png', fw: 16, fh: 16 },
+  { key: 'weapon_icons', path: 'props/weapon_icons.png', fw: 16, fh: 16 },
   ...charSheets(RAKAN, 'hero/rakan'),
-  ...Object.values(ENEMY_ART).flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
+  ...[...Object.values(ENEMY_ART), WARDEN2].flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
   ...Object.values(FX).map((f) => ({ key: f.key, path: f.path, fw: f.fw, fh: f.fh })),
 ];
 
@@ -160,6 +220,6 @@ export const ANIMS: Anim[] = [
   { key: 'torch_burn', sheet: 'torch', frames: 4, fps: 8 },
   { key: 'stele_lit', sheet: 'stele', frames: 3, fps: 6 },
   ...charAnims(RAKAN),
-  ...Object.values(ENEMY_ART).flatMap(charAnims),
+  ...[...Object.values(ENEMY_ART), WARDEN2].flatMap(charAnims),
   ...Object.values(FX).map((f) => ({ key: f.key, sheet: f.key, frames: f.frames, fps: f.fps, repeat: 0 })),
 ];

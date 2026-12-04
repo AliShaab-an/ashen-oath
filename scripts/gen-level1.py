@@ -39,7 +39,7 @@ for w, g in RUNS:
         x += 1
 
 # one-tile-thick ledges: (x, row, width)
-PLATFORMS = [(56, 9, 4), (62, 6, 3), (118, 9, 5), (124, 10, 2), (153, 8, 2), (157, 6, 4)]
+PLATFORMS = [(56, 9, 4), (62, 6, 3), (118, 9, 5), (125, 10, 2), (153, 8, 2), (157, 6, 4)]
 for px, row, w in PLATFORMS:
     for i in range(w):
         grid[row][px + i] = FILL
@@ -135,7 +135,7 @@ obj('enemy', 112, on(112), enemy='sand_husk')
 obj('enemy', 120, 9, enemy='cursed_archer')
 obj('torch', 110, 7)
 # secret: cracked wall into a hidden chamber
-obj('inscription', 126, on(126), text='Strike hard where the stone is weak.')
+obj('inscription', 123, on(123), text='Strike hard where the stone is weak.')
 obj('secret', 129, 10, 6, 2)
 obj('star', 133, 12)
 for tx in (130, 131, 132):

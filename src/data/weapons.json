@@ -5,7 +5,20 @@
       {
         "anim": "attack1",
         "fx": "slash1",
-        "frames": { "startup": [0, 0], "active": [1, 1], "recovery": [2, 3] },
+        "frames": {
+          "startup": [
+            0,
+            0
+          ],
+          "active": [
+            1,
+            1
+          ],
+          "recovery": [
+            2,
+            3
+          ]
+        },
         "startup": 70,
         "active": 70,
         "recovery": 170,
@@ -14,12 +27,31 @@
         "launch": 0,
         "lunge": 70,
         "impact": "light",
-        "hitbox": { "x": 4, "y": -28, "w": 28, "h": 22 }
+        "hitbox": {
+          "x": 4,
+          "y": -28,
+          "w": 28,
+          "h": 22
+        },
+        "guardBreak": false
       },
       {
         "anim": "attack2",
         "fx": "slash2",
-        "frames": { "startup": [0, 0], "active": [1, 1], "recovery": [2, 3] },
+        "frames": {
+          "startup": [
+            0,
+            0
+          ],
+          "active": [
+            1,
+            1
+          ],
+          "recovery": [
+            2,
+            3
+          ]
+        },
         "startup": 65,
         "active": 70,
         "recovery": 170,
@@ -28,12 +60,31 @@
         "launch": 60,
         "lunge": 70,
         "impact": "light",
-        "hitbox": { "x": 2, "y": -36, "w": 28, "h": 30 }
+        "hitbox": {
+          "x": 2,
+          "y": -36,
+          "w": 28,
+          "h": 30
+        },
+        "guardBreak": false
       },
       {
         "anim": "attack3",
         "fx": "slash3",
-        "frames": { "startup": [0, 1], "active": [2, 2], "recovery": [3, 4] },
+        "frames": {
+          "startup": [
+            0,
+            1
+          ],
+          "active": [
+            2,
+            2
+          ],
+          "recovery": [
+            3,
+            4
+          ]
+        },
         "startup": 170,
         "active": 90,
         "recovery": 290,
@@ -43,13 +94,32 @@
         "lunge": 150,
         "impact": "heavy",
         "breaksWalls": true,
-        "hitbox": { "x": 2, "y": -32, "w": 34, "h": 32 }
+        "hitbox": {
+          "x": 2,
+          "y": -32,
+          "w": 34,
+          "h": 32
+        },
+        "guardBreak": true
       }
     ],
     "air": {
       "anim": "airattack",
       "fx": "slashair",
-      "frames": { "startup": [0, 0], "active": [1, 1], "recovery": [2, 3] },
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          1,
+          1
+        ],
+        "recovery": [
+          2,
+          3
+        ]
+      },
       "startup": 55,
       "active": 120,
       "recovery": 150,
@@ -58,7 +128,160 @@
       "launch": 0,
       "lunge": 0,
       "impact": "light",
-      "hitbox": { "x": -2, "y": -34, "w": 32, "h": 34 }
+      "hitbox": {
+        "x": -2,
+        "y": -34,
+        "w": 32,
+        "h": 34
+      }
+    },
+    "icon": 0
+  },
+  "maul": {
+    "name": "Stone Maul",
+    "icon": 1,
+    "combo": [
+      {
+        "anim": "maul",
+        "fx": "",
+        "frames": {
+          "startup": [
+            0,
+            1
+          ],
+          "active": [
+            2,
+            2
+          ],
+          "recovery": [
+            3,
+            4
+          ]
+        },
+        "startup": 270,
+        "active": 110,
+        "recovery": 320,
+        "damage": 3,
+        "knockback": 290,
+        "launch": 170,
+        "lunge": 60,
+        "impact": "heavy",
+        "breaksWalls": true,
+        "guardBreak": true,
+        "hitbox": {
+          "x": 2,
+          "y": -34,
+          "w": 38,
+          "h": 34
+        }
+      }
+    ],
+    "air": {
+      "anim": "maul",
+      "fx": "",
+      "frames": {
+        "startup": [
+          0,
+          1
+        ],
+        "active": [
+          2,
+          2
+        ],
+        "recovery": [
+          3,
+          4
+        ]
+      },
+      "startup": 270,
+      "active": 110,
+      "recovery": 320,
+      "damage": 3,
+      "knockback": 290,
+      "launch": 170,
+      "lunge": 60,
+      "impact": "heavy",
+      "breaksWalls": true,
+      "guardBreak": true,
+      "hitbox": {
+        "x": 2,
+        "y": -34,
+        "w": 38,
+        "h": 34
+      }
+    }
+  },
+  "javelins": {
+    "name": "Oath Javelins",
+    "icon": 2,
+    "ammo": 5,
+    "combo": [
+      {
+        "anim": "throw",
+        "fx": "",
+        "frames": {
+          "startup": [
+            0,
+            0
+          ],
+          "active": [
+            1,
+            1
+          ],
+          "recovery": [
+            2,
+            3
+          ]
+        },
+        "startup": 80,
+        "active": 50,
+        "recovery": 170,
+        "damage": 2,
+        "knockback": 140,
+        "launch": 40,
+        "lunge": 0,
+        "impact": "light",
+        "ranged": true,
+        "hitbox": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      }
+    ],
+    "air": {
+      "anim": "throw",
+      "fx": "",
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          1,
+          1
+        ],
+        "recovery": [
+          2,
+          3
+        ]
+      },
+      "startup": 80,
+      "active": 50,
+      "recovery": 170,
+      "damage": 2,
+      "knockback": 140,
+      "launch": 40,
+      "lunge": 0,
+      "impact": "light",
+      "ranged": true,
+      "hitbox": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
     }
   }
 }

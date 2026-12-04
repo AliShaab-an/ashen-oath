@@ -3,7 +3,7 @@ import { T } from '../config/tuning';
 import { sfx } from '../core/Sfx';
 import { DEPTH } from '../core/depth';
 import type { Feel } from '../core/Feel';
-import { ENEMY_ART, type CharArt } from '../data/assets';
+import { ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
 import type { Box, EnemyDef } from '../data';
 import type { Player } from './Player';
 
@@ -13,26 +13,29 @@ export interface EnemyWorld {
   player: Player;
   isSolidAt(x: number, y: number): boolean;
   spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number): void;
+  spawnFireball(x: number, y: number, vx: number, vy: number, damage: number, grounded: boolean): void;
+  markDanger(x: number, y: number, ms: number): void;
   onEnemyKilled(e: Enemy): void;
+  onBoss(e: Enemy, event: 'start' | 'phase2' | 'hit'): void;
 }
 
-export type AiState = 'idle' | 'patrol' | 'chase' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead';
+export type AiState = 'idle' | 'patrol' | 'chase' | 'windup' | 'attack' | 'recover' | 'hurt' | 'dead' | 'intro' | 'ember' | 'transform';
 
 /**
  * Base enemy. Rules that keep combat FAIR and READABLE:
  *  - no contact damage: only an attack's hitbox (during 'attack') hurts;
  *  - every attack starts with a held wind-up pose plus flashes ('windup') you can react to;
- *  - after attacking, a 'recover' window where it just stands there: your opening.
- *  - any hit interrupts (hitstun), so aggression is rewarded.
+ *  - after attacking, a 'recover' window where it just stands there: your opening;
+ *  - hits interrupt (hitstun), except the boss (super armour).
  */
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   hp: number;
   ai: AiState = 'idle';
   facing: 1 | -1 = -1;
-  readonly art: CharArt;
+  art: CharArt;
   readonly home: { x: number; y: number };
   protected until = 0;
-  private currentAnim = '';
+  protected currentAnim = '';
   private flashTimer?: Phaser.Time.TimerEvent;
 
   constructor(
@@ -60,9 +63,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   get arcade(): Phaser.Physics.Arcade.Body {
     return this.body as Phaser.Physics.Arcade.Body;
   }
-
   get alive(): boolean {
     return this.ai !== 'dead';
+  }
+  get isBoss(): boolean {
+    return this.def.kind === 'boss';
   }
 
   protected face(dir: 1 | -1, force = false): void {
@@ -82,6 +87,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.play(key);
   }
 
+  protected showFrame(name: string, f: number): void {
+    this.currentAnim = '';
+    this.anims.stop();
+    this.setTexture(`${this.art.prefix}_${name}`, f);
+  }
+
   protected setAi(s: AiState, ms = 0): void {
     this.ai = s;
     this.until = this.lvl.now + ms;
@@ -93,10 +104,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   protected sees(): boolean {
     const p = this.lvl.player;
-    return !p.dead && Math.abs(p.x - this.x) < this.def.sight && Math.abs(p.y - this.y) < 48;
+    return !p.dead && Math.abs(p.x - this.x) < this.def.sight && Math.abs(p.y - this.y) < 56;
   }
 
-  /** Is there floor in front of us? (don't walk off ledges) */
   protected floorAhead(): boolean {
     const b = this.arcade;
     return this.lvl.isSolidAt(this.x + this.facing * (this.def.body.w / 2 + 4), b.bottom + 4);
@@ -107,9 +117,10 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.facing > 0 ? b.blocked.right : b.blocked.left;
   }
 
-  /** The telegraph: blink white a few times during the wind-up. */
+  /** The telegraph: blink white, then ember, during the wind-up. */
   protected telegraph(ms: number): void {
-    sfx('telegraph');
+    const k = this.def.kind;
+    sfx(k === 'archer' ? 'bow' : k === 'swarm' ? 'screech' : 'telegraph');
     if (!T.enemyFlashBeforeAttack) return;
     const blinks = Math.max(2, Math.floor(ms / 140));
     let i = 0;
@@ -118,7 +129,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
       delay: ms / blinks,
       repeat: blinks - 1,
       callback: () => {
-        if (!this.active || this.ai !== 'windup') return;
+        if (!this.active || !(this.ai === 'windup' || this.ai === 'ember')) return;
         if (i++ % 2 === 0) this.lvl.feel.flash(this, 55, i > blinks - 2 ? 0xff6e28 : 0xffffff);
       },
     });
@@ -130,7 +141,6 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return new Phaser.Geom.Rectangle(x, b.bottom + hb.y, hb.w, hb.h);
   }
 
-  /** Hitbox currently able to hurt the player (null outside the attack phase). */
   activeHitbox(): Phaser.Geom.Rectangle | null {
     return this.ai === 'attack' && this.def.hitbox.w > 0 ? this.hitboxRect(this.def.hitbox) : null;
   }
@@ -157,21 +167,52 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   protected abstract think(): void;
 
+  /** Ember Khopesh: burning ticks for 1 damage a second without stunning (bosses use takeHit). */
+  burnUntil = 0;
+  private burnNext = 0;
+
+  ignite(now: number): void {
+    if (this.burnUntil < now) this.burnNext = now + 1000;
+    this.burnUntil = now + 3000;
+  }
+
+  get burning(): boolean {
+    return this.alive && this.lvl.now < this.burnUntil;
+  }
+
+  /** Returns true if the burn killed it. */
+  burnTick(now: number): boolean {
+    if (!this.alive || now > this.burnUntil || now < this.burnNext) return false;
+    this.burnNext = now + 1000;
+    if (this.isBoss) return this.takeHit(1, this.x, 0, 0);
+    this.hp -= 1;
+    this.lvl.feel.flash(this, 80, 0xff6e28);
+    this.lvl.feel.number(this.x, this.y - this.def.body.h - 4, 1, '#ff8a50');
+    if (this.hp <= 0) {
+      this.flashTimer?.remove();
+      this.die(this.facing);
+      return true;
+    }
+    return false;
+  }
+
   /** Returns true if this killed it. */
-  takeHit(damage: number, fromX: number, knockback: number, launch: number): boolean {
+  takeHit(damage: number, fromX: number, knockback: number, launch: number, _guardBreak = false): boolean {
     if (this.ai === 'dead') return false;
     this.hp -= damage;
     const dir: 1 | -1 = this.x >= fromX ? 1 : -1;
     const k = 1 - this.def.knockbackResist;
-    this.arcade.setVelocity(dir * knockback * k, -Math.max(40, launch) * k);
-    this.arcade.setDragX(500);
-    this.flashTimer?.remove();
     this.lvl.feel.flash(this);
     this.lvl.feel.number(this.x, this.y - this.def.body.h - 4, damage);
     if (this.hp <= 0) {
+      this.flashTimer?.remove();
       this.die(dir);
       return true;
     }
+    if (this.def.hitstunMs <= 0) return false; // super armour
+    this.flashTimer?.remove();
+    this.arcade.setVelocity(dir * knockback * k, this.arcade.allowGravity ? -Math.max(40, launch) * k : -20);
+    this.arcade.setDragX(500);
     this.face((-dir) as 1 | -1);
     this.anim('hurt', true);
     this.setAi('hurt', this.def.hitstunMs);
@@ -181,12 +222,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   die(dir: 1 | -1 = 1): void {
     this.ai = 'dead';
     this.flashTimer?.remove();
+    this.arcade.setAllowGravity(true);
     this.arcade.setVelocity(dir * 60, -80);
     this.arcade.setDragX(300);
     this.anim('death', true);
     sfx('kill');
     this.lvl.onEnemyKilled(this);
-    // Crumble to sand: after the collapse, a sand/ash poof and the body fades into grains.
     this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       const f = this.lvl.feel;
       f.fx('poof', this.x, this.arcade.bottom + 2, this.facing, DEPTH.fx - 1);
@@ -217,7 +258,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 }
 
-// =========================================================================== Sand Husk
+// =========================================================================== melee chaser (Husk, Scorpion)
 
 export class Husk extends Enemy {
   protected think(): void {
@@ -287,6 +328,25 @@ export class Husk extends Enemy {
   }
 }
 
+// =========================================================================== Shieldbearer
+
+export class Shield extends Husk {
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
+    const front = (fromX - this.x) * this.facing > 0;
+    const guarding = this.ai !== 'windup' && this.ai !== 'attack' && this.ai !== 'hurt' && this.ai !== 'dead';
+    if (front && guarding && !guardBreak) {
+      this.anim('block', true);
+      this.arcade.setVelocityX(-this.facing * 60);
+      this.lvl.feel.fx('spark', this.x + this.facing * 12, this.y - 4, this.facing === 1 ? -1 : 1);
+      this.lvl.feel.burst('embers', this.x + this.facing * 12, this.y - 14, 4);
+      sfx('block');
+      this.setAi('recover', 200);
+      return false;
+    }
+    return super.takeHit(damage, fromX, knockback, launch, guardBreak);
+  }
+}
+
 // =========================================================================== Cursed Archer
 
 export class Archer extends Enemy {
@@ -297,7 +357,6 @@ export class Archer extends Enemy {
     const b = this.arcade;
     const now = this.lvl.now;
     b.setVelocityX(approach0(b.velocity.x, 10));
-
     switch (this.ai) {
       case 'idle':
       case 'patrol':
@@ -339,10 +398,268 @@ export class Archer extends Enemy {
   }
 }
 
+// =========================================================================== Carrion Swarm (flyer)
+
+export class Swarm extends Enemy {
+  private target = { x: 0, y: 0 };
+  private nextAttack = 0;
+
+  constructor(lvl: EnemyWorld, scene: Phaser.Scene, x: number, y: number, id: string, def: EnemyDef) {
+    super(lvl, scene, x, y, id, def);
+    this.arcade.setAllowGravity(false);
+  }
+
+  protected think(): void {
+    const d = this.def;
+    const b = this.arcade;
+    const now = this.lvl.now;
+    const p = this.lvl.player;
+    switch (this.ai) {
+      case 'idle':
+      case 'patrol':
+      case 'chase': {
+        // hover and drift above the player, keeping the home height
+        const bob = Math.sin(now / 260 + this.home.x) * 10;
+        const near = this.sees();
+        const tx = near ? Phaser.Math.Clamp(p.x - this.facing * 40, this.home.x - 120, this.home.x + 120) : this.home.x;
+        b.setVelocity(Phaser.Math.Clamp((tx - this.x) * 2, -d.chaseSpeed, d.chaseSpeed), (this.home.y + bob - this.y) * 3);
+        if (near) this.face(this.dirToPlayer());
+        this.anim('move');
+        if (near && now >= this.nextAttack && Math.abs(p.x - this.x) < 110) {
+          b.setVelocity(0, 0);
+          this.target = { x: p.x, y: p.y - 10 };
+          this.setAi('windup', d.windupMs);
+          this.anim('windup', true);
+          this.telegraph(d.windupMs);
+          sfx('roar');
+        }
+        break;
+      }
+      case 'windup':
+        b.setVelocity(0, -8);
+        if (now >= this.until) {
+          const a = Math.atan2(this.target.y - this.y, this.target.x - this.x);
+          b.setVelocity(Math.cos(a) * d.lungeSpeed, Math.sin(a) * d.lungeSpeed);
+          this.face(Math.cos(a) >= 0 ? 1 : -1);
+          this.setAi('attack', d.attackMs);
+          this.anim('attack', true);
+        }
+        break;
+      case 'attack':
+        if (now >= this.until || b.blocked.down || b.blocked.left || b.blocked.right || this.y > this.target.y + 20) {
+          this.setAi('recover', d.recoverMs);
+          this.anim('move', true);
+        }
+        break;
+      case 'recover':
+        b.setVelocity((this.home.x - this.x) * 0.8, Math.min(-50, (this.home.y - this.y) * 2));
+        if (Math.abs(this.y - this.home.y) < 6 || now >= this.until + 1500) {
+          this.nextAttack = now + 900;
+          this.setAi('idle');
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  override reset(): void {
+    super.reset();
+    this.arcade.setAllowGravity(false);
+  }
+}
+
+// =========================================================================== The Hollow Warden (boss)
+
+interface Step {
+  at: number;
+  frame: number;
+}
+const SWORD: Step[] = [
+  { at: 0, frame: 0 },
+  { at: 0.5, frame: 1 },
+  { at: 1, frame: 2 },
+  { at: 1.15, frame: 3 },
+  { at: 1.3, frame: 4 },
+  { at: 1.6, frame: 5 },
+];
+
+export class Warden extends Enemy {
+  phase2 = false;
+  private started = false;
+  private nextAttack = 0;
+  private atkStart = 0;
+  private fired = false;
+
+  protected think(): void {
+    const d = this.def;
+    const b = this.arcade;
+    const now = this.lvl.now;
+    const p = this.lvl.player;
+    const dist = Math.abs(p.x - this.x);
+    const speed = this.phase2 ? 1.35 : 1;
+
+    switch (this.ai) {
+      case 'idle':
+      case 'patrol':
+        this.anim('idle');
+        if (!this.started && !p.dead && dist < 200) {
+          this.started = true;
+          this.setAi('intro', 1300);
+          this.lvl.onBoss(this, 'start');
+          sfx('roar');
+          this.lvl.feel.shake(T.shakeHeavy, 500);
+        } else if (this.started) this.setAi('chase');
+        break;
+      case 'intro':
+      case 'transform':
+        b.setVelocityX(0);
+        this.anim('idle');
+        if (now >= this.until) {
+          this.nextAttack = now + 500;
+          this.setAi('chase');
+        }
+        break;
+      case 'chase':
+        this.face(this.dirToPlayer());
+        if (p.dead) {
+          b.setVelocityX(0);
+          this.anim('idle');
+          break;
+        }
+        if (now >= this.nextAttack) {
+          if (this.phase2 && (dist > 70 || Math.random() < 0.35)) this.startAttack('ember');
+          else if (dist < d.attackRange + 6) this.startAttack('sword');
+        }
+        if (this.ai === 'chase') {
+          const go = dist > d.attackRange - 8 && this.floorAhead();
+          b.setVelocityX(go ? this.facing * d.chaseSpeed * speed : 0);
+          this.anim(go ? 'move' : 'idle');
+        }
+        break;
+      case 'windup':
+      case 'attack':
+      case 'recover':
+        this.runSword(now);
+        break;
+      case 'ember':
+        this.runEmber(now);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private startAttack(kind: 'sword' | 'ember'): void {
+    this.atkStart = this.lvl.now;
+    this.fired = false;
+    this.arcade.setVelocityX(0);
+    if (kind === 'sword') {
+      this.setAi('windup');
+      this.telegraph(this.windup());
+    } else {
+      this.setAi('ember');
+      this.telegraph(700);
+      sfx('roar');
+    }
+  }
+
+  private windup(): number {
+    return this.def.windupMs * (this.phase2 ? 0.72 : 1);
+  }
+
+  private runSword(now: number): void {
+    const w = this.windup();
+    const t = (now - this.atkStart) / w; // 0..1 windup, 1..1.6 strike/recover (in windup units)
+    let frame = 0;
+    for (const s of SWORD) if (t >= s.at) frame = s.frame;
+    this.showFrame('sword', frame);
+    const b = this.arcade;
+    if (t >= 1 && t < 1.3) {
+      if (this.ai !== 'attack') {
+        this.ai = 'attack';
+        b.setVelocityX(this.floorAhead() ? this.facing * this.def.lungeSpeed : 0);
+        sfx('swingHeavy');
+        this.lvl.feel.shake(T.shakeLight * 2, 120);
+      }
+    } else if (t >= 1.3) {
+      this.ai = 'recover';
+      b.setVelocityX(approach0(b.velocity.x, 20));
+      const end = 1.3 + this.def.recoverMs / w;
+      if (t >= end) {
+        this.nextAttack = now + (this.phase2 ? 350 : 700);
+        this.setAi('chase');
+        this.currentAnim = '';
+      }
+    }
+  }
+
+  private runEmber(now: number): void {
+    const t = now - this.atkStart;
+    const frame = t < 230 ? 0 : t < 470 ? 1 : t < 700 ? 2 : t < 820 ? 3 : t < 950 ? 4 : 5;
+    this.showFrame('ember', frame);
+    if (!this.fired && t >= 700) {
+      this.fired = true;
+      const y = this.arcade.bottom - 7;
+      this.lvl.spawnFireball(this.x + 14, y, 150, 0, 1, true);
+      this.lvl.spawnFireball(this.x - 14, y, -150, 0, 1, true);
+      // three embers fall where the player stands (marked first)
+      const p = this.lvl.player;
+      for (const off of [-48, 0, 48]) {
+        const x = p.x + off;
+        this.lvl.markDanger(x, this.home.y, 650);
+        this.scene.time.delayedCall(650, () => {
+          if (this.active && this.alive) this.lvl.spawnFireball(x, this.home.y - 150, 0, 260, 1, false);
+        });
+      }
+      this.lvl.feel.shake(T.shakeHeavy, 260);
+      this.lvl.feel.burst('embers', this.x, this.arcade.bottom - 6, 24);
+      sfx('wallBreak');
+    }
+    if (t >= 1250) {
+      this.nextAttack = now + 600;
+      this.setAi('chase');
+      this.currentAnim = '';
+    }
+  }
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number): boolean {
+    if (this.ai === 'intro' || this.ai === 'transform' || this.ai === 'dead') return false;
+    const killed = super.takeHit(damage, fromX, knockback, launch);
+    this.lvl.onBoss(this, 'hit');
+    if (!killed && !this.phase2 && this.hp <= this.def.hp / 2) {
+      this.phase2 = true;
+      this.art = WARDEN2;
+      this.currentAnim = '';
+      this.setAi('transform', 1400);
+      this.lvl.onBoss(this, 'phase2');
+      sfx('roar');
+      this.lvl.feel.shake(T.shakeHeavy * 1.5, 700);
+      this.lvl.feel.burst('embers', this.x, this.y - 20, 40);
+    }
+    return killed;
+  }
+
+  override activeHitbox(): Phaser.Geom.Rectangle | null {
+    return this.ai === 'attack' ? this.hitboxRect(this.def.hitbox) : null;
+  }
+}
+
 function approach0(v: number, step: number): number {
   return Math.abs(v) <= step ? 0 : v - Math.sign(v) * step;
 }
 
 export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, def: EnemyDef): Enemy {
-  return def.kind === 'archer' ? new Archer(w, scene, x, feetY, id, def) : new Husk(w, scene, x, feetY, id, def);
+  switch (def.kind) {
+    case 'archer':
+      return new Archer(w, scene, x, feetY, id, def);
+    case 'shield':
+      return new Shield(w, scene, x, feetY, id, def);
+    case 'swarm':
+      return new Swarm(w, scene, x, feetY, id, def);
+    case 'boss':
+      return new Warden(w, scene, x, feetY, id, def);
+    default:
+      return new Husk(w, scene, x, feetY, id, def);
+  }
 }
