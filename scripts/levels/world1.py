@@ -12,6 +12,89 @@ from lib import Level  # noqa: E402
 TOP_ROW = 12
 
 
+def tomb1():
+    """1-1 The Waking Tomb: move, jump, attack, parry, down strike; a cracked wall and a fake wall."""
+    L = Level('tomb1')
+    L.wall()
+    L.run(23, 12)  # 2-24 wake up
+    L.run(3, 11)  # 25-27 steps
+    L.run(4, 10)  # 28-31
+    L.run(3, None)  # 32-34 spike pit
+    L.run(16, 10)  # 35-50 first husk
+    L.run(20, 12)  # 51-70 two husks, platform coins, high ledge
+    L.run(4, 10)  # 71-74 husk on a raised block
+    L.run(6, 10)  # 75-80 checkpoint
+    L.run(4, None)  # 81-84 pit
+    L.run(11, 10)  # 85-95
+    L.run(5, 8)  # 96-100 archer plinth
+    L.run(4, 10)  # 101-104
+    L.run(18, 12)  # 105-122 husk + archer
+    L.run(5, 12)  # 123-127
+    L.run(13, 8)  # 128-140 block with a secret chamber
+    L.run(4, None)  # 141-144 pit
+    L.run(16, 10)  # 145-160 final fight
+    L.run(9, 10)  # 161-169
+    L.wall()
+    for px, row, w in ((56, 9, 4), (62, 6, 3), (118, 9, 5), (125, 10, 2), (153, 8, 2), (157, 6, 4)):
+        L.platform(px, row, w)
+    L.carve(129, 10, 6, 2)
+    L.crack(128, 9, 1, 3)
+    L.obj('player_spawn', 4)
+    L.say(7, 'Here sleep the Oathguard. May the drought never wake them.')
+    L.coins([11, 13, 15, 17, 19, 21])
+    L.obj('torch', 5, 7)
+    L.obj('torch', 16, 7)
+    L.obj('torch', 30, 6)
+    L.coins([26, 29])
+    L.obj('coin', 32, 8)
+    L.obj('coin', 33, 7)
+    L.obj('coin', 34, 8)
+    L.say(37, 'The rain came. Azhar took the people as payment.')
+    L.obj('pot', 40)
+    L.say(42, 'They flash before they strike. Meet the blow: {parry}. Then cut deep.')
+    L.enemy('sand_husk', 45)
+    L.obj('pot', 49)
+    L.obj('torch', 47, 6)
+    L.enemy('sand_husk', 60)
+    L.enemy('sand_husk', 67)
+    L.coins([56, 57, 58, 59], row=8)
+    L.coins([62, 63, 64], row=5)
+    L.obj('pot', 53)
+    L.obj('torch', 64, 8)
+    L.say(70, 'Strike from above: hold {down} and {attack} in the air.')
+    L.enemy('sand_husk', 73)
+    L.obj('checkpoint', 77)
+    L.say(79, 'His fire lives in an oath that was never finished.')
+    for tx, row in ((81, 7), (82, 6), (83, 6), (84, 7)):
+        L.obj('coin', tx, row)
+    L.coins([87, 89, 91])
+    L.obj('torch', 90, 6)
+    L.say(88, 'Cut an arrow, or meet it with {parry}: it flies home to the archer.')
+    L.enemy('cursed_archer', 98)
+    L.obj('pot', 102)
+    L.obj('pot', 107)
+    L.enemy('sand_husk', 112)
+    L.enemy('cursed_archer', 120, 9)
+    L.obj('torch', 110, 7)
+    L.say(123, 'Strike hard where the stone is weak.')
+    L.obj('secret', 129, 10, w=6, h=2)
+    L.chest(133, 12, secret=True)
+    L.coins([130, 131, 132], row=11)
+    L.say(134, "The king's name was cut from every wall. The city remembers.", row=12)
+    for tx, row in ((141, 6), (142, 5), (143, 5), (144, 6)):
+        L.obj('coin', tx, row)
+    L.enemy('sand_husk', 150)
+    L.enemy('sand_husk', 155)
+    L.enemy('cursed_archer', 159, 6)
+    L.obj('pot', 147)
+    L.obj('torch', 152, 6)
+    L.say(163, 'Ur-Saba sleeps below. Climb, last of the Oathguard.')
+    L.obj('exit', 167)
+    L.say(74, 'Some walls are only sand and memory. Walk into them.')
+    L.extras()
+    L.save()
+
+
 def tomb2():
     """Halls of the Sleepers: timed spike traps, first Ash Strike, a hollow wall."""
     L = Level('tomb2')
@@ -75,6 +158,7 @@ def tomb2():
     L.say(146, 'Below the halls, the vaults. Below the vaults, the king.')
     L.obj('exit', 150)
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -142,6 +226,7 @@ def tomb3():
     L.obj('exit', 145)
     L.say(142, 'Up, into the buried city.')
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -208,6 +293,7 @@ def market1():
     L.say(133, 'The temple stands beyond. Where the bargain was made.')
     L.obj('exit', 138)
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -273,6 +359,7 @@ def market2():
     L.run(8, 12)  # 139-146
     L.obj('exit', 144)
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -334,6 +421,7 @@ def temple1():
     L.obj('exit', 127)
     L.say(123, 'Deeper still, the sanctum.')
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -397,6 +485,7 @@ def temple2():
     L.run(10, 12)  # 128-137
     L.obj('exit', 135)
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -459,6 +548,7 @@ def bridges():
     L.run(10, 10)  # 122-131
     L.obj('exit', 129)
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -522,6 +612,7 @@ def road():
     L.coins([128, 130, 132, 134])
     L.obj('exit', 136)
     L.wall()
+    L.extras()
     L.save()
 
 
@@ -529,7 +620,13 @@ def warden():
     """The Hollow Warden: approach, checkpoint, sealed arena, the duel."""
     L = Level('warden')
     L.wall()
-    L.run(26, 12)  # 2-27
+    L.run(14, 12)  # 2-15
+    L.run(12, 9)  # 16-27 raised hall with a cracked chamber
+    L.crack(16, 10, 1, 2)
+    L.carve(17, 10, 5, 2)
+    L.obj('secret', 17, 10, w=5, h=2)
+    L.chest(20, 12, secret=True)
+    L.secret_block(8, 12)  # a fake-wall room over the approach
     L.obj('player_spawn', 4)
     L.say(9, 'Commander of the Oathguard. Bound to Azhar. Set him free.')
     L.obj('torch', 7, 7)
@@ -549,9 +646,10 @@ def warden():
     L.run(8, 12)  # 64-71
     L.obj('exit', 68)
     L.wall()
+    L.extras()
     L.save()
 
 
 if __name__ == '__main__':
-    for f in (tomb2, tomb3, market1, market2, temple1, temple2, bridges, road, warden):
+    for f in (tomb1, tomb2, tomb3, market1, market2, temple1, temple2, bridges, road, warden):
         f()

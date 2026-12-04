@@ -1,15 +1,22 @@
 import Phaser from 'phaser';
 import { services } from '../ads/services';
-import { FONT, GAME_H, GAME_W } from '../core/depth';
+import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
-import { LEVELS, TRIAL_UNLOCK } from '../data';
+import { LEVELS, WORLD_NAME } from '../data';
+import { ECONOMY } from '../data/catalog';
 import { Menu } from '../ui/Menu';
-import { menuBackdrop } from './MenuScene';
+import { shardIcon } from './HudScene';
+import { LEVEL_COUNTS, completion, menuBackdrop } from './MenuScene';
+import type { TrialRun } from './GameScene';
 
-/** World 1 map: 10 levels with their stars, plus the "Blessing of the Oath" rewarded ad. */
+/**
+ * World 1 map: levels 1-1 to 1-10, each with its completion (cleared, chests X/Y, secrets X/2),
+ * the Trial of the Sands (unlocks after 1-5) and the optional "Oath Blessing" rewarded ad.
+ */
 export class LevelSelectScene extends Phaser.Scene {
   private blessing = false;
+  private info!: Phaser.GameObjects.Text;
 
   constructor() {
     super('LevelSelect');
@@ -18,49 +25,69 @@ export class LevelSelectScene extends Phaser.Scene {
   create(): void {
     menuBackdrop(this);
     playMusic('menu');
-    this.add.text(GAME_W / 2, 14, 'WORLD 1  -  UR-SABA', { ...FONT, fontSize: '12px', color: '#FF6E28' }).setOrigin(0.5);
-    this.add.text(GAME_W / 2, 28, `${save.totalStars()}/${LEVELS.length * 3} stars    ${save.data.gold} gold`, { ...FONT, color: '#B08048' }).setOrigin(0.5);
+    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.4).setDepth(DEPTH.bg + 1);
+    this.add.text(GAME_W / 2, 12, WORLD_NAME.toUpperCase(), { ...FONT, fontSize: '12px', color: '#FF6E28' }).setOrigin(0.5);
+    this.add.text(8, 26, `${completion()}% complete`, { ...FONT, color: '#B08048' }).setOrigin(0, 0.5);
+    this.add.sprite(GAME_W - 92, 26, 'coin', 0);
+    this.add.text(GAME_W - 83, 26, `${save.data.gold}`, { ...FONT, color: '#FFC060' }).setOrigin(0, 0.5);
+    shardIcon(this, GAME_W - 38, 26);
+    this.add.text(GAME_W - 31, 26, `${save.data.shards}`, { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
+    this.info = this.add.text(GAME_W / 2, 152, '', { ...FONT, color: '#E8DEC4', align: 'center' }).setOrigin(0.5);
     this.build();
   }
 
   private build(): void {
     const specs = LEVELS.map((l, i) => {
-      const s = save.data.stars[l.id] ?? [false, false, false];
+      const p = save.data.levels[l.id];
+      const n = LEVEL_COUNTS[l.id] ?? { chests: 0, secrets: 2 };
       const locked = i > save.data.unlocked;
+      const chests = Math.min(p?.chests.length ?? 0, n.chests);
+      const secrets = Math.min(p?.secrets.length ?? 0, n.secrets);
+      const full = !!p?.done && chests >= n.chests && secrets >= n.secrets;
+      const best = p?.bestTime ? `  best ${Math.floor(p.bestTime / 60000)}:${String(Math.floor(p.bestTime / 1000) % 60).padStart(2, '0')}` : '';
       return {
-        label: locked ? `${i + 1}.  ???` : `${i + 1}. ${l.name}`,
-        sub: locked ? 'locked' : s.map((b) => (b ? '*' : '.')).join(' '),
+        label: locked ? `${l.num}  ???` : `${l.num}${full ? ' *' : p?.done ? ' +' : ''}`,
+        sub: locked ? 'locked' : `${chests}/${n.chests} c  ${secrets}/${n.secrets} s`,
         enabled: !locked,
-        width: 170,
+        width: 70,
+        color: full ? '#FFC060' : undefined,
+        onFocus: () =>
+          this.info.setText(
+            locked
+              ? `${l.num}  ???\nClear ${LEVELS[i - 1]?.num ?? ''} to open it.`
+              : `${l.num}  ${l.name}${i === LEVELS.length - 1 ? '  (boss)' : ''}\n${p?.done ? 'cleared' : 'not cleared'}   chests ${chests}/${n.chests}   secrets ${secrets}/${n.secrets}${best}`,
+          ),
         onPick: () => this.start(i),
       };
     });
-    new Menu(this, GAME_W / 2, 50, specs, { columns: 2, gap: 3 });
-    const canBless = services.platform.rewardedAvailable();
-    const trialOpen = save.data.unlocked >= TRIAL_UNLOCK;
+    new Menu(this, GAME_W / 2, 50, specs, { columns: 5, gap: 4 });
+    this.add.text(GAME_W / 2, 132, '+ cleared     * 100%: every chest and both secrets', { ...FONT, color: '#6e6a7a' }).setOrigin(0.5);
+
+    const unlockAt = ECONOMY.trialUnlockLevel;
+    const trialOpen = !!save.data.levels[LEVELS[unlockAt - 1]!.id]?.done;
     const row = [
-      { label: 'Back', onPick: () => this.scene.start('Menu'), width: 120 },
+      { label: 'Back', onPick: () => this.scene.start('Menu'), width: 84 },
       {
-        label: 'Trial of Embers',
-        sub: trialOpen ? (save.data.bestWave ? `endless waves - best ${save.data.bestWave}` : 'endless waves, farm gold') : `clear level ${TRIAL_UNLOCK} first`,
+        label: 'Trial of the Sands',
+        sub: trialOpen ? `one life - best streak ${save.data.bestStreak}` : `clear 1-${unlockAt} first`,
         enabled: trialOpen,
-        width: 120,
+        width: 140,
         onPick: () => this.startTrial(),
       },
-      ...(canBless
+      ...(services.platform.rewardedAvailable()
         ? [
             {
               label: this.blessing ? 'Blessing active' : 'Oath Blessing',
-              sub: this.blessing ? 'next level: full ash' : 'ad: start with full ash',
+              sub: this.blessing ? 'next run: full Ash' : 'ad: start with full Ash',
               accent: true,
               enabled: !this.blessing,
-              width: 120,
+              width: 112,
               onPick: () => void this.bless(),
             },
           ]
         : []),
     ];
-    new Menu(this, GAME_W / 2, GAME_H - 16, row, { horizontal: true, gap: 4 });
+    new Menu(this, GAME_W / 2, GAME_H - 16, row, { horizontal: true, gap: 4, keyboard: false });
   }
 
   private async bless(): Promise<void> {
@@ -75,8 +102,9 @@ export class LevelSelectScene extends Phaser.Scene {
   private startTrial(): void {
     const blessing = this.blessing;
     this.blessing = false;
+    const run: TrialRun = { streak: 0, gold: 0, shards: 0, revived: false };
     this.cameras.main.fadeOut(180, 14, 16, 28);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Game', { trial: true, blessing }));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Game', { trial: run, blessing }));
   }
 
   private start(i: number): void {

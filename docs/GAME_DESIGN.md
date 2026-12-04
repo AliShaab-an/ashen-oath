@@ -64,3 +64,18 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   and ash-meter boosts become part of armor levels 1–5. Weapon damage and speed become
   weapon-family upgrades. Javelin quiver size becomes an Oath Javelins upgrade. Save
   migration refunds the gold spent on old upgrades, so nobody loses anything.
+- **D3 · Falling costs a little gold; Rise Again saves it.** Dying in story mode sends Rakan back
+  to the last checkpoint and drops 15% of the gold found in that run (`deathGoldLossPct` in
+  economy.json). "Rise Again" (rewarded, once per level) returns him to the checkpoint without
+  the loss and with a full Ash meter. In the Trial (one life) Rise Again continues the run once.
+  The choice only shows when there is gold at risk, so respawn stays instant otherwise.
+- **D4 · Ash Strike is an ability.** It sits in an ability slot like Ember Bolt and Sand Veil
+  (it fires from the full Ash meter instead of a cooldown). Slot 1 is free, slot 2 is bought.
+  Keys: R weapon special, F slot 1, G slot 2 (touch: SPEC and the two ability buttons).
+- **D5 · Secret types.** Each level's two secrets mix cracked walls (break with a finisher or
+  the maul), hidden ledges (double jump / ledge grab) and fake walls (stone that Rakan walks
+  through; a trickle of sand gives it away). Each secret holds a gilded chest with an Ember
+  Shard (first time only) and extra gold.
+- **D6 · Trial rooms.** The Trial of the Sands draws from a pool of short rooms (an Ember Arena
+  with waves plus six one-idea gauntlets). Each cleared room banks its gold and pays shards at
+  once, so quitting never loses rewards.

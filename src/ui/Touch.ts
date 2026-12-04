@@ -15,6 +15,7 @@ const LIT = 0xff6e28;
 interface Btn {
   c: Phaser.GameObjects.Arc;
   r: number;
+  label?: Phaser.GameObjects.Text;
   /** Dark sweep drawn over the button while it recharges. */
   cd?: Phaser.GameObjects.Graphics;
 }
@@ -26,13 +27,13 @@ interface Btn {
  * Hit areas are larger than the drawn circles. DASH and PARRY show their recharge as a sweep.
  */
 export class TouchControls {
-  private ash?: Phaser.GameObjects.Arc;
   private btns = new Map<Action, Btn>();
 
   constructor(scene: Phaser.Scene, input: Input) {
     scene.input.addPointer(3);
     const btn = (x: number, y: number, r: number, label: string, action: Action, arrow?: 'l' | 'r' | 'd'): Phaser.GameObjects.Arc => {
       const c = scene.add.circle(x, y, r, IDLE_FILL, IDLE_ALPHA).setStrokeStyle(1.5, 0xe8dec4, 0.7).setDepth(DEPTH.hud);
+      let lbl: Phaser.GameObjects.Text | undefined;
       if (arrow) {
         const s = r * 0.42;
         const pts =
@@ -44,7 +45,7 @@ export class TouchControls {
           .setOrigin(0, 0)
           .setDepth(DEPTH.hud);
       } else {
-        scene.add.text(x, y, label, { ...FONT, color: '#E8DEC4' }).setOrigin(0.5).setDepth(DEPTH.hud + 1).setAlpha(0.9);
+        lbl = scene.add.text(x, y, label, { ...FONT, color: '#E8DEC4' }).setOrigin(0.5).setDepth(DEPTH.hud + 1).setAlpha(0.9);
       }
       c.setInteractive(new Phaser.Geom.Circle(r, r, r + 8), Phaser.Geom.Circle.Contains);
       const down = (): void => {
@@ -59,7 +60,7 @@ export class TouchControls {
       c.on('pointerdown', down);
       c.on('pointerup', up);
       c.on('pointerout', up);
-      this.btns.set(action, { c, r });
+      this.btns.set(action, { c, r, label: lbl });
       return c;
     };
     const W = GAME_W;
@@ -71,17 +72,30 @@ export class TouchControls {
     btn(W - 92, H - 30, 22, 'ATK', 'attack');
     btn(W - 40, H - 100, 17, 'DASH', 'dash');
     btn(W - 96, H - 86, 17, 'PARRY', 'parry');
-    this.ash = btn(W - 150, H - 76, 14, 'ASH', 'ash');
-    btn(W - 148, H - 28, 13, 'SWAP', 'swap');
-    for (const a of ['dash', 'parry'] as Action[]) {
+    btn(W - 146, H - 30, 16, 'SPEC', 'special');
+    btn(W - 150, H - 78, 14, 'ASH', 'ability1');
+    btn(W - 150, H - 118, 13, '', 'ability2');
+    for (const a of ['dash', 'parry', 'special', 'ability1', 'ability2'] as Action[]) {
       const b = this.btns.get(a)!;
       b.cd = scene.add.graphics().setDepth(DEPTH.hud);
     }
   }
 
-  /** Lights the ASH button when the meter is full. */
-  setAshReady(ready: boolean): void {
-    this.ash?.setStrokeStyle(ready ? 2 : 1.5, ready ? LIT : 0xe8dec4, ready ? 1 : 0.7);
+  /** Special / ability buttons: short name, recharge sweep, lit when ready; hidden when the slot is empty. */
+  setSkill(action: Action, name: string, charge: number): void {
+    const b = this.btns.get(action);
+    if (!b) return;
+    const on = !!name;
+    b.c.setVisible(on);
+    b.label?.setVisible(on);
+    if (!on) {
+      b.cd?.clear();
+      return;
+    }
+    const short = name.split(' ').pop()!.toUpperCase().slice(0, 6);
+    b.label?.setText(short);
+    b.c.setStrokeStyle(charge >= 1 ? 2 : 1.5, charge >= 1 ? LIT : 0xe8dec4, charge >= 1 ? 1 : 0.7);
+    this.setCharge(action, charge);
   }
 
   /** 0..1 recharge for DASH / PARRY (1 = ready: no sweep). */

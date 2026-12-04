@@ -30,17 +30,41 @@ export interface AttackDef {
   guardBreak?: boolean;
   /** Throws a javelin at the start of the active phase instead of a melee hitbox. */
   ranged?: boolean;
-  /** Set at runtime from the equipped weapon variant (src/data/shop.ts). */
-  effect?: import('./shop').VariantEffect;
+  /** Set at runtime from the equipped weapon version (src/data/catalog.ts). */
+  effect?: import('./catalog').VariantEffect;
   hitbox: Box;
+}
+
+export interface SpecialDef {
+  name: string;
+  desc: string;
+  cooldownMs: number;
+  damage: number;
+  radius?: number;
+  hits?: number;
+  speed?: number;
+}
+
+export interface WeaponUpgrade {
+  perLevel: number;
+  costs: number[];
+  regenFasterMs?: number;
 }
 
 export interface WeaponDef {
   name: string;
   /** Frame in the weapon_icons sheet. */
   icon: number;
+  /** Where the weapon is found (shown in the shop while it is still missing). */
+  where?: string;
   /** Thrown weapons: base ammo (upgradable). */
   ammo?: number;
+  /** The weapon's own special move (special button, cooldown). */
+  special: SpecialDef;
+  /** Family upgrades: shared by every forged version of the weapon (decision D1). */
+  upgrades: { damage: WeaponUpgrade; speed: WeaponUpgrade; ammo?: WeaponUpgrade };
+  /** Forged versions (the first is the base weapon). */
+  versions: { id: string; name: string; desc: string; effect: import('./catalog').VariantEffect; tint: string; cost: import('./catalog').Cost }[];
   combo: AttackDef[];
   air: AttackDef;
   /** Down strike: down + attack in the air. Plunges until it lands or hits (then bounces). */
@@ -83,6 +107,8 @@ export function enemyDef(id: string): EnemyDef {
 
 export interface LevelDef {
   id: string;
+  /** "1-1" ... shown on cards and the level select. */
+  num: string;
   name: string;
   map: string;
   /** Background set + tint. */
@@ -93,47 +119,30 @@ export interface LevelDef {
   intro: string;
 }
 
-/** World 1 in play order. Maps live in public/assets/maps (scripts/levels/*). */
+/** World 1, The Sunken City: levels 1-1 to 1-10 (boss on 1-10). Maps: public/assets/maps (scripts/levels/*). */
 export const LEVELS: LevelDef[] = [
-  { id: 'tomb1', name: 'The Waking Tomb', map: 'tomb1.json', bg: 'underground', tint: 0xffffff, music: 'tomb', intro: 'Beneath Ur-Saba, the last Oathguard wakes.' },
-  { id: 'tomb2', name: 'Halls of the Sleepers', map: 'tomb2.json', bg: 'underground', tint: 0xe8d8ff, music: 'tomb', intro: 'The dead here do not sleep. Mind the floor.' },
-  { id: 'tomb3', name: 'The Maul Vault', map: 'tomb3.json', bg: 'underground', tint: 0xffe0c8, music: 'battle', intro: 'A weapon heavy enough to break a king\'s walls.' },
-  { id: 'market1', name: 'Collapsed Market', map: 'market1.json', bg: 'desert', tint: 0xd8b8a0, music: 'battle', intro: 'The city square, buried in one night.' },
-  { id: 'market2', name: 'Market Depths', map: 'market2.json', bg: 'desert', tint: 0xc8a890, music: 'battle', intro: 'Spears of the Oath. Throw true, take them back.' },
-  { id: 'temple1', name: 'Temple of the Drought', map: 'temple1.json', bg: 'underground', tint: 0xffd0a0, music: 'tomb', intro: 'Here the king made his bargain with fire.' },
-  { id: 'temple2', name: 'The Sanctum', map: 'temple2.json', bg: 'underground', tint: 0xffb080, music: 'battle', intro: 'The carrion birds remember every name.' },
-  { id: 'bridges', name: 'Sandstorm Bridges', map: 'bridges.json', bg: 'desert', tint: 0xff9e70, music: 'battle', intro: 'The wind wants you in the abyss.' },
-  { id: 'road', name: "The King's Road", map: 'road.json', bg: 'desert', tint: 0xff8a60, music: 'battle', intro: 'Every soldier of Ur-Saba stands between you and the gate.' },
-  { id: 'warden', name: 'The Hollow Warden', map: 'warden.json', bg: 'underground', tint: 0xff7050, music: 'boss', intro: 'Your old commander. Bound to Azhar. Set him free.' },
+  { id: 'tomb1', num: '1-1', name: 'The Waking Tomb', map: 'tomb1.json', bg: 'underground', tint: 0xffffff, music: 'tomb', intro: 'Beneath Ur-Saba, the last Oathguard wakes.' },
+  { id: 'tomb2', num: '1-2', name: 'Halls of the Sleepers', map: 'tomb2.json', bg: 'underground', tint: 0xe8d8ff, music: 'tomb', intro: 'The dead here do not sleep. Mind the floor.' },
+  { id: 'tomb3', num: '1-3', name: 'The Maul Vault', map: 'tomb3.json', bg: 'underground', tint: 0xffe0c8, music: 'battle', intro: 'A weapon heavy enough to break a king\'s walls.' },
+  { id: 'market1', num: '1-4', name: 'Collapsed Market', map: 'market1.json', bg: 'desert', tint: 0xd8b8a0, music: 'battle', intro: 'The city square, buried in one night.' },
+  { id: 'market2', num: '1-5', name: 'Market Depths', map: 'market2.json', bg: 'desert', tint: 0xc8a890, music: 'battle', intro: 'Spears of the Oath. Throw true, take them back.' },
+  { id: 'temple1', num: '1-6', name: 'Temple of the Drought', map: 'temple1.json', bg: 'underground', tint: 0xffd0a0, music: 'tomb', intro: 'Here the king made his bargain with fire.' },
+  { id: 'temple2', num: '1-7', name: 'The Sanctum', map: 'temple2.json', bg: 'underground', tint: 0xffb080, music: 'battle', intro: 'The carrion birds remember every name.' },
+  { id: 'bridges', num: '1-8', name: 'Sandstorm Bridges', map: 'bridges.json', bg: 'desert', tint: 0xff9e70, music: 'battle', intro: 'The wind wants you in the abyss.' },
+  { id: 'road', num: '1-9', name: "The King's Road", map: 'road.json', bg: 'desert', tint: 0xff8a60, music: 'battle', intro: 'Every soldier of Ur-Saba stands between you and the gate.' },
+  { id: 'warden', num: '1-10', name: 'The Hollow Warden', map: 'warden.json', bg: 'underground', tint: 0xff7050, music: 'boss', intro: 'Your old commander. Bound to Azhar. Set him free.' },
 ];
 
-/** Endless wave arena (gold farming). Opens after level 2. */
-export const TRIAL: LevelDef = {
-  id: 'trial',
-  name: 'Trial of Embers',
-  map: 'trial.json',
-  bg: 'underground',
-  tint: 0xff9070,
-  music: 'trial',
-  intro: 'Endless waves. Every wave you survive pays in gold.',
-};
-export const TRIAL_UNLOCK = 2;
+/** World 1's name (shown on the level select). */
+export const WORLD_NAME = 'World 1  -  The Sunken City';
 
-export interface UpgradeDef {
-  id: string;
-  name: string;
-  desc: string;
-  costs: number[];
-  /** Requires this weapon to be owned. */
-  needs?: string;
-}
-
-/** Gold shop. Effects are applied in Player / GameScene via save.upgrade(id). */
-export const UPGRADES: UpgradeDef[] = [
-  { id: 'vitality', name: 'Vitality', desc: '+20 max health', costs: [60, 140, 260] },
-  { id: 'edge', name: 'Sharpened Edge', desc: 'Khopesh +1 damage on the finisher, then on every hit', costs: [90, 220] },
-  { id: 'windstep', name: 'Wind Step', desc: 'Longer dash invincibility, faster recharge', costs: [110] },
-  { id: 'ember', name: 'Ember Heart', desc: 'Ash meter fills 30% faster', costs: [80, 200] },
-  { id: 'might', name: 'Stone Might', desc: 'Stone Maul +1 damage', costs: [120], needs: 'maul' },
-  { id: 'quiver', name: 'Deep Quiver', desc: '+1 Oath Javelin, and they re-form faster', costs: [70, 160], needs: 'javelins' },
+/** Trial of the Sands: short rooms picked at random, one life (scripts/levels/trial.py). */
+export const TRIAL_ROOMS: LevelDef[] = [
+  { id: 'trial', num: 'T', name: 'Ember Arena', map: 'trial.json', bg: 'underground', tint: 0xff9070, music: 'trial', intro: 'Survive the waves.' },
+  { id: 'sands1', num: 'T', name: 'Spike Lane', map: 'sands1.json', bg: 'desert', tint: 0xe0b890, music: 'trial', intro: 'Lure them over the spikes.' },
+  { id: 'sands2', num: 'T', name: 'Archer Gallery', map: 'sands2.json', bg: 'underground', tint: 0xd8c8ff, music: 'trial', intro: 'Send the arrows home.' },
+  { id: 'sands3', num: 'T', name: 'Quicksand Crossing', map: 'sands3.json', bg: 'desert', tint: 0xffc890, music: 'trial', intro: 'The sand swallows the careless.' },
+  { id: 'sands4', num: 'T', name: 'Fire Hall', map: 'sands4.json', bg: 'underground', tint: 0xff9a70, music: 'trial', intro: 'Time the flames.' },
+  { id: 'sands5', num: 'T', name: 'Shield Wall', map: 'sands5.json', bg: 'desert', tint: 0xd0b0a0, music: 'trial', intro: 'Parry, or break them.' },
+  { id: 'sands6', num: 'T', name: 'Collapsing Hall', map: 'sands6.json', bg: 'underground', tint: 0xffd8b0, music: 'trial', intro: 'Mind the ceiling.' },
 ];

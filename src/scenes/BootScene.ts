@@ -3,7 +3,8 @@ import { initServices, services } from '../ads/services';
 import { GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
 import { setAudioFlags, unlockAudio } from '../core/Sfx';
-import { LEVELS, TRIAL } from '../data';
+import { LEVELS, TRIAL_ROOMS } from '../data';
+import { LEVEL_COUNTS } from './MenuScene';
 import { ANIMS, BACKGROUNDS, IMAGES, SHEETS } from '../data/assets';
 
 /**
@@ -31,10 +32,18 @@ export class BootScene extends Phaser.Scene {
     for (const i of IMAGES) this.load.image(i.key, i.path);
     for (const set of Object.values(BACKGROUNDS)) for (const b of set) this.load.image(b.key, b.path);
     for (const s of SHEETS) this.load.spritesheet(s.key, s.path, { frameWidth: s.fw, frameHeight: s.fh });
-    for (const l of [...LEVELS, TRIAL]) this.load.tilemapTiledJSON(l.id, `maps/${l.map}`);
+    for (const l of [...LEVELS, ...TRIAL_ROOMS]) this.load.tilemapTiledJSON(l.id, `maps/${l.map}`);
   }
 
   create(): void {
+    // chest / secret counts per level, for the completion %
+    for (const l of LEVELS) {
+      const objs = (this.cache.tilemap.get(l.id)?.data?.layers ?? []).flatMap((ly: { objects?: { type: string }[] }) => ly.objects ?? []);
+      LEVEL_COUNTS[l.id] = {
+        chests: objs.filter((o: { type: string }) => o.type === 'chest' || o.type === 'star').length,
+        secrets: objs.filter((o: { type: string }) => o.type === 'secret').length,
+      };
+    }
     for (const a of ANIMS) {
       if (this.anims.exists(a.key)) continue;
       this.anims.create({

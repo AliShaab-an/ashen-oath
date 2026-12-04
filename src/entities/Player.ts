@@ -4,7 +4,19 @@ import { save } from '../core/Save';
 import { sfx } from '../core/Sfx';
 import { DEPTH } from '../core/depth';
 import type { Feel } from '../core/Feel';
-import { effectOf, hasSkin, rakanKey } from '../core/Loadout';
+import {
+  abilityDamage,
+  abilityLevel,
+  armorBonus,
+  armorMult,
+  effectOf,
+  healthBonus,
+  rakanKey,
+  slotAbility,
+  weaponDamageMult,
+  weaponSpeedMult,
+} from '../core/Loadout';
+import type { AbilityDef } from '../data/catalog';
 import type { Input } from '../core/Input';
 import { RAKAN } from '../data/assets';
 import { WEAPONS, WEAPON_ORDER, type AttackDef, type Box, type WeaponDef } from '../data';
@@ -21,8 +33,16 @@ export interface World {
   shockwave(x: number, y: number, facing: 1 | -1): void;
   ashReady(): boolean;
   ashStrike(x: number, y: number): void;
+  /** Weapon specials. */
+  spinSlash(x: number, y: number, damage: number, radius: number, effect: string, hitSet: Set<unknown>): number;
+  groundSlam(x: number, y: number, damage: number, radius: number, effect: string): void;
+  piercingThrow(x: number, y: number, facing: 1 | -1, damage: number, speed: number, effect: string): void;
+  /** Abilities. */
+  emberBolt(x: number, y: number, facing: 1 | -1, damage: number, speed: number): void;
+  sandVeil(ms: number): void;
   /** Down strike landed on the floor (Quake Maul shockwave, dust). */
   plungeLanded(x: number, y: number, a: AttackDef): void;
+  plungeBounced(): void;
   onPlayerChanged(): void;
   /** Solid tile (or crumble) at a world point: used for ledge grabs. */
   isSolidAt(x: number, y: number): boolean;
@@ -30,7 +50,7 @@ export interface World {
   toast(text: string): void;
 }
 
-export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'hang' | 'climb' | 'ash' | 'hurt' | 'dead';
+export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'hang' | 'climb' | 'special' | 'cast' | 'ash' | 'hurt' | 'dead';
 type Phase = 'startup' | 'active' | 'recovery';
 
 const BODY_W = 12;
@@ -38,7 +58,10 @@ const BODY_H = 26;
 const ASH_MS = 680;
 const ASH_HIT_MS = 300;
 const JAVELIN_REGEN_MS = 3500;
-const REGEN_PER_QUIVER_MS = 700;
+const SPIN_MS = 380;
+const SLAM_MS = 520;
+const SLAM_HIT_MS = 260;
+const CAST_MS = 220;
 /** Pose sheet suffix per weapon family (rakan_parry, rakan_parry_maul, rakan_parry_jav...). */
 const POSE: Record<string, string> = { khopesh: '', maul: '_maul', javelins: '_jav' };
 const CLIMB_MS = 230;
@@ -50,7 +73,7 @@ const HANG_DROP = 4;
  * acceleration-based running, coyote time, jump buffering, double jump, fast fall, apex hang,
  * buffered combos, cancels from attack recovery, a dash with i-frames (one in the air), a parry
  * on its own button, a down strike that bounces off foes, three weapons and the Ash Strike.
- * Shop upgrades (save.upgrade) are applied here.
+ * The loadout (armor, weapon family upgrades and version, abilities) is applied here.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: 1 | -1 = 1;
@@ -98,6 +121,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private runDustAt = 0;
   /** Javelins slowly re-form in the quiver (one every JAVELIN_REGEN_MS while not full). */
   private regenAt = 0;
+  /** Weapon special + ability cooldowns (ready at this game time). */
+  private specialReadyAt = 0;
+  private abilityReadyAt: Record<string, number> = {};
+  private specialStart = 0;
+  private specialFired = 0;
+  private castStart = 0;
+  /** Sand Veil: blocks every hit until then. */
+  veilUntil = 0;
 
   constructor(
     private readonly lvl: World,
@@ -112,9 +143,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.arcade.setSize(BODY_W, BODY_H);
     this.applyFacing();
     this.arcade.setMaxVelocity(400, T.maxFallSpeed);
-    this.maxHealth = T.maxHealth + save.upgrade('vitality') * 20 + (hasSkin('sentinel') ? 20 : 0);
+    this.maxHealth = T.maxHealth + healthBonus();
     this.health = this.maxHealth;
-    this.maxAmmo = (WEAPONS.javelins?.ammo ?? 3) + save.upgrade('quiver') + (effectOf('javelins') === 'storm' ? 2 : 0);
+    this.maxAmmo = (WEAPONS.javelins?.ammo ?? 3) + save.weaponLevel('javelins', 'ammo') + (effectOf('javelins') === 'storm' ? 2 : 0);
     this.ammo = this.maxAmmo;
     this.anim('rakan_idle');
   }
@@ -132,10 +163,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return WEAPONS[this.weaponId] ?? WEAPONS.khopesh!;
   }
   private get iframesMs(): number {
-    return T.dashIframesMs + save.upgrade('windstep') * 40 + (hasSkin('stalker') ? 40 : 0);
+    return T.dashIframesMs;
   }
   private get dashCooldown(): number {
-    return Math.max(150, T.dashCooldownMs - save.upgrade('windstep') * 150 - (hasSkin('stalker') ? 150 : 0));
+    return T.dashCooldownMs;
+  }
+  /** Sand Wanderer: faster run and dash. */
+  private get speedMult(): number {
+    return armorMult('speed');
   }
   get invulnerable(): boolean {
     const now = this.lvl.now;
@@ -143,6 +178,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.godMode ||
       this.mode === 'ash' ||
       now < this.iframesUntil ||
+      now < this.veilUntil ||
       (this.mode === 'dash' && now - this.dashStart < this.iframesMs)
     );
   }
@@ -155,6 +191,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.mode === 'dash') return 0;
     if (!this.grounded && this.airDashes >= T.airDashes) return 0;
     return Phaser.Math.Clamp((this.lvl.now - this.dashEnd) / this.dashCooldown, 0, 1);
+  }
+  /** 0..1 weapon special recharge. */
+  specialCharge(): number {
+    const cd = this.weapon.special?.cooldownMs ?? 1;
+    return Phaser.Math.Clamp(1 - (this.specialReadyAt - this.lvl.now) / cd, 0, 1);
+  }
+  /** 0..1 recharge of an ability slot (Ash Strike: the Ash meter decides, so always 1 here). */
+  abilityCharge(slot: 0 | 1): number {
+    const a = slotAbility(slot);
+    if (!a || a.usesAsh) return 1;
+    return Phaser.Math.Clamp(1 - ((this.abilityReadyAt[a.id] ?? 0) - this.lvl.now) / a.cooldownMs, 0, 1);
   }
   /** 0..1 parry recharge (1 = ready). */
   parryCharge(): number {
@@ -221,28 +268,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
-  /** Damage after shop upgrades and the weapon variant. */
+  /** Damage after the family upgrade and the forged version. */
   private damageFor(a: AttackDef): number {
     let d = a.damage;
     const fx = effectOf(this.weaponId);
-    if (this.weaponId === 'khopesh') {
-      const edge = save.upgrade('edge');
-      if (edge >= 1 && a.impact === 'heavy') d += 1;
-      if (edge >= 2) d += 1;
-      if (fx === 'swift' && a.impact === 'heavy') d += 1;
-    } else if (this.weaponId === 'maul') d += save.upgrade('might') + (fx === 'obsidian' ? 2 : 0);
-    return d;
+    if (fx === 'swift' && a.impact === 'heavy') d += 1;
+    if (fx === 'obsidian') d += 2;
+    return d * weaponDamageMult(this.weaponId);
   }
 
-  /** The attack as this weapon variant performs it (timing, reach, effect, damage). */
+  /** The attack as this weapon version performs it (timing, reach, effect, damage). */
   private tuned(a: AttackDef): AttackDef {
     const effect = effectOf(this.weaponId);
     const t: AttackDef = { ...a, effect, damage: this.damageFor(a) };
-    if (effect === 'swift') {
-      t.startup = Math.round(a.startup * 0.75);
-      t.recovery = Math.round(a.recovery * 0.75);
-      t.hitbox = { ...a.hitbox, w: a.hitbox.w + 8 };
-    }
+    const speed = weaponSpeedMult(this.weaponId) * (effect === 'swift' ? 0.75 : 1);
+    t.startup = Math.round(a.startup * speed);
+    t.recovery = Math.round(a.recovery * speed);
+    if (effect === 'swift') t.hitbox = { ...a.hitbox, w: a.hitbox.w + 8 };
     return t;
   }
 
@@ -267,10 +309,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const inp = this.lvl.controls;
       if (this.tryParry(now)) return this.endTick(now);
       if (inp.consume('swap', now, 120)) this.swapWeapon();
-      if (inp.consume('ash', now, 150)) {
-        if (this.lvl.ashReady()) this.startAsh(now);
-        else sfx('click');
-      }
+      if (inp.consume('ability1', now, 150)) this.useAbility(0, now);
+      else if (inp.consume('ability2', now, 150)) this.useAbility(1, now);
+      else if (inp.consume('special', now, 150)) this.trySpecial(now);
     }
 
     switch (this.mode) {
@@ -299,6 +340,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       case 'ash':
         this.updateAsh(now, dt);
         break;
+      case 'special':
+        this.updateSpecial(now, dt);
+        break;
+      case 'cast':
+        this.arcade.setVelocityX(approach(b.velocity.x, 0, T.groundDecel * dt));
+        if (now - this.castStart >= CAST_MS) this.mode = 'move';
+        break;
       case 'attack':
         this.updateAttack(now, dt);
         break;
@@ -310,6 +358,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private endTick(now: number): void {
+    if (this.mode !== 'special' && this.flipX !== this.facing < 0) this.setFlipX(this.facing < 0);
     this.regenAmmo(now);
     this.applyGravity();
     this.pickAnim(now);
@@ -317,12 +366,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private regenAmmo(now: number): void {
+    const regen = JAVELIN_REGEN_MS - save.weaponLevel('javelins', 'ammo') * (WEAPONS.javelins?.upgrades.ammo?.regenFasterMs ?? 0);
     if (!save.hasWeapon('javelins') || this.mode === 'dead' || this.ammo >= this.maxAmmo) {
-      this.regenAt = now + JAVELIN_REGEN_MS - save.upgrade('quiver') * REGEN_PER_QUIVER_MS;
+      this.regenAt = now + regen;
       return;
     }
     if (now < this.regenAt) return;
-    this.regenAt = now + JAVELIN_REGEN_MS - save.upgrade('quiver') * REGEN_PER_QUIVER_MS;
+    this.regenAt = now + regen;
     this.ammo++;
     if (this.weaponId === 'javelins') sfx('tally');
     this.lvl.onPlayerChanged();
@@ -337,7 +387,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private run(dt: number, airScale = 1): void {
     const b = this.arcade;
     const dir = this.lvl.controls.axisX();
-    const target = dir * T.runSpeed * (this.inSand ? 0.4 : 1);
+    const target = dir * T.runSpeed * this.speedMult * (this.inSand ? 0.4 : 1);
     const reversing = dir !== 0 && Math.sign(b.velocity.x) === -dir;
     let rate: number;
     if (this.grounded) rate = dir === 0 || reversing ? T.groundDecel : T.groundAccel;
@@ -504,7 +554,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private updateDash(now: number): void {
     const b = this.arcade;
     const t = (now - this.dashStart) / T.dashMs;
-    const top = T.dashSpeed * (hasSkin('stalker') ? 1.15 : 1);
+    const top = T.dashSpeed * this.speedMult;
     b.setVelocityX(this.facing * (t < 0.75 ? top : top * 0.6));
     b.setVelocityY(0); // a dash holds its height, also in the air
     if (now >= this.ghostAt) {
@@ -626,6 +676,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (hits > 0) {
         // bounce off the foe: jumps, dashes and air attacks come back
         b.setVelocityY(-T.plungeBounce);
+        this.lvl.plungeBounced();
         this.airJumps = 0;
         this.airDashes = 0;
         this.airAttacks = 0;
@@ -663,6 +714,110 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.runDustAt = now + 180;
       this.lvl.feel.burst('dust', this.x - this.facing * 5, b.bottom, 1);
       sfx('step');
+    }
+  }
+
+  // ------------------------------------------------------------------ weapon special
+
+  private trySpecial(now: number): void {
+    const sp = this.weapon.special;
+    if (!sp) return;
+    if (now < this.specialReadyAt) {
+      sfx('click');
+      return;
+    }
+    this.specialReadyAt = now + sp.cooldownMs;
+    this.mode = 'special';
+    this.atk = null;
+    this.specialStart = now;
+    this.specialFired = 0;
+    this.hitSet.clear();
+    const b = this.arcade;
+    const fx = effectOf(this.weaponId);
+    const dmg = sp.damage * weaponDamageMult(this.weaponId) * (fx === 'obsidian' ? 1.5 : 1);
+    if (this.weaponId === 'javelins') {
+      // Piercing Throw: instant, no ammo
+      this.lvl.piercingThrow(this.x + this.facing * 8, b.bottom - 18, this.facing, dmg, sp.speed ?? 460, fx);
+      sfx('throw');
+    } else if (this.weaponId === 'khopesh') {
+      b.setVelocity(b.velocity.x * 0.4, Math.min(b.velocity.y, -60));
+      sfx('swingHeavy');
+    } else {
+      b.setVelocityX(0);
+      if (!this.grounded) b.setVelocityY(-80);
+      sfx('swingHeavy');
+    }
+    this.lvl.onPlayerChanged();
+  }
+
+  private updateSpecial(now: number, dt: number): void {
+    const sp = this.weapon.special;
+    const b = this.arcade;
+    const t = now - this.specialStart;
+    const fx = effectOf(this.weaponId);
+    const dmg = sp.damage * weaponDamageMult(this.weaponId) * (fx === 'obsidian' ? 1.5 : 1);
+    if (this.weaponId === 'khopesh') {
+      // Spinning Slash: two whirling hits around Rakan
+      this.run(dt, 0.5);
+      if (b.velocity.y > 40) b.setVelocityY(40);
+      const hits = sp.hits ?? 2;
+      const every = SPIN_MS / (hits + 1);
+      if (this.specialFired < hits && t >= every * (this.specialFired + 1)) {
+        this.specialFired++;
+        this.hitSet.clear();
+        this.lvl.spinSlash(this.x, b.center.y, dmg, sp.radius ?? 36, fx, this.hitSet);
+      }
+      if (t >= SPIN_MS) this.mode = 'move';
+      return;
+    }
+    if (this.weaponId === 'maul') {
+      // Ground Slam: wind up, smash
+      b.setVelocityX(approach(b.velocity.x, 0, T.groundDecel * dt));
+      if (!this.specialFired && t >= SLAM_HIT_MS && (this.grounded || t > SLAM_HIT_MS + 300)) {
+        this.specialFired = 1;
+        const r = (sp.radius ?? 90) * (fx === 'quake' ? 2 : 1);
+        this.lvl.groundSlam(this.x + this.facing * 20, b.bottom, dmg, r, fx);
+      }
+      if (t >= SLAM_MS) this.mode = 'move';
+      return;
+    }
+    if (t >= 200) this.mode = 'move';
+  }
+
+  // ------------------------------------------------------------------ abilities
+
+  private useAbility(slot: 0 | 1, now: number): void {
+    const a = slotAbility(slot);
+    if (!a) {
+      sfx('click');
+      return;
+    }
+    if (a.usesAsh) {
+      if (this.lvl.ashReady()) this.startAsh(now);
+      else sfx('click');
+      return;
+    }
+    if (now < (this.abilityReadyAt[a.id] ?? 0)) {
+      sfx('click');
+      return;
+    }
+    this.abilityReadyAt[a.id] = now + a.cooldownMs;
+    this.cast(a, now);
+    this.lvl.onPlayerChanged();
+  }
+
+  private cast(a: AbilityDef, now: number): void {
+    const b = this.arcade;
+    if (a.id === 'bolt') {
+      this.mode = 'cast';
+      this.atk = null;
+      this.castStart = now;
+      this.face(this.lvl.controls.axisX());
+      this.lvl.emberBolt(this.x + this.facing * 10, b.bottom - 17, this.facing, abilityDamage(a), a.speed ?? 300);
+    } else if (a.id === 'veil') {
+      const ms = (a.durationMs ?? 1400) + (a.perLevelMs ?? 0) * (abilityLevel(a.id) - 1);
+      this.veilUntil = now + ms;
+      this.lvl.sandVeil(ms);
     }
   }
 
@@ -854,6 +1009,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       case 'climb':
         this.showFrame('rakan_climb', now - this.climbStart < CLIMB_MS * 0.5 ? 0 : 1);
         return;
+      case 'special': {
+        const t = now - this.specialStart;
+        if (this.weaponId === 'khopesh') {
+          // spin: the slash frame, flipping side every 65 ms
+          const flip = Math.floor(t / 65) % 2 === 0;
+          this.setFlipX(flip ? this.facing < 0 : this.facing > 0);
+          this.showFrame('rakan_attack1', 1);
+        } else if (this.weaponId === 'maul') {
+          this.showFrame('rakan_maul', t < SLAM_HIT_MS * 0.5 ? 0 : t < SLAM_HIT_MS ? 1 : t < SLAM_HIT_MS + 160 ? 2 : 4);
+        } else this.showFrame('rakan_throw', t < 80 ? 1 : 2);
+        return;
+      }
+      case 'cast':
+        this.showFrame('rakan_throw', now - this.castStart < CAST_MS * 0.4 ? 0 : 1);
+        return;
       case 'hurt':
         this.anim('rakan_hurt');
         return;
@@ -882,6 +1052,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   hurt(damage: number, fromX: number): boolean {
     if (this.mode === 'dead' || this.invulnerable) return false;
     const now = this.lvl.now;
+    damage = Math.max(1, Math.round(damage * (1 - armorBonus('armor') / 100)));
     this.health = Math.max(0, this.health - damage);
     this.atk = null;
     this.releaseBody();

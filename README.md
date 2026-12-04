@@ -4,7 +4,7 @@
 
 A 2D pixel-art action platformer built for CrazyGames, using Phaser 3.90, TypeScript (strict), Vite and Arcade Physics. **World 1 is complete:**
 - 10 levels and the Hollow Warden boss, with two phases.
-- 3 weapons and Ash Strike.
+- 3 weapon families with forged versions and specials, armors, abilities and companions.
 - 6 enemy types.
 - Stars, an upgrade shop and saves.
 - CrazyGames SDK v3 integration with rewarded and midgame ads.
@@ -35,7 +35,8 @@ The submission kit (zip, covers, store text, checklist) is in **`submission/`**.
 | Dash | C / K / Shift |
 | Parry | V / I |
 | Switch weapon | Q |
-| Ash Strike | F (when the meter is full) |
+| Weapon special | R / U |
+| Ability slot 1 / 2 | F / G (Ash Strike needs a full meter) |
 | Pause | P / Esc |
 | Debug overlay and live tuning | ` (backquote) |
 
@@ -56,7 +57,7 @@ The submission kit (zip, covers, store text, checklist) is in **`submission/`**.
 
 **Stars:** finish, all coins, and the hidden star. On the boss level they are finish, all coins and no deaths.
 
-**Gold** comes from coins, pots and enemies, and buys upgrades in the shop: Vitality, Sharpened Edge, Wind Step, Ember Heart, Stone Might and Deep Quiver.
+**Gold** (chests, coins, pots, foes, level clears) and **Ember Shards** (secrets, the boss, the Trial of the Sands, achievements) buy armors, weapon versions and upgrades, abilities and companions on the Loadout screen. All balance numbers live in `src/data/*.json`. The design is in [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 **Rewarded ads** (always optional):
 

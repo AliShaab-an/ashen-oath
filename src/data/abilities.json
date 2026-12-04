@@ -1,0 +1,92 @@
+{
+  "_rules": {
+    "slots": 2,
+    "slot2Cost": {
+      "gold": 300,
+      "shards": 2
+    },
+    "maxLevel": 5
+  },
+  "ash": {
+    "name": "Ash Strike",
+    "desc": "Unleash the curse when the Ash meter is full: a big burst around you.",
+    "usesAsh": true,
+    "cooldownMs": 0,
+    "damage": 4,
+    "perLevel": 1,
+    "radius": 76,
+    "cost": {
+      "gold": 0
+    },
+    "upgrade": [
+      {
+        "gold": 150
+      },
+      {
+        "gold": 300
+      },
+      {
+        "gold": 500,
+        "shards": 1
+      },
+      {
+        "gold": 800,
+        "shards": 2
+      }
+    ]
+  },
+  "bolt": {
+    "name": "Ember Bolt",
+    "desc": "Hurl a bolt of ember fire straight ahead.",
+    "cooldownMs": 2200,
+    "damage": 2,
+    "perLevel": 0.5,
+    "speed": 300,
+    "cost": {
+      "gold": 300
+    },
+    "upgrade": [
+      {
+        "gold": 150
+      },
+      {
+        "gold": 300
+      },
+      {
+        "gold": 500,
+        "shards": 1
+      },
+      {
+        "gold": 800,
+        "shards": 2
+      }
+    ]
+  },
+  "veil": {
+    "name": "Sand Veil",
+    "desc": "A whirl of sand shields you: blocks every hit and sends projectiles back.",
+    "cooldownMs": 9000,
+    "durationMs": 1400,
+    "perLevelMs": 250,
+    "cost": {
+      "gold": 450,
+      "shards": 1
+    },
+    "upgrade": [
+      {
+        "gold": 180
+      },
+      {
+        "gold": 340
+      },
+      {
+        "gold": 560,
+        "shards": 1
+      },
+      {
+        "gold": 850,
+        "shards": 2
+      }
+    ]
+  }
+}

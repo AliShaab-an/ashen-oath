@@ -63,7 +63,7 @@ What exists today and how it compares with the design:
 - **Traps that hurt everyone**: spikes, falling stones, sand pits (slow sink), fire jets (timed).
 - Level DSL and validator support for the new traps.
 
-## Phase 3: data and currency
+## Phase 3: data and currency (done 2026-12-04)
 
 - Move every stat, price and upgrade curve into `src/data/*.json`:
   - `armors.json`, `weapons.json`, `abilities.json`, `companions.json`, `economy.json`, `ads.json`.
@@ -74,7 +74,7 @@ What exists today and how it compares with the design:
   - Refund gold spent on the old Upgrades tab (decision D2).
 - Forged versions become entries in `weapons.json`, each with stats and a special variant. Upgrade levels are stored per weapon family.
 
-## Phase 4: loadout screen
+## Phase 4: loadout screen (done 2026-12-04)
 
 - Tabs: ARMORS · WEAPONS · ABILITIES · COMPANIONS.
   - Item grid on the left; preview, stats and upgrade buttons on the right.
@@ -88,7 +88,7 @@ What exists today and how it compares with the design:
   - Oath Javelins: piercing throw.
 - Offering (rewarded +gold) stays on this screen.
 
-## Phase 5: abilities and companions
+## Phase 5: abilities and companions (done 2026-12-04)
 
 - **Abilities**, 1–2 slots:
   - Ember Bolt: projectile.
@@ -100,7 +100,7 @@ What exists today and how it compares with the design:
   - Sand Scarab: collects nearby gold.
 - Touch buttons for ability slots.
 
-## Phase 6: World 1, The Sunken City
+## Phase 6: World 1, The Sunken City (done 2026-12-04)
 
 - Rebuild and extend to levels **1-1 … 1-10**, with the boss on 1-10. Reuse the current maps where they fit.
 - Every level has:
@@ -111,12 +111,12 @@ What exists today and how it compares with the design:
 - **Level select**: completion per level (chests, secrets).
 - Ship World 1 only when all 10 levels are done.
 
-## Phase 7: Trial of the Sands
+## Phase 7: Trial of the Sands (done 2026-12-04)
 
 - Unlocks after 1-5. Random levels (from a room pool), **one life**, rewards Ember Shards, tracks best streak.
 - Replaces Trial of Embers. The current wave arena can become one of its rooms.
 
-## Phase 8: monetization (all optional)
+## Phase 8: monetization (all optional) (done 2026-12-04)
 
 - Rewarded ads:
   - **Offering**: +gold on the shop screen.

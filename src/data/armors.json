@@ -1,0 +1,234 @@
+{
+  "_rules": {
+    "maxLevel": 5,
+    "healthPerLevel": 5,
+    "stats": "health: +max HP | speed: +% run and dash speed | armor: % less damage taken | ash: % faster Ash meter | ability: % more ability damage | gold: % more gold"
+  },
+  "oathguard": {
+    "name": "Oathguard",
+    "desc": "The armor of the order. Each level hardens the body.",
+    "stat": "health",
+    "base": 10,
+    "perLevel": 6,
+    "cost": {
+      "gold": 0,
+      "shards": 0
+    },
+    "upgrade": [
+      {
+        "gold": 120
+      },
+      {
+        "gold": 260
+      },
+      {
+        "gold": 450,
+        "shards": 1
+      },
+      {
+        "gold": 700,
+        "shards": 2
+      }
+    ]
+  },
+  "wanderer": {
+    "name": "Sand Wanderer",
+    "desc": "Light wraps for the open dunes. Run and dash faster.",
+    "stat": "speed",
+    "base": 6,
+    "perLevel": 3,
+    "cost": {
+      "gold": 250,
+      "shards": 0
+    },
+    "upgrade": [
+      {
+        "gold": 150
+      },
+      {
+        "gold": 300
+      },
+      {
+        "gold": 500,
+        "shards": 1
+      },
+      {
+        "gold": 800,
+        "shards": 2
+      }
+    ],
+    "cloak": [
+      "#D4A868",
+      "#B08048",
+      "#7C5530"
+    ],
+    "scarf": [
+      "#5AB4A8",
+      "#2E7C78",
+      "#1A4650"
+    ]
+  },
+  "sentinel": {
+    "name": "Bronze Sentinel",
+    "desc": "Bronze plates over the cloth. Take less damage.",
+    "stat": "armor",
+    "base": 10,
+    "perLevel": 5,
+    "cost": {
+      "gold": 400,
+      "shards": 0
+    },
+    "upgrade": [
+      {
+        "gold": 180
+      },
+      {
+        "gold": 340
+      },
+      {
+        "gold": 560,
+        "shards": 1
+      },
+      {
+        "gold": 900,
+        "shards": 2
+      }
+    ],
+    "cloak": [
+      "#E8B060",
+      "#B07A38",
+      "#704A20"
+    ],
+    "scarf": [
+      "#4C5472",
+      "#2E3450",
+      "#1C2038"
+    ],
+    "leather": [
+      "#B8A888",
+      "#8C7C60",
+      "#5A4C38"
+    ]
+  },
+  "wraith": {
+    "name": "Ash Wraith",
+    "desc": "Woven from the ash of the burned fields. The Ash meter fills faster.",
+    "stat": "ash",
+    "base": 20,
+    "perLevel": 10,
+    "cost": {
+      "gold": 500,
+      "shards": 0
+    },
+    "upgrade": [
+      {
+        "gold": 200
+      },
+      {
+        "gold": 380
+      },
+      {
+        "gold": 600,
+        "shards": 1
+      },
+      {
+        "gold": 950,
+        "shards": 2
+      }
+    ],
+    "cloak": [
+      "#5C4A48",
+      "#3A2E32",
+      "#241C22"
+    ],
+    "scarf": [
+      "#FFC060",
+      "#FF6E28",
+      "#BE281E"
+    ]
+  },
+  "djinn": {
+    "name": "Djinn-Touched",
+    "desc": "Marked by a lesser djinn. Abilities hit harder.",
+    "stat": "ability",
+    "base": 15,
+    "perLevel": 10,
+    "cost": {
+      "gold": 600,
+      "shards": 2
+    },
+    "upgrade": [
+      {
+        "gold": 220
+      },
+      {
+        "gold": 420
+      },
+      {
+        "gold": 650,
+        "shards": 1
+      },
+      {
+        "gold": 1000,
+        "shards": 2
+      }
+    ],
+    "cloak": [
+      "#34344A",
+      "#1E1E2E",
+      "#121220"
+    ],
+    "scarf": [
+      "#B070D0",
+      "#7A3C9A",
+      "#44205C"
+    ],
+    "leather": [
+      "#4A4458",
+      "#34303E",
+      "#222028"
+    ]
+  },
+  "sunguard": {
+    "name": "Sun King's Guard",
+    "desc": "The royal guard's gilded cloak. More gold from everything.",
+    "stat": "gold",
+    "base": 15,
+    "perLevel": 7,
+    "cost": {
+      "gold": 800,
+      "shards": 3
+    },
+    "upgrade": [
+      {
+        "gold": 250
+      },
+      {
+        "gold": 460
+      },
+      {
+        "gold": 700,
+        "shards": 1
+      },
+      {
+        "gold": 1100,
+        "shards": 2
+      }
+    ],
+    "cloak": [
+      "#F0C060",
+      "#C98A30",
+      "#8A5A20"
+    ],
+    "scarf": [
+      "#F6EEDB",
+      "#E8DEC4",
+      "#B8A888"
+    ],
+    "leather": [
+      "#82283A",
+      "#5C1828",
+      "#3A0E1A"
+    ]
+  }
+}

@@ -1,19 +1,23 @@
 import Phaser from 'phaser';
+import { betweenLevels } from '../ads/Interstitials';
 import { services } from '../ads/services';
 import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
-import { LEVELS, TRIAL } from '../data';
-import { Menu, panel } from '../ui/Menu';
-import type { Results } from './GameScene';
+import { LEVELS } from '../data';
+import { ADS } from '../data/catalog';
+import { makeChestTexture } from '../entities/Props';
+import { Menu, panel, type ButtonSpec } from '../ui/Menu';
+import type { Results, TrialRun } from './GameScene';
+import { shardIcon } from './HudScene';
 
 /**
- * Level complete: stars, time, gold. "Offering" (rewarded) doubles the gold of this level once.
- * The midgame ad plays when leaving for the next level (a natural break, as CrazyGames requires).
+ * Level complete: chests found X/Y, secrets found X/2, time, gold and shards earned.
+ * Optional rewarded ads: "Double rewards" and "Open the sealed chest" (once each).
+ * An interstitial may play when leaving for the next level (frequency-capped, src/ads/Interstitials.ts).
  */
 export class ResultsScene extends Phaser.Scene {
   private r!: Results;
-  private offered = false;
   private busy = false;
 
   constructor() {
@@ -22,117 +26,156 @@ export class ResultsScene extends Phaser.Scene {
 
   init(r: Results): void {
     this.r = r;
-    this.offered = !!r.offered;
     this.busy = false;
   }
 
   create(): void {
     playMusic('menu');
+    makeChestTexture(this);
     const r = this.r;
     const tr = r.trial;
     const last = !tr && r.levelIndex >= LEVELS.length - 1;
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.75).setDepth(DEPTH.hud);
-    panel(this, GAME_W / 2, GAME_H / 2, 300, 190);
-    const t = (y: number, s: string, size = '8px', color = '#E8DEC4'): Phaser.GameObjects.Text =>
-      this.add.text(GAME_W / 2, y, s, { ...FONT, fontSize: size, color }).setOrigin(0.5).setDepth(DEPTH.hud + 2);
-    t(24, tr ? (tr.newBest ? 'NEW BEST WAVE!' : 'THE TRIAL ENDS') : last ? 'THE OATH IS KEPT' : 'LEVEL COMPLETE', '14px', '#FF6E28');
-    t(40, tr ? `${TRIAL.name}  -  reached wave ${tr.wave}  (best ${tr.best})` : LEVELS[r.levelIndex]!.name, '8px', '#B08048');
-    // stars
-    const labels = r.starLabels;
-    r.stars.forEach((got, i) => {
-      const x = GAME_W / 2 - 50 + i * 50;
-      const s = this.add.image(x, 62, 'icon_star').setDepth(DEPTH.hud + 2).setScale(got ? 1 : 0.8);
-      if (!got) s.setTint(0x333344).setAlpha(0.6);
-      else {
-        s.setScale(0);
-        this.tweens.add({ targets: s, scale: 1, delay: 200 + i * 220, duration: 260, ease: 'Back.out', onStart: () => sfx('coin') });
-      }
-      this.add.text(x, 76, labels[i]!, { ...FONT, color: '#6e6a7a' }).setOrigin(0.5).setDepth(DEPTH.hud + 2);
-    });
+    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.78).setDepth(DEPTH.hud);
+    panel(this, GAME_W / 2, GAME_H / 2, 320, 200);
+    const t = (x: number, y: number, s: string, color = '#E8DEC4', size = '8px', ox = 0.5): Phaser.GameObjects.Text =>
+      this.add.text(x, y, s, { ...FONT, fontSize: size, color }).setOrigin(ox, 0.5).setDepth(DEPTH.hud + 2);
+    const L = LEVELS[r.levelIndex];
+    t(GAME_W / 2, 20, tr ? (tr.newBest ? 'NEW BEST STREAK!' : 'THE RUN ENDS') : last ? 'THE OATH IS KEPT' : 'LEVEL COMPLETE', '#FF6E28', '14px');
+    t(GAME_W / 2, 35, tr ? `Trial of the Sands  -  ${tr.streak} room${tr.streak === 1 ? '' : 's'} cleared  (best ${Math.max(tr.best, tr.streak)})` : `${L!.num}  ${L!.name}`, '#B08048');
+
+    const x0 = GAME_W / 2 - 120;
+    const x1 = GAME_W / 2 + 10;
+    let y = 52;
+    const row = (label: string, value: string, color = '#E8DEC4', delay = 0): void => {
+      const a = t(x0, y, label, '#B08048', '8px', 0).setAlpha(0);
+      const b = t(x1, y, value, color, '8px', 0).setAlpha(0);
+      this.tweens.add({ targets: [a, b], alpha: 1, delay, duration: 200, onStart: () => sfx('tally') });
+      y += 12;
+    };
     const sec = Math.floor(r.timeMs / 1000);
     const time = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    t(92, tr ? `time ${time}    foes slain ${r.coins}` : `time ${time}    deaths ${r.deaths}    coins ${r.coins}/${r.totalCoins}`);
-    const goldText = t(106, '', '8px', '#FFC060');
-    const total = save.data.gold;
+    if (!tr) {
+      const [cf, ct] = r.chests;
+      const [sf, st] = r.secrets;
+      row('Chests found', `${cf}/${ct}${r.best.chests > cf ? `   (best ${r.best.chests}/${ct})` : ''}`, cf >= ct ? '#FFC060' : '#E8DEC4', 200);
+      row('Secrets found', `${sf}/${st}${r.best.secrets > sf ? `   (best ${r.best.secrets}/${st})` : ''}`, sf >= st ? '#FFC060' : '#E8DEC4', 350);
+      row('Time', `${time}${r.deaths ? `   (${r.deaths} fall${r.deaths > 1 ? 's' : ''})` : ''}`, '#E8DEC4', 500);
+    } else {
+      row('Rooms cleared', `${tr.streak}`, '#FFC060', 200);
+      row('Time in the last room', time, '#E8DEC4', 350);
+    }
+    // gold counts up
+    const mult = r.doubled ? 2 : 1;
+    t(x0, y, 'Gold earned', '#B08048', '8px', 0);
+    const goldText = t(x1, y, '', '#FFC060', '8px', 0);
+    const goldTotal = r.gold * mult;
     const bonusText = r.bonus > 0 ? `  (clear bonus ${r.bonus})` : '';
-    if (this.offered) goldText.setText(`+${r.gold * 2} gold   (total ${total})`);
-    else {
-      // count the gold up, with a tick per step
-      const shown = { v: 0 };
-      const step = Math.max(1, Math.round(r.gold / 24));
-      let lastTick = -1;
-      this.tweens.add({
-        targets: shown,
-        v: r.gold,
-        duration: Math.min(1200, 300 + r.gold * 4),
-        delay: 500,
-        onUpdate: () => {
-          const v = Math.round(shown.v);
-          if (Math.floor(v / step) !== lastTick) {
-            lastTick = Math.floor(v / step);
-            sfx('tally');
-          }
-          goldText.setText(`+${v} gold${bonusText}`);
-        },
-        onComplete: () => {
-          goldText.setText(`+${r.gold} gold${bonusText}   total ${total}`);
-          if (r.gold > 0) sfx('gold');
-        },
-      });
-    }
-    if (last) t(120, 'Azhar still burns beyond the gate... World 2 is coming.', '8px', '#B08048');
-    this.buildMenu(goldText, last);
+    const shown = { v: 0 };
+    let lastTick = -1;
+    const stepN = Math.max(1, Math.round(goldTotal / 24));
+    this.tweens.add({
+      targets: shown,
+      v: goldTotal,
+      duration: Math.min(1200, 300 + goldTotal * 3),
+      delay: 650,
+      onUpdate: () => {
+        const v = Math.round(shown.v);
+        if (Math.floor(v / stepN) !== lastTick) {
+          lastTick = Math.floor(v / stepN);
+          sfx('tally');
+        }
+        goldText.setText(`+${v}${bonusText}`);
+      },
+      onComplete: () => {
+        goldText.setText(`+${goldTotal}${r.doubled ? '  (doubled)' : bonusText}`);
+        if (goldTotal > 0) sfx('gold');
+      },
+    });
+    y += 12;
+    t(x0, y, 'Ember Shards', '#B08048', '8px', 0);
+    shardIcon(this, x1 + 3, y, DEPTH.hud + 2);
+    t(x1 + 10, y, `+${r.shards * mult}`, '#FF9EC0', '8px', 0);
+    y += 14;
+    if (last) t(GAME_W / 2, y, 'Azhar still burns beyond the gate... World 2 is coming.', '#B08048');
+    if (r.sealed) this.add.sprite(GAME_W / 2 + 140, 70, 'chest', 3).setDepth(DEPTH.hud + 2).setScale(2);
+    this.buildMenu(last, y + 14);
   }
 
-  private buildMenu(goldText: Phaser.GameObjects.Text, last: boolean): void {
+  private buildMenu(last: boolean, top: number): void {
     const r = this.r;
-    const specs = [];
-    if (!last && !r.trial) specs.push({ label: 'Next level', onPick: () => void this.next(), width: 120 });
-    if (!this.offered && r.gold > 0 && services.platform.rewardedAvailable()) {
-      specs.push({
-        label: 'Offering',
-        sub: `watch an ad: +${r.gold} gold`,
-        accent: true,
-        width: 140,
-        onPick: () => void this.offering(goldText, last),
-      });
+    const specs: ButtonSpec[] = [];
+    const ads = services.platform.rewardedAvailable();
+    if (!last && !r.trial) specs.push({ label: 'Next level', onPick: () => void this.next(), width: 132 });
+    if (ADS.doubleRewards && !r.doubled && (r.gold > 0 || r.shards > 0) && ads) {
+      specs.push({ label: 'Double rewards', sub: `ad: +${r.gold} gold${r.shards ? ` +${r.shards} shards` : ''}`, accent: true, width: 132, onPick: () => void this.double() });
     }
-    specs.push({ label: r.trial ? 'Try again' : 'Retry', onPick: () => this.go(r.levelIndex), width: 120 });
-    specs.push({ label: 'World map', onPick: () => this.toMap(), width: 120 });
-    new Menu(this, GAME_W / 2, last ? 138 : 128, specs, { gap: 3 });
+    if (!r.sealed && ads) {
+      specs.push({ label: 'Open the sealed chest', sub: 'ad: a bonus chest', accent: true, width: 132, onPick: () => void this.sealed() });
+    }
+    specs.push({ label: r.trial ? 'New run' : 'Retry', onPick: () => this.go(r.levelIndex), width: 132 });
+    specs.push({ label: 'World map', onPick: () => this.toMap(), width: 132 });
+    new Menu(this, GAME_W / 2, Math.min(top, GAME_H - 8 - Math.ceil(specs.length / 2) * 27), specs, { columns: 2, gap: 3 });
   }
 
-  private async offering(goldText: Phaser.GameObjects.Text, last: boolean): Promise<void> {
+  private async double(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     const ok = await services.ads.showRewarded();
     this.busy = false;
-    if (ok) {
-      this.offered = true;
-      this.r.offered = true;
-      save.data.gold += this.r.gold;
-      save.save();
-      sfx('buy');
-      goldText.setText(`+${this.r.gold * 2} gold   (total ${save.data.gold})`);
-    }
-    this.scene.restart(this.r);
-    void last;
+    if (!ok) return;
+    save.data.gold += this.r.gold;
+    save.data.shards += this.r.shards;
+    save.save();
+    sfx('buy');
+    this.scene.restart({ ...this.r, doubled: true });
+  }
+
+  private async sealed(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const ok = await services.ads.showRewarded();
+    this.busy = false;
+    if (!ok) return;
+    const [lo, hi] = ADS.sealedChestGold;
+    const gold = Phaser.Math.Between(lo, hi);
+    const shard = Math.random() < ADS.sealedChestShardChance ? 1 : 0;
+    save.data.gold += gold;
+    save.data.shards += shard;
+    save.save();
+    // the chest bursts open in the middle of the screen
+    const c = this.add.sprite(GAME_W / 2, GAME_H / 2 + 10, 'chest', 2).setScale(3).setDepth(DEPTH.hud + 10);
+    const t = this.add
+      .text(GAME_W / 2, GAME_H / 2 - 30, `+${gold} gold${shard ? '   +1 Ember Shard' : ''}`, { ...FONT, fontSize: '10px', color: '#FFC060', stroke: '#0E101C', strokeThickness: 3 })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud + 10)
+      .setAlpha(0);
+    this.tweens.add({ targets: c, angle: { from: -8, to: 8 }, duration: 60, yoyo: true, repeat: 4 });
+    this.time.delayedCall(450, () => {
+      c.setFrame(3).setAngle(0);
+      sfx('secret');
+      this.tweens.add({ targets: t, alpha: 1, y: t.y - 8, duration: 300 });
+    });
+    this.time.delayedCall(1700, () => this.scene.restart({ ...this.r, sealed: true }));
   }
 
   private async next(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    await services.ads.showInterstitial(); // the SDK caps the frequency (max 1 per 3 min)
+    await betweenLevels();
     this.go(this.r.levelIndex + 1);
   }
 
   private go(levelIndex: number): void {
     this.scene.stop('Hud');
     this.scene.stop('Game');
-    this.scene.start('Game', levelIndex < 0 ? { trial: true } : { levelIndex });
+    const run: TrialRun = { streak: 0, gold: 0, shards: 0, revived: false };
+    this.scene.start('Game', levelIndex < 0 ? { trial: run } : { levelIndex });
   }
 
-  private toMap(): void {
+  private async toMap(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    await betweenLevels();
     this.scene.stop('Hud');
     this.scene.stop('Game');
     this.scene.start('LevelSelect');

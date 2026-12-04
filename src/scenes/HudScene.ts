@@ -26,7 +26,10 @@ export class HudScene extends Phaser.Scene {
   private dashX = 0;
   private dashReady = true;
   private coinText!: Phaser.GameObjects.Text;
-  private star!: Phaser.GameObjects.Image;
+  private shardText!: Phaser.GameObjects.Text;
+  private findText!: Phaser.GameObjects.Text;
+  private skills!: Phaser.GameObjects.Graphics;
+  private skillTexts: Phaser.GameObjects.Text[] = [];
   private ashFill!: Phaser.GameObjects.Image;
   private ashLabel!: Phaser.GameObjects.Text;
   private ashPulse?: Phaser.Tweens.Tween;
@@ -71,10 +74,15 @@ export class HudScene extends Phaser.Scene {
     // weapon
     this.weaponIcon = this.add.image(13, 44, 'weapon_icons', 0);
     this.weaponText = this.add.text(24, 44, '', { ...FONT, color: '#E8DEC4' }).setOrigin(0, 0.5);
-    // coins + star
-    this.add.sprite(GAME_W - 86, 11, 'coin', 0);
-    this.coinText = this.add.text(GAME_W - 76, 11, '', FONT).setOrigin(0, 0.5);
-    this.star = this.add.image(GAME_W - 12, 26, 'icon_star').setTint(0x333344).setAlpha(0.6);
+    // gold + shards (top right), chests / secrets found (under them)
+    this.add.sprite(GAME_W - 96, 11, 'coin', 0);
+    this.coinText = this.add.text(GAME_W - 87, 11, '', FONT).setOrigin(0, 0.5);
+    shardIcon(this, GAME_W - 42, 11);
+    this.shardText = this.add.text(GAME_W - 35, 11, '', { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
+    this.findText = this.add.text(GAME_W - 8, 25, '', { ...FONT, color: '#B08048' }).setOrigin(1, 0.5);
+    // special + ability slots (keyboard players; touch shows them on the buttons)
+    this.skills = this.add.graphics();
+    this.skillTexts = [0, 1, 2].map((i) => this.add.text(20, 58 + i * 11, '', { ...FONT, color: '#E8DEC4' }).setOrigin(0, 0.5));
     // boss bar
     const bw = 200;
     const bbg = this.add.rectangle(0, 0, bw + 4, 8, 0x0e101c, 0.9).setStrokeStyle(1, 0xb08048);
@@ -101,6 +109,11 @@ export class HudScene extends Phaser.Scene {
     pause.on('pointerup', () => game.pauseGame(false));
 
     this.touch = wantsTouch() || services.platform.isMobile() ? new TouchControls(this, game.controls) : undefined;
+    // tap the weapon to switch weapons (touch)
+    this.weaponIcon.setInteractive(new Phaser.Geom.Rectangle(-10, -10, 90, 20), Phaser.Geom.Rectangle.Contains);
+    this.weaponIcon.on('pointerdown', () => game.controls.setTouch('swap', true));
+    this.weaponIcon.on('pointerup', () => game.controls.setTouch('swap', false));
+    this.weaponIcon.on('pointerout', () => game.controls.setTouch('swap', false));
 
     const on = <A extends unknown[]>(ev: string, fn: (...a: A) => void): void => {
       game.events.on(ev, fn);
@@ -112,19 +125,26 @@ export class HudScene extends Phaser.Scene {
     on('card', (title: string, sub: string) => this.showCard(title, sub));
     on('paused', (p: boolean, fromBlur: boolean) => (p ? this.showPause(game, fromBlur) : this.clearOverlay()));
     on('death-choice', () => this.showDeathChoice(game));
+    on('achievement', (a: { name: string; shards: number }) => this.showAchievement(a));
     game.emitHud(true);
   }
 
   private render(s: HudState): void {
     this.renderHealth(s.health, s.maxHealth);
     this.renderDash(s.dash);
-    this.coinText.setText(s.wave !== null ? `wave ${s.wave}  (${s.gold})` : `${s.coins}/${s.totalCoins}  (${s.gold})`);
-    if (s.star) this.star.clearTint().setAlpha(1);
+    this.coinText.setText(`${s.gold}`);
+    this.shardText.setText(`${s.shards}`);
+    const finds: string[] = [];
+    if (s.streak !== null) finds.push(`room ${s.streak + 1}`);
+    if (s.wave !== null) finds.push(`wave ${s.wave}`);
+    if (s.chests[1]) finds.push(`chests ${s.chests[0]}/${s.chests[1]}`);
+    if (s.secrets[1]) finds.push(`secrets ${s.secrets[0]}/${s.secrets[1]}`);
+    this.findText.setText(finds.join('   '));
+    this.renderSkills(s);
     const pct = Phaser.Math.Clamp(s.ash / 100, 0, 1);
     this.ashFill.setCrop(0, 0, Math.round(60 * pct), 6);
     const full = pct >= 1;
-    this.ashLabel.setText(full ? (this.touch ? 'ASH  READY' : 'ASH  [F]') : 'ASH');
-    this.touch?.setAshReady(full);
+    this.ashLabel.setText(full ? 'ASH  READY' : 'ASH');
     this.touch?.setCharge('parry', s.parry);
     if (full && !this.ashPulse) {
       this.ashPulse = this.tweens.add({ targets: [this.ashFill, this.ashLabel], alpha: 0.45, duration: 260, yoyo: true, repeat: -1 });
@@ -135,12 +155,48 @@ export class HudScene extends Phaser.Scene {
       this.ashLabel.setAlpha(1);
     }
     this.weaponIcon.setFrame(s.weaponIcon).setTint(s.weaponTint);
-    this.weaponText.setText(`${s.weaponName}${s.ammo !== null ? `  ${s.ammo}/${s.maxAmmo}` : ''}${s.canSwap && !this.touch ? '   [Q] swap' : ''}`);
+    this.weaponText.setText(`${s.weaponName}${s.ammo !== null ? `  ${s.ammo}/${s.maxAmmo}` : ''}${s.canSwap ? (this.touch ? '   (tap to switch)' : '   [Q] switch') : ''}`);
     if (s.boss) {
       this.bossBar.setVisible(true);
       this.bossName.setText(s.boss.name);
       this.bossFill.width = 200 * (s.boss.hp / s.boss.max);
     } else this.bossBar.setVisible(false);
+  }
+
+  /** Special + ability slots: a small recharge pie, the key and the name. */
+  private renderSkills(s: HudState): void {
+    const rows: { key: string; label: string; charge: number; action: 'special' | 'ability1' | 'ability2' }[] = [
+      { key: 'R', label: s.specialName, charge: s.special, action: 'special' },
+      { key: 'F', label: s.slots[0]?.label ?? '', charge: s.slots[0]?.charge ?? 0, action: 'ability1' },
+      { key: 'G', label: s.slots[1]?.label ?? '', charge: s.slots[1]?.charge ?? 0, action: 'ability2' },
+    ];
+    const g = this.skills;
+    g.clear();
+    rows.forEach((r, i) => {
+      const t = this.skillTexts[i]!;
+      this.touch?.setSkill(r.action, r.label, r.charge);
+      if (!r.label || this.touch) {
+        t.setText('');
+        return;
+      }
+      const x = 12;
+      const y = 58 + i * 11;
+      g.fillStyle(0x0e101c, 0.9).fillCircle(x, y, 5);
+      if (r.charge >= 1) g.fillStyle(0xff6e28, 1).fillCircle(x, y, 4);
+      else if (r.charge > 0) g.fillStyle(0x8a5a30, 1).slice(x, y, 4, -Math.PI / 2, -Math.PI / 2 + r.charge * Math.PI * 2, false).fillPath();
+      g.lineStyle(1, r.charge >= 1 ? 0xffe0a0 : 0xb08048, 1).strokeCircle(x, y, 5);
+      t.setText(`[${r.key}] ${r.label}`).setColor(r.charge >= 1 ? '#E8DEC4' : '#6e6a7a');
+    });
+    if (s.veil) g.lineStyle(1, 0xffe0a0, 0.8).strokeRect(2, 52, 4, 32);
+  }
+
+  private showAchievement(a: { name: string; shards: number }): void {
+    const box = this.add.container(GAME_W / 2, -20).setDepth(DEPTH.hud + 5);
+    const bg = this.add.rectangle(0, 0, 200, 24, 0x0e101c, 0.92).setStrokeStyle(1, 0xff9ec0);
+    const t1 = this.add.text(0, -5, `ACHIEVEMENT  ${a.name}`, { ...FONT, color: '#FFC060' }).setOrigin(0.5);
+    const t2 = this.add.text(0, 6, `+${a.shards} Ember Shard${a.shards > 1 ? 's' : ''}`, { ...FONT, color: '#FF9EC0' }).setOrigin(0.5);
+    box.add([bg, t1, t2]);
+    this.tweens.add({ targets: box, y: 52, duration: 300, ease: 'Back.out', hold: 2200, yoyo: true, onComplete: () => box.destroy() });
   }
 
   private renderHealth(hp: number, max: number): void {
@@ -283,7 +339,8 @@ export class HudScene extends Phaser.Scene {
       GAME_H / 2 - 10,
       [
         {
-          label: game.trial ? 'End the trial' : 'Return to the stele',
+          label: game.trial ? 'End the run' : 'Return to the stele',
+          sub: game.trial ? undefined : game.goldLoss() > 0 ? `lose ${game.goldLoss()} gold` : undefined,
           onPick: () => {
             this.clearOverlay();
             game.returnToStele();
@@ -292,7 +349,7 @@ export class HudScene extends Phaser.Scene {
         },
         {
           label: 'Rise Again',
-          sub: 'watch an ad: revive here, full health',
+          sub: game.trial ? 'watch an ad: keep the run going' : 'watch an ad: keep your gold, full Ash',
           accent: true,
           width: 190,
           onPick: () => {
@@ -304,4 +361,13 @@ export class HudScene extends Phaser.Scene {
       { gap: 6 },
     );
   }
+}
+
+/** A small pink ember shard (diamond). */
+export function shardIcon(scene: Phaser.Scene, x: number, y: number, depth = 0): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setDepth(depth);
+  g.fillStyle(0x0e101c, 1).fillPoints([new Phaser.Geom.Point(x, y - 5), new Phaser.Geom.Point(x + 4, y), new Phaser.Geom.Point(x, y + 5), new Phaser.Geom.Point(x - 4, y)], true);
+  g.fillStyle(0xff6ea8, 1).fillPoints([new Phaser.Geom.Point(x, y - 4), new Phaser.Geom.Point(x + 3, y), new Phaser.Geom.Point(x, y + 4), new Phaser.Geom.Point(x - 3, y)], true);
+  g.fillStyle(0xffd0e0, 1).fillRect(x - 1, y - 2, 1, 2);
+  return g;
 }

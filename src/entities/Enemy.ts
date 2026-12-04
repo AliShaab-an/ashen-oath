@@ -291,6 +291,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   private vulnerableUntil = 0;
   private mark?: Phaser.GameObjects.Text;
 
+  /** The last damage came from a trap (for the "lure" achievement). */
+  lastHitByTrap = false;
+
   get stunned(): boolean {
     return this.ai === 'stunned';
   }
@@ -371,6 +374,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   takeHit(damage: number, fromX: number, knockback: number, launch: number, _guardBreak = false): boolean {
     if (this.ai === 'dead') return false;
     this.hp -= damage;
+    this.lastHitByTrap = false;
     this.alarm();
     const dir: 1 | -1 = this.x >= fromX ? 1 : -1;
     const k = 1 - this.def.knockbackResist;

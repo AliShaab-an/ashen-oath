@@ -29,8 +29,9 @@ The videos show the combo, rolling through an arrow, Ash Strike, a secret wall a
 > Cut through ten handcrafted levels of tombs, collapsed markets, drought temples and storm-swept bridges.
 > - **Combat:** chain a 3-hit khopesh combo, parry blows to stun foes, knock arrows back at archers, dash through danger and plunge onto enemies from above.
 > - **Weapons:** smash guards and cracked walls with the Stone Maul, and throw Oath Javelins (then pick them back up).
-> - **Ash Strike:** unleash it when the curse burns full.
-> - **Rewards:** find hidden chambers, earn three stars per level, and spend gold in the shop.
+> - **Loadout:** six armors to level up, forged weapon versions with their own special moves, abilities (Ember Bolt, Sand Veil, Ash Strike) and companions (falcon, wisp, scarab).
+> - **Secrets:** every level hides two secret areas and several chests. Find them all for 100%.
+> - **Trial of the Sands:** random rooms, one life, Ember Shards for every room you clear.
 > - **Forge and dress:** buy forged weapons with new powers (Ember Khopesh, Quake Maul, Storm Javelins...) and six outfits for Rakan, each with its own gift.
 > - **Boss:** face the Hollow Warden, your old commander, bound in fire.
 
@@ -45,7 +46,8 @@ The videos show the combo, rolling through an arrow, Ash Strike, a secret wall a
 | Dash | C, K or Shift (also in the air) |
 | Parry | V or I |
 | Switch weapon | Q |
-| Ash Strike | F, when the meter is full |
+| Weapon special | R or U |
+| Abilities | F and G (Ash Strike needs a full meter) |
 | Pause | P or Esc |
 | Mobile | On-screen buttons |
 

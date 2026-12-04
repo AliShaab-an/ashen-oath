@@ -68,6 +68,9 @@ class Level:
     def obj(self, kind: str, x: int, row: int | None = None, w: int = 0, h: int = 0, **props) -> None:
         if row is None:
             row = self.on(x)
+        if kind == 'star':  # old secret reward: now a secret chest
+            kind = 'chest'
+            props['secret'] = 1
         o = {'type': kind, 'tx': x, 'row': row, 'w': w, 'h': h, 'props': props}
         self.objects.append(o)
 
@@ -89,6 +92,92 @@ class Level:
 
     def say(self, x: int, text: str, row: int | None = None) -> None:
         self.obj('inscription', x, row, text=text)
+
+    # ------------------------------------------------------------------ treasure + secrets
+    def chest(self, x: int, row: int | None = None, secret: bool = False) -> None:
+        if secret:
+            self.obj('chest', x, row, secret=1)
+        else:
+            self.obj('chest', x, row)
+
+    def fakewall(self, x: int, row: int, w: int, h: int) -> None:
+        """Looks like solid stone, but Rakan walks straight through (it fades as he does)."""
+        self.carve(x, row, w, h)
+        self.obj('fakewall', x, row, w=w, h=h)
+
+    def secret_block(self, x: int, ground_row: int, w: int = 5) -> None:
+        """A floating stone room whose floor is 4 tiles above the ground (double jump or a ledge grab),
+        entered through a fake wall on its left; a landing ledge sits in front. Holds a secret chest."""
+        floor = ground_row - 4
+        roof = floor - 3
+        self.block(x, roof, w, 4)
+        self.carve(x + 1, roof + 1, w - 2, 2)
+        self.fakewall(x, roof + 1, 1, 2)
+        self.platform(x - 2, floor, 2)
+        self.obj('secret', x + 1, roof + 1, w=w - 2, h=2)
+        self.chest(x + w - 2, floor, secret=True)
+
+    def _free(self, c: int, r0: int, r1: int) -> bool:
+        return all((c, r) not in self.solid for r in range(r0, r1 + 1))
+
+    def auto_secret_block(self, w: int = 5) -> None:
+        """Places a secret_block over a long flat stretch, away from the other secret."""
+        others = [o['tx'] for o in self.objects if o['type'] == 'secret']
+        best = None
+        for x in range(12, self.x - w - 10):
+            span = range(x - 3, x + w + 1)
+            rows = {self.cols[c][0] for c in span}
+            if len(rows) != 1:
+                continue
+            g = rows.pop()
+            if g is None or g < 9:
+                continue
+            roof = g - 7
+            if any(not self._free(c, roof - 1, g - 1) for c in span):
+                continue
+            if any(o['tx'] in span and o['w'] == 0 and o['row'] < g and o['type'] not in ('coin',) for o in self.objects):
+                continue
+            if any(abs(x - t) < 14 for t in others):
+                continue
+            if any(o['type'] == 'arena' and o['tx'] - 4 <= x + w and x - 3 <= o['tx'] + o['w'] + 2 for o in self.objects):
+                continue
+            score = abs(x - self.x * 0.55)
+            if best is None or score < best[0]:
+                best = (score, x, g)
+        if best is None:
+            raise SystemExit(f'{self.name}: no room for a secret block')
+        _, x, g = best
+        # coins inside the room area would be buried: drop them
+        self.objects = [o for o in self.objects if not (o['type'] == 'coin' and x - 2 <= o['tx'] < x + w and g - 8 <= o['row'] <= g - 4)]
+        self.secret_block(x, g, w)
+
+    def auto_chests(self, n: int = 3) -> None:
+        """Treasure chests spread through the level, on flat ground, clear of other objects."""
+        used = {o['tx'] for o in self.objects if o['w'] == 0}
+        for f in [0.18, 0.42, 0.66, 0.88][:n]:
+            want = int(self.x * f)
+            for d in range(0, 40):
+                placed = False
+                for c in (want + d, want - d):
+                    if not (3 <= c < self.x - 3):
+                        continue
+                    g = self.cols[c][0]
+                    if g is None or any(self.cols[k][0] != g for k in (c - 1, c + 1)):
+                        continue
+                    if any(k in used for k in range(c - 1, c + 2)) or not self._free(c, g - 2, g - 1):
+                        continue
+                    self.chest(c)
+                    used.add(c)
+                    placed = True
+                    break
+                if placed:
+                    break
+
+    def extras(self) -> None:
+        """World 1 rule: several chests, and a second secret (a fake-wall room) if the level has one."""
+        if sum(1 for o in self.objects if o['type'] == 'secret') < 2:
+            self.auto_secret_block()
+        self.auto_chests(3 if self.x < 100 else 4)
 
     # ------------------------------------------------------------------ traps (hurt enemies too)
     def stone(self, x: int, row: int) -> None:
@@ -172,8 +261,22 @@ class Level:
                     errs.append(f'step up of {a - b} tiles at x={c}')
         if not any(o['type'] == 'player_spawn' for o in self.objects):
             errs.append('no player_spawn')
+        story = not (self.name == 'trial' or self.name.startswith('sands'))
         if self.name != 'trial' and not any(o['type'] == 'exit' for o in self.objects):
             errs.append('no exit')
+        if story:
+            secrets = [o for o in self.objects if o['type'] == 'secret']
+            chests = [o for o in self.objects if o['type'] == 'chest']
+            if len(secrets) != 2:
+                errs.append(f'{len(secrets)} secrets (every level needs exactly 2)')
+            for z in secrets:
+                inside = [c for c in chests if c['props'].get('secret') and z['tx'] <= c['tx'] < z['tx'] + z['w'] and z['row'] < c['row'] <= z['row'] + z['h']]
+                if not inside:
+                    errs.append(f"secret at x={z['tx']} has no secret chest inside")
+            if sum(1 for c in chests if not c['props'].get('secret')) < 3:
+                errs.append('fewer than 3 chests')
+            if not any(o['type'] == 'checkpoint' for o in self.objects):
+                errs.append('no checkpoint')
         return errs
 
     def save(self) -> None:
@@ -222,5 +325,5 @@ class Level:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / f'{self.name}.json').write_text(json.dumps(tmx), encoding='utf-8')
         n = lambda t: sum(1 for o in self.objects if o['type'] == t)
-        print(f"{self.name:8} {W:3}x{H} tiles  coins {n('coin'):2}  enemies {n('enemy'):2}  pots {n('pot'):2}  "
-              f"checkpoints {n('checkpoint')}  star {n('star')}")
+        print(f"{self.name:8} {W:3}x{H} tiles  coins {n('coin'):2}  enemies {n('enemy'):2}  chests {n('chest'):2}  "
+              f"secrets {n('secret')}  checkpoints {n('checkpoint')}")

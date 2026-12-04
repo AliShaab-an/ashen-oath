@@ -1,0 +1,90 @@
+{
+  "_rules": {
+    "maxLevel": 5
+  },
+  "falcon": {
+    "name": "Desert Falcon",
+    "desc": "Circles above and dives at the nearest foe.",
+    "cooldownMs": 3000,
+    "perLevelMs": -300,
+    "damage": 1,
+    "perLevel": 0.5,
+    "cost": {
+      "gold": 400,
+      "shards": 2
+    },
+    "upgrade": [
+      {
+        "gold": 200
+      },
+      {
+        "gold": 380
+      },
+      {
+        "gold": 600,
+        "shards": 1
+      },
+      {
+        "gold": 900,
+        "shards": 2
+      }
+    ]
+  },
+  "wisp": {
+    "name": "Ember Wisp",
+    "desc": "Floats at your shoulder and shoots small embers at foes.",
+    "cooldownMs": 1600,
+    "perLevelMs": -150,
+    "damage": 0.5,
+    "perLevel": 0.25,
+    "range": 140,
+    "cost": {
+      "gold": 450,
+      "shards": 2
+    },
+    "upgrade": [
+      {
+        "gold": 200
+      },
+      {
+        "gold": 380
+      },
+      {
+        "gold": 600,
+        "shards": 1
+      },
+      {
+        "gold": 900,
+        "shards": 2
+      }
+    ]
+  },
+  "scarab": {
+    "name": "Sand Scarab",
+    "desc": "Scuttles after you and gathers gold from far away. Sometimes finds extra coins.",
+    "radius": 90,
+    "perLevelRadius": 20,
+    "findChance": 0.05,
+    "perLevelChance": 0.03,
+    "cost": {
+      "gold": 350,
+      "shards": 1
+    },
+    "upgrade": [
+      {
+        "gold": 160
+      },
+      {
+        "gold": 320
+      },
+      {
+        "gold": 520,
+        "shards": 1
+      },
+      {
+        "gold": 800,
+        "shards": 2
+      }
+    ]
+  }
+}

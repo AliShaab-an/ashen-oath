@@ -1,0 +1,13 @@
+{
+  "offeringGold": 60,
+  "offeringCooldownMs": 120000,
+  "interstitialMinGapMs": 180000,
+  "interstitialEveryLevels": 2,
+  "riseAgainPerLevel": 1,
+  "doubleRewards": true,
+  "sealedChestGold": [
+    40,
+    80
+  ],
+  "sealedChestShardChance": 0.35
+}

@@ -49,14 +49,14 @@ export class MenuScene extends Phaser.Scene {
     const glow = this.add.image(85, 143, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff6e28).setAlpha(0.35).setScale(0.6);
     this.tweens.add({ targets: glow, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
 
-    const fresh = save.data.unlocked === 0 && Object.keys(save.data.stars).length === 0;
+    const fresh = save.data.unlocked === 0 && !Object.values(save.data.levels).some((l) => l.done);
     const next = Math.min(save.data.unlocked, LEVELS.length - 1);
     const play = (): void => this.go('Game', { levelIndex: next });
     const build = (): void => {
       new Menu(this, GAME_W / 2 + 40, 92, [
-        { label: fresh ? 'Begin' : 'Continue', sub: fresh ? undefined : LEVELS[next]!.name, onPick: play, width: 150 },
+        { label: fresh ? 'Begin' : 'Continue', sub: fresh ? undefined : `${LEVELS[next]!.num}  ${LEVELS[next]!.name}`, onPick: play, width: 150 },
         { label: 'Levels', onPick: () => this.go('LevelSelect'), width: 150 },
-        { label: 'Shop', sub: `${save.data.gold} gold - weapons, skins`, onPick: () => this.go('Shop'), width: 150 },
+        { label: 'Loadout', sub: `${save.data.gold} gold  ${save.data.shards} shards`, onPick: () => this.go('Shop'), width: 150 },
         {
           label: `Sound: ${save.data.music ? 'music on' : 'music off'} / ${save.data.sfx ? 'sfx on' : 'sfx off'}`,
           onPick: () => {
@@ -75,10 +75,10 @@ export class MenuScene extends Phaser.Scene {
     build();
     const touch = wantsTouch() || services.platform.isMobile();
     this.add
-      .text(GAME_W / 2, GAME_H - 10, touch ? 'Turn your phone sideways. Buttons appear in the level.' : 'arrows move  Space jump  X attack  C dash  V parry  down+X strike  F ash', { ...FONT, color: '#6e6a7a' })
+      .text(GAME_W / 2, GAME_H - 10, touch ? 'Turn your phone sideways. Buttons appear in the level.' : 'arrows move  Space jump  X attack  C dash  V parry  R special  F/G abilities', { ...FONT, color: '#6e6a7a' })
       .setOrigin(0.5);
-    const stars = save.totalStars();
-    if (stars > 0) this.add.text(GAME_W - 8, 8, `${stars}/${LEVELS.length * 3} stars`, { ...FONT, color: '#B08048' }).setOrigin(1, 0);
+    const pct = completion();
+    if (pct > 0) this.add.text(GAME_W - 8, 8, `World 1: ${pct}%`, { ...FONT, color: '#B08048' }).setOrigin(1, 0);
     services.platform.loadingStop();
   }
 
@@ -87,3 +87,19 @@ export class MenuScene extends Phaser.Scene {
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(scene, data));
   }
 }
+
+/** World completion: every level cleared, every chest opened and every secret found. */
+export function completion(): number {
+  let got = 0;
+  let total = 0;
+  for (const l of LEVELS) {
+    const p = save.data.levels[l.id];
+    const counts = LEVEL_COUNTS[l.id] ?? { chests: 0, secrets: 2 };
+    total += 1 + counts.chests + counts.secrets;
+    if (p) got += (p.done ? 1 : 0) + Math.min(p.chests.length, counts.chests) + Math.min(p.secrets.length, counts.secrets);
+  }
+  return total ? Math.floor((got / total) * 100) : 0;
+}
+
+/** Chest / secret counts per level, read from the loaded maps at boot (BootScene). */
+export const LEVEL_COUNTS: Record<string, { chests: number; secrets: number }> = {};

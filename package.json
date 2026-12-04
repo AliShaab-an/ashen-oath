@@ -11,7 +11,7 @@
     "format": "prettier --write src",
     "gen:art": "python scripts/art/rakan.py && python scripts/art/enemies.py && python scripts/art/enemies2.py && python scripts/art/warden.py && python scripts/art/props.py && python scripts/gen-fx.py",
     "check:art": "python scripts/check-sprites.py 64 public/assets/hero/rakan/rakan_idle.png public/assets/hero/rakan/rakan_run.png && python scripts/check-sprites.py 48 public/assets/enemies/sand_husk/sand_husk_windup.png public/assets/enemies/cursed_archer/cursed_archer_windup.png",
-    "gen:levels": "python scripts/gen-level1.py && python scripts/levels/world1.py && python scripts/levels/trial.py",
+    "gen:levels": "python scripts/levels/world1.py && python scripts/levels/trial.py",
     "gen:covers": "python scripts/make-covers.py",
     "package": "npm run build && powershell -NoProfile -Command \"Compress-Archive -Path dist/* -DestinationPath submission/ashen-oath-crazygames.zip -Force\""
   },

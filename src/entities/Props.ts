@@ -135,7 +135,9 @@ export class Javelin extends Phaser.Physics.Arcade.Image {
   stuck = false;
   pierce = 1;
   /** Weapon variant effect (blast / storm). */
-  effect: import('../data/shop').VariantEffect = 'none';
+  effect: import('../data/catalog').VariantEffect = 'none';
+  /** Piercing Throw (weapon special): never picked up as ammo. */
+  special = false;
   readonly hitSet = new Set<unknown>();
   readonly bornAt: number;
   constructor(scene: Phaser.Scene, x: number, y: number, readonly dir: 1 | -1, readonly damage: number, now: number) {
@@ -444,4 +446,118 @@ export class FireJet {
     this.glow.setAlpha(s === 'fire' ? 0.55 : 0);
     return s === 'fire';
   }
+}
+
+// ============================================================================ chests (Phase 6)
+
+/** Draws chest frames: 0 closed, 1 open, 2 secret (gilded) closed, 3 secret open. */
+export function makeChestTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists('chest')) return;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  const draw = (ox: number, open: boolean, gold: boolean): void => {
+    const wood = gold ? 0x5a2a6a : 0x6a4026;
+    const woodHi = gold ? 0x8a4aa0 : 0x9a6236;
+    const band = gold ? 0xffc060 : 0xb08048;
+    g.fillStyle(0x1a1018).fillRect(ox + 1, 5, 14, 9);
+    g.fillStyle(wood).fillRect(ox + 2, 6, 12, 7);
+    g.fillStyle(woodHi).fillRect(ox + 2, 6, 12, 1);
+    g.fillStyle(band).fillRect(ox + 2, 9, 12, 1).fillRect(ox + 4, 6, 1, 7).fillRect(ox + 11, 6, 1, 7);
+    if (open) {
+      g.fillStyle(0x1a1018).fillRect(ox + 1, 0, 14, 4);
+      g.fillStyle(wood).fillRect(ox + 2, 1, 12, 2);
+      g.fillStyle(0x0e0a0c).fillRect(ox + 2, 5, 12, 2);
+      g.fillStyle(gold ? 0xffe0a0 : 0xffc060).fillRect(ox + 5, 4, 2, 1).fillRect(ox + 9, 4, 1, 1);
+    } else {
+      g.fillStyle(0x1a1018).fillRect(ox + 1, 1, 14, 5);
+      g.fillStyle(wood).fillRect(ox + 2, 2, 12, 3);
+      g.fillStyle(woodHi).fillRect(ox + 2, 2, 12, 1);
+      g.fillStyle(band).fillRect(ox + 4, 2, 1, 3).fillRect(ox + 11, 2, 1, 3);
+      g.fillStyle(gold ? 0xffe0a0 : 0xe8dec4).fillRect(ox + 7, 4, 2, 3);
+    }
+  };
+  draw(0, false, false);
+  draw(16, true, false);
+  draw(32, false, true);
+  draw(48, true, true);
+  g.generateTexture('chest', 64, 14);
+  g.destroy();
+  const t = scene.textures.get('chest');
+  for (let i = 0; i < 4; i++) t.add(i, 0, i * 16, 0, 16, 14);
+}
+
+/** A treasure chest: Rakan opens it by touching or hitting it. Secret chests hold Ember Shards. */
+export class Chest extends Phaser.GameObjects.Sprite {
+  opened = false;
+  constructor(scene: Phaser.Scene, x: number, feetY: number, readonly index: number, readonly secret: boolean, readonly wasOpened: boolean) {
+    super(scene, x, feetY, 'chest', secret ? 2 : 0);
+    scene.add.existing(this);
+    this.setOrigin(0.5, 1).setDepth(DEPTH.props);
+    if (!wasOpened) {
+      // a glint so chests read as treasure
+      scene.tweens.add({ targets: this, y: feetY - 1, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut', hold: 600 });
+    } else this.setAlpha(0.85);
+  }
+  bounds(): Phaser.Geom.Rectangle {
+    return new Phaser.Geom.Rectangle(this.x - 8, this.y - 14, 16, 14);
+  }
+  open(): boolean {
+    if (this.opened) return false;
+    this.opened = true;
+    this.scene.tweens.killTweensOf(this);
+    this.setFrame(this.secret ? 3 : 1);
+    return true;
+  }
+}
+
+// ============================================================================ companion art (Phase 5)
+
+/** Small procedural sprites: falcon (2 frames), wisp (2), scarab (2); 12x10 each. */
+export function makeCompanionTextures(scene: Phaser.Scene): void {
+  if (scene.textures.exists('companions')) return;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  const px = (c: number, x: number, y: number, w = 1, h = 1): void => void g.fillStyle(c).fillRect(x, y, w, h);
+  // falcon, wings up / down
+  for (let f = 0; f < 2; f++) {
+    const o = f * 12;
+    px(0x6a4026, o + 3, 4, 6, 3);
+    px(0xe8dec4, o + 7, 4, 2, 2);
+    px(0xffc060, o + 9, 5, 2, 1);
+    px(0x1a1018, o + 8, 4);
+    px(0x6a4026, o + 1, 5, 2, 1);
+    if (f === 0) {
+      px(0x9a6236, o + 3, 1, 4, 3);
+      px(0x9a6236, o + 2, 0, 2, 1);
+    } else {
+      px(0x9a6236, o + 3, 7, 4, 2);
+      px(0x9a6236, o + 2, 9, 2, 1);
+    }
+  }
+  // wisp, pulsing flame
+  for (let f = 0; f < 2; f++) {
+    const o = 24 + f * 12;
+    px(0xbe281e, o + 3, 3 + f, 6, 6 - f);
+    px(0xff6e28, o + 4, 3, 4, 5);
+    px(0xffc060, o + 5, 4, 2, 3);
+    px(0xffe0a0, o + 5, 5, 1, 1);
+    px(0xff6e28, o + 5, 1 - f + 1, 2, 2);
+    px(0x0e101c, o + 4, 5);
+    px(0x0e101c, o + 7, 5);
+  }
+  // scarab, legs in two positions
+  for (let f = 0; f < 2; f++) {
+    const o = 48 + f * 12;
+    px(0x1a3a48, o + 2, 3, 8, 5);
+    px(0x2e7c78, o + 3, 3, 6, 4);
+    px(0x5ab4a8, o + 4, 3, 3, 1);
+    px(0xffc060, o + 6, 4, 1, 3);
+    px(0x1a1018, o + 9, 4, 2, 2);
+    const ly = f === 0 ? 8 : 9;
+    px(0x1a1018, o + 3, ly, 1, 1);
+    px(0x1a1018, o + 6, 17 - ly, 1, 1);
+    px(0x1a1018, o + 8, ly, 1, 1);
+  }
+  g.generateTexture('companions', 72, 10);
+  g.destroy();
+  const t = scene.textures.get('companions');
+  for (let i = 0; i < 6; i++) t.add(i, 0, i * 12, 0, 12, 10);
 }
