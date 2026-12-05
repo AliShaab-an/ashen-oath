@@ -131,3 +131,23 @@ What exists today and how it compares with the design:
 - Full feel-checklist pass on desktop and iPhone.
 - Performance check.
 - Re-record trailer and gameplay videos, update covers, update `submission/SUBMISSION.md`, rebuild the zip.
+
+## Phase 10: presentation and story pass (done 2026-12-05)
+
+From the first iPhone play-test:
+- Fix the cut-off screen on iPhone; keep the HUD and buttons inside the safe area (D11).
+- Easier touch controls with icons and a slide-friendly move pad (D8); a new HUD panel.
+- Bigger, more detailed Rakan and enemies; enemies with weapons and health bars (D7).
+- A more detailed world: auto-tiled terrain, decorations, buried-city skyline, light shafts (D9).
+- Story: Sefa the Lantern Keeper, Azhar and the Ember Gates; the five-world journey on the level
+  select; the World 1 ending points to Mirefen.
+- Hit combos (D10).
+
+## Phase 11: World 2, Mirefen the Drowned Wood (planned)
+
+- New tileset theme (wet wood, moss, roots), backdrop and decorations; rain and fog.
+- 4-5 new enemies drawn at the new scale, each with a weapon or natural attack and a telegraph.
+- 10 levels (2-1 ... 2-10), each with 2 secrets, chests, checkpoints; boss on 2-10.
+- Sefa's conversations for World 2; Azhar's trail continues.
+- Ship it only when all 10 levels are done.
+

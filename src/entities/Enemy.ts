@@ -19,6 +19,8 @@ export interface EnemyWorld {
   onBoss(e: Enemy, event: 'start' | 'phase2' | 'hit'): void;
   /** The player's guard caught this enemy's attack. */
   onParry(e: Enemy): void;
+  /** Any damage dealt to an enemy (feeds the combo counter). */
+  onEnemyHit?(e: Enemy): void;
 }
 
 export type AiState =
@@ -385,6 +387,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     const k = 1 - this.def.knockbackResist;
     this.lvl.feel.flash(this);
     this.lvl.feel.number(this.x, this.y - this.def.body.h - 4, damage);
+    this.lvl.onEnemyHit?.(this);
     if (this.hp <= 0) {
       this.flashTimer?.remove();
       this.die(dir);

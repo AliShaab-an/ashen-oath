@@ -46,6 +46,9 @@ export class MenuScene extends Phaser.Scene {
     this.add.text(GAME_W / 2, 58, 'Beneath Ur-Saba, the last of the Oathguard wakes.', { ...FONT }).setOrigin(0.5);
     ensureSkin(this);
     this.add.sprite(78, 160, rakanKey('rakan_idle')).setOrigin(RAKAN.pivotX / RAKAN.fw, RAKAN.feetY / RAKAN.fh).play(rakanKey('rakan_idle'));
+    // Sefa, the Lantern Keeper, waits at his side with her lantern
+    this.add.sprite(112, 158, 'sefa', 0).setOrigin(22 / 40, 47 / 48).setFlipX(true).play('sefa_idle');
+    this.add.image(100, 128, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setAlpha(0.4).setScale(0.9);
     const glow = this.add.image(85, 143, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff6e28).setAlpha(0.35).setScale(0.6);
     this.tweens.add({ targets: glow, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
 

@@ -49,6 +49,20 @@ Tabs: ARMORS (skins) · WEAPONS · ABILITIES · COMPANIONS. Grid of items on the
 ## Feel checklist (verify every phase)
 Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick respawn (<1s), constant small rewards, secrets that feel clever to find.
 
+## Story & the journey (added 2026-12-05, user request)
+- **Premise.** Long ago the Oathguard swore to guard the world's Ember Gates. In a drought, the king
+  of Ur-Saba bargained with **Azhar of the Hollow Flame**, a djinn who eats names: rain fell for a
+  year, then the city was buried in a single night and forgotten. **Rakan**, the last Oathguard,
+  wakes in its tomb with a piece of Azhar's fire caught in his arm: the oath he never finished.
+- **The guide.** **Sefa, the Lantern Keeper**, a small spirit-woman with the Last Lantern, woke him.
+  She appears in levels to tell the story and point the way (she also keeps the camp: the loadout
+  screen). Conversations live in `src/data/story.json`; place her with `L.npc(x, id)`.
+- **The journey.** Azhar walks from world to world through the Ember Gates; Rakan follows him to
+  fight the evil in each. Each world = a land Azhar bargained with, 10 levels, a boss on x-10.
+  1. The Sunken City (Ur-Saba) - shipped. Boss: the Hollow Warden, Rakan's old commander (freed).
+  2. Mirefen, the Drowned Wood. 3. The Frostforge Peaks. 4. The Sky Bazaar. 5. The Hollow Throne.
+  Unshipped worlds show on the level select as sealed gates (names + one line), never as playable stubs.
+
 ## Design decisions (added after the spec above, same authority)
 - **D1 · Forged weapon versions are weapons in their own right (2026-12-04).** Each weapon
   family (Khopesh, Stone Maul, Oath Javelins) has a base weapon plus forged versions
@@ -79,3 +93,21 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **D6 · Trial rooms.** The Trial of the Sands draws from a pool of short rooms (an Ember Arena
   with waves plus six one-idea gauntlets). Each cleared room banks its gold and pays shards at
   once, so quitting never loses rewards.
+- **D7 · Bigger, more detailed characters (2026-12-05).** Rakan is ~40 px tall (was 31) with a
+  readable design (light head-wrap, ember eye, pauldron, navy cape, red scarf, grey cursed arm);
+  enemies are drawn 1.3x (the Warden 1.2x) at the same native pixel scale - no mixed pixel sizes.
+  Sand Husks carry rusty swords; every enemy shows a health bar once hurt or hunting, and hits
+  show damage numbers. Low secret rooms are built 3 tiles high.
+- **D8 · Touch controls (2026-12-05).** Icon buttons, sized for thumbs and kept clear of the notch
+  and rounded corners. The lower-left corner is one move pad (slide between left and right); a thumb
+  sliding onto another button presses it. Skill buttons only show when something is equipped,
+  with their own icon and recharge sweep. Parry keeps its own button (core rule).
+- **D9 · World dressing (2026-12-05).** Terrain is auto-tiled at load (lit edges, crust on top,
+  darker deep rock) in three themes (tomb, desert, temple). Each level is dressed by a seeded
+  scatter of ruins, statues, urns, bones, roots, chains, banners, lanterns, braziers and grass, over
+  a parallax skyline of buried Ur-Saba, with light shafts and dust underground. Purely visual.
+- **D10 · Hit combos (2026-12-05).** Hits within 1.6 s chain into a combo shown on the HUD; every 10
+  hits pays a little gold and Ash. A small, constant reward that makes aggressive play feel good.
+- **D11 · The screen always fits (2026-12-05).** The game sizes itself from the visible viewport
+  (not CSS 100vh, which overflows on iPhone), refreshes on rotation, and keeps the HUD inside the
+  safe area.

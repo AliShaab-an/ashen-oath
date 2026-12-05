@@ -143,6 +143,7 @@ export class HudScene extends Phaser.Scene {
     on('death-choice', () => this.showDeathChoice(game));
     on('achievement', (a: { name: string; shards: number }) => this.showAchievement(a));
     on('talk', (lines: TalkLine[], id: string) => this.showTalk(game, lines, id));
+    on('combo', (n: number) => this.showCombo(n));
     game.emitHud(true);
   }
 
@@ -294,6 +295,23 @@ export class HudScene extends Phaser.Scene {
       game.endTalk(id);
     };
     next();
+  }
+
+  private comboText?: Phaser.GameObjects.Text;
+
+  /** "7 HITS": pops on the right under the pause button, fades when the chain breaks. */
+  private showCombo(n: number): void {
+    if (!this.comboText || !this.comboText.active) {
+      this.comboText = this.add
+        .text(GAME_W - SAFE.r - 10, 34, '', { ...FONT, fontSize: '12px', color: '#FFC060', stroke: '#0E101C', strokeThickness: 3 })
+        .setOrigin(1, 0.5)
+        .setDepth(DEPTH.hud + 3);
+    }
+    const t = this.comboText;
+    this.tweens.killTweensOf(t);
+    t.setText(`${n} HITS`).setAlpha(1).setScale(1.35).setColor(n >= 20 ? '#FF6EA8' : n >= 10 ? '#FF6E28' : '#FFC060');
+    this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.out' });
+    this.tweens.add({ targets: t, alpha: 0, delay: 1400, duration: 300 });
   }
 
   private showAchievement(a: { name: string; shards: number }): void {

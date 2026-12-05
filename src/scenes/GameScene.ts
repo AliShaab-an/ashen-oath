@@ -784,6 +784,23 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     return this.ash >= 100;
   }
 
+  private combo = 0;
+  private comboUntil = 0;
+
+  /** Hit-combo: hits within 1.6 s of each other chain up; every 10 hits pays a little gold + Ash. */
+  onEnemyHit(): void {
+    this.combo = this.now < this.comboUntil ? this.combo + 1 : 1;
+    this.comboUntil = this.now + 1600;
+    if (this.combo >= 3) this.events.emit('combo', this.combo);
+    if (this.combo % 10 === 0) {
+      const bonus = this.combo / 2;
+      this.gold += bonus;
+      this.addAsh(10);
+      this.feel.number(this.player.x, this.player.y - 46, bonus, '#FFC060');
+      sfx('tally');
+    }
+  }
+
   private addAsh(n: number): void {
     if (this.ash >= 100) return;
     this.ash = Math.min(100, this.ash + n * armorMult('ash'));
