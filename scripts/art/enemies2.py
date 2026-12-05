@@ -11,9 +11,17 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, save, sheet, two_bone  # noqa: E402
+from pixlib import Canvas, Scaled, save, sheet, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
+
+EK = 1.3  # enemies are drawn 1.3x their original rig, to match Rakan (~40 px)
+
+
+def canvas(ow: int, oh: int, ay: int, k: float = EK) -> Scaled:
+    """New canvas k times the old frame; old ground row `ay` lands 2 rows above the new bottom."""
+    nh = round(oh * k)
+    return Scaled(round(ow * k), nh, k, 0, ay, 0, nh - (oh - ay))
 W, H, G = 48, 40, 38
 
 
@@ -36,7 +44,7 @@ SCX = 17
 def shield(dy=0, lean=0, front=(2, 0), back=(-2, 0), sh=(9, 5), sh_h=20, sword=None, ang=0.0,
            hip_drop=0, head=(0, 0), eyes='e_org', cape=0) -> Canvas:
     """sword: None = lowered behind; (dx, dy) hand offset; ang 0 = up, 1 = forward thrust."""
-    c = Canvas(W, H)
+    c = canvas(W, H, G)
     hipY = G - 11 + hip_drop
     shY = hipY - 9 + dy
     sx = SCX + lean
@@ -85,7 +93,7 @@ def shield(dy=0, lean=0, front=(2, 0), back=(-2, 0), sh=(9, 5), sh_h=20, sword=N
 
 
 def shield_heap(step):
-    c = Canvas(W, H)
+    c = canvas(W, H, G)
     x0 = 6
     if step == 0:
         c.poly('iron', [(x0 + 4, G - 12), (x0 + 10, G - 13), (x0 + 17, G - 4), (x0 + 13, G - 1), (x0 + 8, G - 4)])
@@ -135,7 +143,7 @@ def shield_anims():
 # =========================================================================== DUNE SCORPION
 def scorpion(t=0, crouch=0, lunge=0, tail=0.0, sting='e_org', legs=0, claw=0, flip=False) -> Canvas:
     """tail: 0 = curled over the back (rest), 1 = raised high + cocked (telegraph), 2 = struck forward."""
-    c = Canvas(W, H)
+    c = canvas(W, H, G)
     bx = 18 + lunge
     by = G - 6 + crouch
     # legs (3 pairs, scuttling)
@@ -174,7 +182,7 @@ def scorpion(t=0, crouch=0, lunge=0, tail=0.0, sting='e_org', legs=0, claw=0, fl
 
 
 def scorpion_heap(step):
-    c = Canvas(W, H)
+    c = canvas(W, H, G)
     x0 = 10
     if step == 0:  # flipped on its back, legs up
         c.ell('bronze', x0 + 10, G - 4, 9, 4)
@@ -213,7 +221,7 @@ VY = 20
 
 def vulture(wing=0.0, dy=0, head=(0, 0), eyes='e_org', dive=False, beak_open=False, t=0) -> Canvas:
     """wing: -1 up, 0 level, 1 down. dive: wings tucked, body angled down-forward."""
-    c = Canvas(W, H)
+    c = canvas(W, H, G)
     cx, cy = 22, VY + dy
     if dive:
         c.poly('dark', [(cx - 9, cy - 6), (cx + 5, cy - 1), (cx + 10, cy + 6), (cx - 2, cy + 3)])
@@ -247,7 +255,7 @@ def vulture(wing=0.0, dy=0, head=(0, 0), eyes='e_org', dive=False, beak_open=Fal
 
 
 def vulture_heap(step):
-    c = Canvas(W, H)
+    c = canvas(W, H, G)
     x0 = 14
     if step == 0:
         c.ell('dark', x0 + 8, G - 3, 7, 3)

@@ -4,23 +4,23 @@
     "kind": "husk",
     "hp": 3,
     "body": {
-      "w": 14,
-      "h": 24
+      "w": 18,
+      "h": 30
     },
     "patrolSpeed": 20,
     "chaseSpeed": 46,
     "sight": 130,
-    "attackRange": 30,
+    "attackRange": 38,
     "windupMs": 460,
     "attackMs": 240,
     "lungeSpeed": 155,
     "recoverMs": 560,
     "damage": 20,
     "hitbox": {
-      "x": 2,
-      "y": -24,
-      "w": 22,
-      "h": 20
+      "x": 3,
+      "y": -31,
+      "w": 29,
+      "h": 26
     },
     "hitstunMs": 280,
     "knockbackResist": 0,
@@ -31,8 +31,8 @@
     "kind": "archer",
     "hp": 2,
     "body": {
-      "w": 12,
-      "h": 26
+      "w": 15,
+      "h": 32
     },
     "patrolSpeed": 0,
     "chaseSpeed": 0,
@@ -59,23 +59,23 @@
     "kind": "shield",
     "hp": 5,
     "body": {
-      "w": 16,
-      "h": 26
+      "w": 20,
+      "h": 32
     },
     "patrolSpeed": 16,
     "chaseSpeed": 34,
     "sight": 120,
-    "attackRange": 32,
+    "attackRange": 40,
     "windupMs": 560,
     "attackMs": 220,
     "lungeSpeed": 120,
     "recoverMs": 620,
     "damage": 20,
     "hitbox": {
-      "x": 4,
-      "y": -24,
-      "w": 26,
-      "h": 16
+      "x": 5,
+      "y": -31,
+      "w": 34,
+      "h": 21
     },
     "hitstunMs": 240,
     "knockbackResist": 0.5,
@@ -86,23 +86,23 @@
     "kind": "husk",
     "hp": 2,
     "body": {
-      "w": 22,
-      "h": 12
+      "w": 28,
+      "h": 15
     },
     "patrolSpeed": 30,
     "chaseSpeed": 70,
     "sight": 140,
-    "attackRange": 44,
+    "attackRange": 55,
     "windupMs": 420,
     "attackMs": 260,
     "lungeSpeed": 230,
     "recoverMs": 520,
     "damage": 20,
     "hitbox": {
-      "x": 6,
-      "y": -16,
-      "w": 26,
-      "h": 14
+      "x": 8,
+      "y": -21,
+      "w": 34,
+      "h": 18
     },
     "hitstunMs": 300,
     "knockbackResist": 0,
@@ -113,8 +113,8 @@
     "kind": "swarm",
     "hp": 1,
     "body": {
-      "w": 16,
-      "h": 12
+      "w": 20,
+      "h": 15
     },
     "patrolSpeed": 30,
     "chaseSpeed": 60,
@@ -126,10 +126,10 @@
     "recoverMs": 700,
     "damage": 20,
     "hitbox": {
-      "x": -8,
-      "y": -12,
-      "w": 18,
-      "h": 12
+      "x": -10,
+      "y": -16,
+      "w": 23,
+      "h": 16
     },
     "hitstunMs": 250,
     "knockbackResist": 0,
@@ -140,13 +140,13 @@
     "kind": "boss",
     "hp": 44,
     "body": {
-      "w": 20,
-      "h": 38
+      "w": 24,
+      "h": 46
     },
     "patrolSpeed": 0,
     "chaseSpeed": 42,
     "sight": 400,
-    "attackRange": 46,
+    "attackRange": 55,
     "windupMs": 620,
     "attackMs": 170,
     "lungeSpeed": 160,
@@ -154,9 +154,9 @@
     "damage": 40,
     "hitbox": {
       "x": 2,
-      "y": -44,
-      "w": 44,
-      "h": 44
+      "y": -53,
+      "w": 53,
+      "h": 53
     },
     "hitstunMs": 0,
     "knockbackResist": 0.9,

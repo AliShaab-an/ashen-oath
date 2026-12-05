@@ -186,6 +186,49 @@ class Canvas:
         return Image.fromarray(out, 'RGBA')
 
 
+class Scaled(Canvas):
+    """A Canvas that takes coordinates in an old, smaller rig and draws them k times bigger,
+    anchored so old point (ax, ay) lands on new point (bx, by). Pixels and rects cover their whole
+    scaled footprint (no gaps); lines get thicker; the renderer's shading / outline work at the
+    new size, so the art gains real detail instead of being blown up."""
+
+    def __init__(self, w: int, h: int, k: float, ax: float, ay: float, bx: float, by: float):
+        super().__init__(w, h)
+        self.k, self.ax, self.ay, self.bx, self.by = k, ax, ay, bx, by
+
+    def X(self, x):
+        return self.bx + (x - self.ax) * self.k
+
+    def Y(self, y):
+        return self.by + (y - self.ay) * self.k
+
+    def px(self, mat, x, y):
+        x0, y0 = math.floor(self.X(round(x))), math.floor(self.Y(round(y)))
+        x1, y1 = math.floor(self.X(round(x) + 1)), math.floor(self.Y(round(y) + 1))
+        Canvas.rect(self, mat, x0, y0, max(1, x1 - x0), max(1, y1 - y0))
+
+    def rect(self, mat, x, y, w, h):
+        x0, y0 = math.floor(self.X(x)), math.floor(self.Y(y))
+        x1, y1 = math.floor(self.X(x + w)), math.floor(self.Y(y + h))
+        Canvas.rect(self, mat, x0, y0, max(1, x1 - x0), max(1, y1 - y0))
+
+    def line(self, mat, x0, y0, x1, y1, t=1):
+        Canvas.line(self, mat, self.X(x0), self.Y(y0), self.X(x1), self.Y(y1), max(1, round(t * self.k)))
+
+    def poly(self, mat, pts):
+        Canvas.poly(self, mat, [(self.X(x), self.Y(y)) for x, y in pts])
+
+    def ell(self, mat, cx, cy, rx, ry):
+        Canvas.ell(self, mat, self.X(cx), self.Y(cy), rx * self.k, ry * self.k)
+
+    # native-resolution helpers for added detail (new-canvas coordinates)
+    def npx(self, mat, x, y):
+        Canvas.px(self, mat, x, y)
+
+    def nline(self, mat, x0, y0, x1, y1, t=1):
+        Canvas.line(self, mat, x0, y0, x1, y1, t)
+
+
 def sheet(frames: list[Image.Image]) -> Image.Image:
     w, h = frames[0].size
     s = Image.new('RGBA', (w * len(frames), h), (0, 0, 0, 0))

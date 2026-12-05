@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, sheet, save, two_bone  # noqa: E402
+from pixlib import Canvas, Scaled, sheet, save, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 
@@ -374,6 +374,12 @@ def shield_corpse():
 W_W, W_H = 72, 56
 W_G = W_H - 2
 W_CX = 22
+WK = 1.2  # drawn 1.2x the original rig so the Warden still towers over the bigger Rakan
+
+
+def wcanvas() -> Scaled:
+    nh = round(W_H * WK)
+    return Scaled(round(W_W * WK), nh, WK, 0, W_G, 0, nh - 2)
 
 
 def crack_pixels(x, y, phase2: bool, t: int):
@@ -403,7 +409,7 @@ def draw_warden(
     fire=None,  # list of (dx_from_front, height) geysers
     eyes_open=True,
 ) -> Canvas:
-    c = Canvas(W_W, W_H)
+    c = wcanvas()
     cx, G = W_CX, W_G
     hipY = G - 13 + hip_drop
     shY = hipY - 12 + dy
@@ -573,7 +579,7 @@ def warden_corpse(p2: bool):
     frames = []
     G = W_G
     for step in range(4):
-        c = Canvas(W_W, W_H)
+        c = wcanvas()
         x0 = 4
         if step == 0:  # fallen backward, sword dropped
             c.poly('iron', [(x0 + 6, G - 14), (x0 + 14, G - 15), (x0 + 24, G - 5), (x0 + 18, G - 1), (x0 + 10, G - 6)])

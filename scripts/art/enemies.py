@@ -10,9 +10,17 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, save, sheet, two_bone  # noqa: E402
+from pixlib import Canvas, Scaled, save, sheet, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
+
+EK = 1.3  # enemies are drawn 1.3x their original rig, to match Rakan (~40 px)
+
+
+def canvas(ow: int, oh: int, ay: int, k: float = EK) -> Scaled:
+    """New canvas k times the old frame; old ground row `ay` lands 2 rows above the new bottom."""
+    nh = round(oh * k)
+    return Scaled(round(ow * k), nh, k, 0, ay, 0, nh - (oh - ay))
 
 
 def limb(c, mat, a, b, l1, l2, bend, t):
@@ -27,14 +35,39 @@ def gait(i, n, stride, lift):
             (-stride * math.cos(th), max(0.0, math.sin(th)) * lift), round(abs(math.cos(th))))
 
 
+def rusty_blade(c, hand, ang, smear=None):
+    """The husks still carry the curved swords of Ur-Saba's guard, eaten by rust."""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+    hx, hy = hand
+    c.line('leather', hx - ca * 1.5, hy - sa * 1.5, hx + ca * 1.5, hy + sa * 1.5, 1)
+    gx, gy = hx + ca * 1.5, hy + sa * 1.5
+    px, py = -sa, ca
+    c.line('bronze', gx - px * 1.5, gy - py * 1.5, gx + px * 1.5, gy + py * 1.5, 1)
+    mx, my = gx + ca * 5, gy + sa * 5
+    b = a + math.radians(-18)
+    ex, ey = mx + math.cos(b) * 4.5, my + math.sin(b) * 4.5
+    c.line('steel', gx, gy, mx, my, 2)
+    c.line('steel', mx, my, ex, ey, 2)
+    c.px('rust', gx + ca * 2.5, gy + sa * 2.5)  # rust bites
+    c.px('rust', mx + math.cos(b) * 2, my + math.sin(b) * 2)
+    c.px('bone', ex, ey)
+    if smear:
+        a0, a1, r = smear
+        for k in range(30):
+            t = math.radians(a0 + (a1 - a0) * k / 29)
+            m = 'e_bone' if k > 20 else 'e_red'
+            c.px(m, hx + math.cos(t) * r, hy + math.sin(t) * r)
+
+
 # =========================================================================== SAND HUSK
 # Hunched, linen-wrapped corpse that shambles forward, arms reaching. ~28px tall. 48x40.
 HW, HH, HG, HCX = 48, 40, 38, 20
 
 
 def husk(dy=0, lean=3, front=(2, 0), back=(-2, 0), arm_f=(9, 4), arm_b=(7, 6), head=(0, 0),
-         eyes='e_org', hip_drop=0, t=0, claws=False, mouth=False) -> Canvas:
-    c = Canvas(HW, HH)
+         eyes='e_org', hip_drop=0, t=0, claws=False, mouth=False, blade=70.0, smear=None) -> Canvas:
+    c = canvas(HW, HH, HG)
     hipY = HG - 10 + hip_drop
     shY = hipY - 9 + dy
     sx = HCX + lean
@@ -50,7 +83,7 @@ def husk(dy=0, lean=3, front=(2, 0), back=(-2, 0), arm_f=(9, 4), arm_b=(7, 6), h
     c.poly('wrap', [(sx - 5, shY), (sx + 3, shY - 1), (HCX + 5, hipY + 1), (HCX - 4, hipY + 1)])
     for k in range(3):
         y = shY + 2 + k * 3
-        c.line('sand', sx - 4 + k, y, sx + 2 + k, y + 1, 1)
+        c.line('bandage', sx - 4 + k, y, sx + 2 + k, y + 1, 1)
     c.px('dark', sx - 1, shY + 4)
     c.px('dark', HCX + 1, hipY - 2)
     # trailing torn bandage
@@ -70,15 +103,15 @@ def husk(dy=0, lean=3, front=(2, 0), back=(-2, 0), arm_f=(9, 4), arm_b=(7, 6), h
     # front arm reaching
     fs = (sx + 2, shY + 2)
     hand = (fs[0] + arm_f[0], fs[1] + arm_f[1])
+    if blade is not None:
+        rusty_blade(c, hand, blade, smear)
     limb(c, 'sand', fs, hand, 5, 5, -1, 3)
-    if claws:
-        c.line('bone', hand[0] + 1, hand[1] - 1, hand[0] + 3, hand[1] - 2, 1)
-        c.line('bone', hand[0] + 1, hand[1] + 1, hand[0] + 3, hand[1] + 1, 1)
+    c.px('bandage', fs[0], fs[1])  # shoulder wrap
     return c
 
 
 def husk_heap(step):
-    c = Canvas(HW, HH)
+    c = canvas(HW, HH, HG)
     x0 = HCX - 8
     if step == 0:
         c.poly('wrap', [(x0 + 2, HG), (x0 + 6, HG - 8), (x0 + 14, HG - 10), (x0 + 20, HG - 3), (x0 + 22, HG)])
@@ -98,30 +131,30 @@ def husk_heap(step):
 
 def husk_anims():
     a = {}
-    a['idle'] = [husk(dy=(0, 0, 1, 1)[i], head=(0, (0, 1, 1, 0)[i]), arm_f=(9, 4 + (0, 0, 1, 1)[i]), t=i)
+    a['idle'] = [husk(dy=(0, 0, 1, 1)[i], head=(0, (0, 1, 1, 0)[i]), arm_f=(7, 6 + (0, 0, 1, 1)[i]), t=i, blade=75)
                  for i in range(4)]
     a['move'] = []
     for i in range(6):
         f, b, bob = gait(i, 6, 3, 1.5)  # shuffling: low lift
-        a['move'].append(husk(dy=bob, front=f, back=b, arm_f=(9, 3 + bob), arm_b=(7, 5 + bob), t=i,
-                              head=(0, bob)))
+        a['move'].append(husk(dy=bob, front=f, back=b, arm_f=(7, 5 + bob), arm_b=(7, 5 + bob), t=i,
+                              head=(0, bob), blade=62 + bob * 6))
     # TELEGRAPH: rears back, arms raised, eyes flare, jaw open (held ~450ms in game)
     a['windup'] = [
-        husk(lean=1, dy=-1, arm_f=(7, -7), arm_b=(4, -8), head=(-2, -1), eyes='e_core', mouth=True, front=(3, 0)),
-        husk(lean=0, dy=-2, arm_f=(8, -9), arm_b=(5, -10), head=(-3, -2), eyes='e_core', mouth=True, front=(3, 0)),
-        husk(lean=0, dy=-2, arm_f=(8, -9), arm_b=(5, -10), head=(-3, -2), eyes='e_core', mouth=True, front=(3, 0), t=1),
+        husk(lean=1, dy=-1, arm_f=(4, -7), arm_b=(4, -8), head=(-2, -1), eyes='e_core', mouth=True, front=(3, 0), blade=-110),
+        husk(lean=0, dy=-2, arm_f=(3, -9), arm_b=(5, -10), head=(-3, -2), eyes='e_core', mouth=True, front=(3, 0), blade=-130),
+        husk(lean=0, dy=-2, arm_f=(3, -9), arm_b=(5, -10), head=(-3, -2), eyes='e_core', mouth=True, front=(3, 0), t=1, blade=-135),
     ]
     # ATTACK: lunging double swipe
     a['attack'] = [
-        husk(lean=6, dy=1, arm_f=(11, 2), arm_b=(10, 4), front=(6, 0), back=(-3, 0), claws=True, mouth=True),
-        husk(lean=7, dy=2, arm_f=(10, 7), arm_b=(9, 8), front=(6, 0), back=(-3, 0), claws=True),
-        husk(lean=4, dy=1, arm_f=(8, 7), arm_b=(6, 8), front=(4, 0), back=(-2, 0)),
+        husk(lean=6, dy=1, arm_f=(10, 2), arm_b=(10, 4), front=(6, 0), back=(-3, 0), mouth=True, blade=15, smear=(-120, 20, 11)),
+        husk(lean=7, dy=2, arm_f=(10, 6), arm_b=(9, 8), front=(6, 0), back=(-3, 0), blade=55, smear=(10, 60, 11)),
+        husk(lean=4, dy=1, arm_f=(8, 7), arm_b=(6, 8), front=(4, 0), back=(-2, 0), blade=75),
     ]
-    a['hurt'] = [husk(lean=0, head=(-3, -2), arm_f=(4, 2), arm_b=(2, 4), eyes='e_core'),
-                 husk(lean=1, head=(-2, -1), arm_f=(6, 3), arm_b=(4, 5))]
-    a['death'] = [husk(lean=0, head=(-3, -2), arm_f=(3, 2), eyes='e_core'),
-                  husk(lean=4, hip_drop=4, dy=2, arm_f=(8, 8), arm_b=(6, 9), head=(1, 3), eyes='e_red'),
-                  husk(lean=6, hip_drop=8, dy=4, arm_f=(9, 10), arm_b=(7, 10), head=(3, 6), eyes='e_red'),
+    a['hurt'] = [husk(lean=0, head=(-3, -2), arm_f=(4, 2), arm_b=(2, 4), eyes='e_core', blade=110),
+                 husk(lean=1, head=(-2, -1), arm_f=(6, 3), arm_b=(4, 5), blade=95)]
+    a['death'] = [husk(lean=0, head=(-3, -2), arm_f=(3, 2), eyes='e_core', blade=120),
+                  husk(lean=4, hip_drop=4, dy=2, arm_f=(8, 8), arm_b=(6, 9), head=(1, 3), eyes='e_red', blade=150),
+                  husk(lean=6, hip_drop=8, dy=4, arm_f=(9, 10), arm_b=(7, 10), head=(3, 6), eyes='e_red', blade=175),
                   husk_heap(0), husk_heap(1), husk_heap(2)]
     return a
 
@@ -133,7 +166,7 @@ AW, AH, AG, ACX = 48, 40, 38, 18
 
 def archer(dy=0, lean=0, front=(2, 0), back=(-2, 0), bow=(8, 6), pull=0, arrow=False, draw=False,
            eyes='e_org', head=(0, 0), flutter=0, glow=False, hip_drop=0, snap=False) -> Canvas:
-    c = Canvas(AW, AH)
+    c = canvas(AW, AH, AG)
     hipY = AG - 11 + hip_drop
     shY = hipY - 8 + dy
     sx = ACX + lean
@@ -207,7 +240,7 @@ def archer(dy=0, lean=0, front=(2, 0), back=(-2, 0), bow=(8, 6), pull=0, arrow=F
 
 
 def archer_heap(step):
-    c = Canvas(AW, AH)
+    c = canvas(AW, AH, AG)
     x0 = 6
     if step == 0:
         c.poly('ash', [(x0 + 5, AG - 13), (x0 + 11, AG - 14), (x0 + 18, AG - 4), (x0 + 13, AG - 1), (x0 + 8, AG - 5)])
