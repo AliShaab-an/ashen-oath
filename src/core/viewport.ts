@@ -4,11 +4,11 @@ import { GAME_W } from './depth';
 /**
  * Phones: keep the whole game on screen.
  *
- * iOS Safari reports `100vh` (and sometimes `100dvh`) taller than what is really visible, so a
- * CSS-sized container made the canvas overflow and the top/bottom of the game were cut off. We size
- * the container in pixels from `visualViewport` (what the user actually sees) and refresh Phaser's
- * scale manager on every resize / rotation, including a few late retries because iOS reports the
- * final size only after the rotation animation ends.
+ * iOS Safari reports `100vh` (and sometimes `100dvh`) taller than what is really visible, which cut
+ * off the top and bottom of the game; sizing from `visualViewport` went the other way (black bars).
+ * The container is now pinned to all four edges in CSS, and we refresh Phaser's scale manager on
+ * every resize / rotation, with a few late retries because iOS reports the final size only after
+ * the rotation animation ends.
  *
  * SAFE holds the notch / rounded-corner / home-bar insets in game pixels, so the HUD and the touch
  * buttons can stay clear of them (the picture itself still fills the screen edge to edge).
@@ -30,10 +30,11 @@ function insetsCss(): { l: number; r: number; t: number; b: number } {
   return { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
 }
 
+/** The game container's on-screen size (it is pinned to the screen edges in CSS). */
 function visibleSize(): { w: number; h: number } {
-  const vv = window.visualViewport;
-  const w = Math.round(vv?.width ?? window.innerWidth);
-  const h = Math.round(vv?.height ?? window.innerHeight);
+  const r = document.getElementById('game')?.getBoundingClientRect();
+  const w = Math.round(r?.width || window.innerWidth);
+  const h = Math.round(r?.height || window.innerHeight);
   return { w: Math.max(1, w), h: Math.max(1, h) };
 }
 
@@ -58,14 +59,9 @@ export function measureSafe(game: Phaser.Game): void {
 export function installViewportFit(game: Phaser.Game): void {
   const el = document.getElementById('game');
   if (!el) return;
+  // #game is pinned to the four screen edges in CSS (index.html). Sizing it by hand from
+  // visualViewport left black bars on some iPhones, so here we only make Phaser re-measure it.
   const fit = (): void => {
-    const { w, h } = visibleSize();
-    const vv = window.visualViewport;
-    el.style.width = `${w}px`;
-    el.style.height = `${h}px`;
-    // iOS can leave the page scrolled after a rotation: pin the game to what is visible
-    el.style.top = `${Math.round(vv?.offsetTop ?? 0)}px`;
-    el.style.left = `${Math.round(vv?.offsetLeft ?? 0)}px`;
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
     game.scale.refresh();
     measureSafe(game);
@@ -76,8 +72,7 @@ export function installViewportFit(game: Phaser.Game): void {
   };
   window.addEventListener('resize', soon);
   window.addEventListener('orientationchange', soon);
-  window.visualViewport?.addEventListener('resize', fit);
-  window.visualViewport?.addEventListener('scroll', fit);
+  window.visualViewport?.addEventListener('resize', soon);
   game.events.once('ready', soon);
   soon();
 }

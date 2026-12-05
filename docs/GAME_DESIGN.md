@@ -110,5 +110,5 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **D10 · Hit combos (2026-12-05).** Hits within 1.6 s chain into a combo shown on the HUD; every 10
   hits pays a little gold and Ash. A small, constant reward that makes aggressive play feel good.
 - **D11 · The screen always fits (2026-12-05).** The game sizes itself from the visible viewport
-  (not CSS 100vh, which overflows on iPhone), refreshes on rotation, and keeps the HUD inside the
+  (its container is pinned to the four screen edges; CSS 100vh overflows on iPhone and visualViewport left black bars), refreshes on rotation, and keeps the HUD inside the
   safe area.
