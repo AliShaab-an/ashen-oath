@@ -54,6 +54,14 @@ _add('char', '#5C4A48', '#3A2E32', '#241C22', '#0C080C')  # burnt armour (Warden
 _add('skin', '#E0A878', '#C08860', '#8A5838', '#3A2018')
 _add('arm', '#5A4448', '#3A2C30', '#241A1E', '#0A0608')  # Rakan's cursed arm (charred)
 _add('ash', '#8C8C98', '#62626E', '#40404C', '#1C1C26')  # ash / burnt
+_add('cloak', '#5E7FA6', '#3D5A80', '#2A4060', '#101828')  # Rakan's Oathguard cape (readable navy)
+_add('boot', '#5A3A28', '#3E281C', '#2A1A12', '#120A06')
+_add('steel', '#E6ECF4', '#B4BECE', '#7A869C', '#262C3C')  # bright blades / spear heads
+_add('rust', '#B4684A', '#8A4A34', '#5C2E22', '#26120C')  # old iron on the dead
+_add('bandage', '#E2D2A4', '#C4B07E', '#8E7C54', '#3E3222')  # mummy wraps (a touch darker than linen)
+_add('gem', '#8EF0FF', '#38B8E0', '#1E6E9A', '#0A2A40')
+_add('robe', '#8A6CB8', '#5E4690', '#3E2C66', '#1A1030')  # the Lantern Keeper
+_add('moss', '#9CC860', '#6E9A3C', '#4A6C28', '#1C2A10')
 # emissive (no shading, no outline): glow core, orange, red
 _add('e_core', '#FFE6A8', '#FFE6A8', '#FFE6A8', '#FFE6A8', True)
 _add('e_org', '#FF6E28', '#FF6E28', '#FF6E28', '#FF6E28', True)

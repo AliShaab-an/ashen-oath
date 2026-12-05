@@ -17,9 +17,9 @@ export interface Cost {
 
 export type Ramp = [hi: string, base: string, shade: string];
 
-/** Rakan's original material ramps (scripts/pixlib.py: dark, red, leather). */
+/** Rakan's original material ramps (scripts/pixlib.py: cloak, red, leather). */
 export const RAKAN_RAMPS: Record<'cloak' | 'scarf' | 'leather', Ramp> = {
-  cloak: ['#3A4066', '#222642', '#161A30'],
+  cloak: ['#5E7FA6', '#3D5A80', '#2A4060'],
   scarf: ['#E04A34', '#BE281E', '#82180F'],
   leather: ['#8A5A38', '#64402A', '#442A1C'],
 };

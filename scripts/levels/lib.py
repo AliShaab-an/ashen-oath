@@ -109,12 +109,12 @@ class Level:
         """A floating stone room whose floor is 4 tiles above the ground (double jump or a ledge grab),
         entered through a fake wall on its left; a landing ledge sits in front. Holds a secret chest."""
         floor = ground_row - 4
-        roof = floor - 3
-        self.block(x, roof, w, 4)
-        self.carve(x + 1, roof + 1, w - 2, 2)
-        self.fakewall(x, roof + 1, 1, 2)
+        roof = floor - 4  # 3 rows inside: Rakan is ~40 px tall
+        self.block(x, roof, w, 5)
+        self.carve(x + 1, roof + 1, w - 2, 3)
+        self.fakewall(x, roof + 1, 1, 3)
         self.platform(x - 2, floor, 2)
-        self.obj('secret', x + 1, roof + 1, w=w - 2, h=2)
+        self.obj('secret', x + 1, roof + 1, w=w - 2, h=3)
         self.chest(x + w - 2, floor, secret=True)
 
     def _free(self, c: int, r0: int, r1: int) -> bool:
@@ -130,9 +130,9 @@ class Level:
             if len(rows) != 1:
                 continue
             g = rows.pop()
-            if g is None or g < 9:
+            if g is None or g < 10:
                 continue
-            roof = g - 7
+            roof = g - 8
             if any(not self._free(c, roof - 1, g - 1) for c in span):
                 continue
             if any(o['tx'] in span and o['w'] == 0 and o['row'] < g and o['type'] not in ('coin',) for o in self.objects):
@@ -279,6 +279,21 @@ class Level:
                 errs.append('no checkpoint')
         return errs
 
+    def _raise_low_rooms(self, g) -> None:
+        """Secret rooms drawn 2 tiles high get a third row (Rakan is ~40 px tall) wherever the stone
+        above is at least 2 tiles thick, so the roof stays closed."""
+        for o in self.objects:
+            if o['type'] != 'secret' or o['h'] != 2:
+                continue
+            r = o['row'] - 1
+            cols = range(o['tx'], o['tx'] + o['w'])
+            if r - 1 < 0 or any(g[r][c] == 0 or g[r - 1][c] == 0 for c in cols):
+                continue
+            for c in cols:
+                g[r][c] = 0
+            o['row'] -= 1
+            o['h'] = 3
+
     def save(self) -> None:
         # spike pits become spike objects automatically
         c = 0
@@ -295,6 +310,7 @@ class Level:
         errs = self.validate(g)
         if errs:
             raise SystemExit(f'{self.name}: ' + '; '.join(errs))
+        self._raise_low_rooms(g)
         W, H = self.x, self.h
         objs = []
         for i, o in enumerate(self.objects, 1):

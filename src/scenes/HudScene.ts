@@ -100,13 +100,16 @@ export class HudScene extends Phaser.Scene {
     const bbg = this.add.rectangle(0, 0, bw + 4, 8, 0x0e101c, 0.9).setStrokeStyle(1, 0xb08048);
     this.bossFill = this.add.rectangle(-bw / 2, 0, bw, 4, 0xbe281e).setOrigin(0, 0.5);
     this.bossName = this.add.text(0, 10, '', { ...FONT, color: '#FF6E28', stroke: '#0E101C', strokeThickness: 3 }).setOrigin(0.5);
-    this.bossBar = this.add.container(GAME_W / 2, 26, [bbg, this.bossFill, this.bossName]).setVisible(false);
+    this.bossBar = this.add.container(GAME_W / 2, 52, [bbg, this.bossFill, this.bossName]).setVisible(false);
     // inscription panel
-    const ibg = this.add.rectangle(0, 0, GAME_W - 40, 22, 0x0e101c, 0.85).setStrokeStyle(1, 0xb08048);
+    // touch: the bottom belongs to the thumbs, so inscriptions sit at the top, between the HUD panels
+    const touchUi = wantsTouch() || services.platform.isMobile();
+    const iw = touchUi ? GAME_W - 2 * (L + 92) : GAME_W - 40;
+    const ibg = this.add.rectangle(0, 0, iw, touchUi ? 34 : 22, 0x0e101c, 0.85).setStrokeStyle(1, 0xb08048);
     this.inscriptionText = this.add
-      .text(0, 0, '', { ...FONT, color: '#E8DEC4', align: 'center', wordWrap: { width: GAME_W - 56 } })
+      .text(0, 0, '', { ...FONT, color: '#E8DEC4', align: 'center', wordWrap: { width: iw - 12 } })
       .setOrigin(0.5);
-    this.inscription = this.add.container(GAME_W / 2, GAME_H - 38, [ibg, this.inscriptionText]).setAlpha(0);
+    this.inscription = this.add.container(GAME_W / 2, touchUi ? 26 : GAME_H - 38, [ibg, this.inscriptionText]).setAlpha(0);
     this.toastText = this.add.text(GAME_W / 2, 40, '', { ...FONT, color: '#FF6E28', stroke: '#0E101C', strokeThickness: 3 }).setOrigin(0.5).setAlpha(0);
     // level / weapon title card
     this.cardTitle = this.add.text(0, 0, '', { ...FONT, fontSize: '16px', color: '#FF6E28', stroke: '#0E101C', strokeThickness: 4 }).setOrigin(0.5);

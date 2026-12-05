@@ -5,7 +5,7 @@ import { ensureSkin, rakanKey } from '../core/Loadout';
 import { save } from '../core/Save';
 import { playMusic, setAudioFlags } from '../core/Sfx';
 import { LEVELS } from '../data';
-import { BACKGROUNDS } from '../data/assets';
+import { BACKGROUNDS, RAKAN } from '../data/assets';
 import { Menu } from '../ui/Menu';
 import { wantsTouch } from '../ui/Touch';
 
@@ -45,7 +45,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.add.text(GAME_W / 2, 58, 'Beneath Ur-Saba, the last of the Oathguard wakes.', { ...FONT }).setOrigin(0.5);
     ensureSkin(this);
-    this.add.sprite(78, 160, rakanKey('rakan_idle')).setOrigin(26 / 64, 47 / 48).play(rakanKey('rakan_idle'));
+    this.add.sprite(78, 160, rakanKey('rakan_idle')).setOrigin(RAKAN.pivotX / RAKAN.fw, RAKAN.feetY / RAKAN.fh).play(rakanKey('rakan_idle'));
     const glow = this.add.image(85, 143, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff6e28).setAlpha(0.35).setScale(0.6);
     this.tweens.add({ targets: glow, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
 

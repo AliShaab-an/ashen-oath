@@ -95,7 +95,8 @@ export class Feel {
   }
 
   number(x: number, y: number, value: number, color = '#ffe6a8'): void {
-    if (!T.damageNumbers) return;
+    value = Math.round(value);
+    if (!T.damageNumbers || value <= 0) return;
     const t = this.scene.add
       .text(x, y, String(value), {
         fontFamily: 'monospace',

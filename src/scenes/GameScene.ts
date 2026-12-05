@@ -9,6 +9,7 @@ import { abilityDamage, armorMult, companion, effectOf, ensureSkin, rakanKey, ve
 import { achieve } from '../core/Achievements';
 import { save } from '../core/Save';
 import { playAmbience, playMusic, sfx } from '../core/Sfx';
+import { decorate } from './Decor';
 import { enemyDef, LEVELS, TRIAL_ROOMS, WEAPONS, type AttackDef, type LevelDef } from '../data';
 import { ABILITY_BY_ID, ECONOMY } from '../data/catalog';
 import { Companion, type CompanionWorld } from '../entities/Companion';
@@ -43,6 +44,13 @@ import {
 } from '../entities/Props';
 
 const CRACKED = 4;
+/** tilesets/terrain.png (scripts/art/terrain.py): one row per theme, 34 tiles a row. */
+const TERRAIN_GID = 1000;
+const TERRAIN_COLS = 34;
+function terrainTheme(l: LevelDef): number {
+  if (l.id.startsWith('temple') || l.id === 'sands4' || l.id === 'warden') return 2;
+  return l.bg === 'desert' ? 1 : 0;
+}
 
 export interface HudState {
   health: number;
@@ -151,7 +159,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private jets: FireJet[] = [];
   private winds: { z: WindZone; fx: Phaser.GameObjects.Particles.ParticleEmitter }[] = [];
   private spikes: Phaser.Geom.Rectangle[] = [];
-  private bg: { s: Phaser.GameObjects.TileSprite; f: number }[] = [];
+  private bg: { s: Phaser.GameObjects.TileSprite; f: number; y0: number }[] = [];
   private chests: Chest[] = [];
   private secretZones: { rect: Phaser.Geom.Rectangle; found: boolean; index: number }[] = [];
   private shards = 0;
@@ -265,19 +273,30 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     makeCompanionTextures(this);
     const prog = this.run ? null : save.level(this.level.id);
 
-    for (const l of BACKGROUNDS[this.level.bg]) {
+    // parallax: the painted backdrop, with the buried skyline of Ur-Saba slotted between its layers
+    const baseY = this.level.bg === 'desert' ? 250 : 170;
+    const layers: { key: string; f: number; y0: number }[] = BACKGROUNDS[this.level.bg].map((l) => ({ key: l.key, f: l.f, y0: baseY }));
+    layers.splice(2, 0, { key: 'bg_city_far', f: 0.12, y0: this.level.bg === 'desert' ? -30 : 0 });
+    layers.splice(4, 0, { key: 'bg_city_near', f: 0.24, y0: this.level.bg === 'desert' ? -16 : 0 });
+    for (const l of layers) {
       const s = this.add.tileSprite(0, 0, GAME_W, GAME_H, l.key).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.bg);
       s.setTint(this.level.tint);
-      s.tilePositionY = this.level.bg === 'desert' ? 250 : 170;
-      this.bg.push({ s, f: l.f });
+      s.tilePositionY = l.y0;
+      this.bg.push({ s, f: l.f, y0: l.y0 });
     }
 
     const map = this.make.tilemap({ key: this.level.id });
     const ts = map.addTilesetImage('tiles', 'tiles');
     if (!ts) throw new Error('tileset "tiles" missing in map');
-    const ground = map.createLayer('ground', ts, 0, 0);
+    // the terrain tileset is not in the map files: add it by hand (gids from TERRAIN_GID)
+    const tts = new Phaser.Tilemaps.Tileset('terrain', TERRAIN_GID, TILE, TILE, 0, 0);
+    tts.setImage(this.textures.get('terrain'));
+    map.tilesets.push(tts);
+    const ground = map.createLayer('ground', [ts, tts], 0, 0);
     if (!ground) throw new Error('layer "ground" missing in map');
     this.ground = ground.setDepth(DEPTH.tiles);
+    this.terrainRow = terrainTheme(this.level);
+    this.autotile(0, 0, map.width, map.height);
     this.ground.setCollisionByExclusion([-1, 0]);
     this.physics.world.setBounds(0, -64, map.widthInPixels, map.heightInPixels + 128);
 
@@ -448,6 +467,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (this.wavesToClear) this.time.delayedCall(2200, () => this.nextWave());
 
     this.scene.launch('Hud');
+    const busy = new Set<number>();
+    for (const o of map.getObjectLayer('objects')?.objects ?? []) {
+      if (['chest', 'exit', 'checkpoint', 'inscription', 'shrine', 'lever', 'player_spawn', 'heart', 'npc', 'fakewall'].includes(o.type)) {
+        const c0 = Math.floor((o.x ?? 0) / TILE);
+        const c1 = Math.floor(((o.x ?? 0) + (o.width ?? 0)) / TILE);
+        for (let c = c0; c <= c1; c++) busy.add(c);
+      }
+    }
+    this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground' });
     this.debug = new Debug(this);
     this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
@@ -539,6 +567,43 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.frozen = true;
       this.physics.world.pause();
       this.anims.pauseAll();
+    }
+  }
+
+  private terrainRow = 0;
+  private dust?: Phaser.GameObjects.Particles.ParticleEmitter;
+
+  /**
+   * Terrain look: every solid tile (except breakable cracked stone) becomes a tile from
+   * tilesets/terrain.png picked by which sides touch air (lit edges, crust on top, shaded
+   * undersides), with a darker tint the deeper it sits inside the rock. Collision is untouched.
+   */
+  private autotile(x0: number, y0: number, x1: number, y1: number): void {
+    const L = this.ground;
+    const W = L.layer.width;
+    const H = L.layer.height;
+    const solid = (x: number, y: number): boolean => {
+      if (x < 0 || x >= W || y < 0 || y >= H) return true;
+      const t = L.getTileAt(x, y);
+      return !!t && t.index > 0;
+    };
+    const TINTS = [0xffffff, 0xffffff, 0xe2dcd6, 0xc4bcb4, 0xa49c94, 0x8c8480];
+    for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) {
+      for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+        const t = L.getTileAt(x, y);
+        if (!t || t.index <= 0) continue;
+        // depth: distance (in tiles) to the nearest air, up to 5
+        let d = 5;
+        for (let r = 1; r < 5 && d === 5; r++) {
+          for (let dy = -r; dy <= r && d === 5; dy++) for (let dx = -r; dx <= r; dx++) if (!solid(x + dx, y + dy)) { d = r; break; }
+        }
+        t.tint = TINTS[d]!;
+        if (t.index === CRACKED) continue;
+        const mask = (solid(x, y - 1) ? 0 : 1) | (solid(x + 1, y) ? 0 : 2) | (solid(x, y + 1) ? 0 : 4) | (solid(x - 1, y) ? 0 : 8);
+        const v = ((x * 7 + y * 13) ^ (x >> 2)) & 1;
+        const col = mask === 0 && d >= 3 ? 32 + v : mask * 2 + v;
+        t.index = TERRAIN_GID + this.terrainRow * TERRAIN_COLS + col;
+      }
     }
   }
 
@@ -1143,6 +1208,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       const cx = t.getCenterX();
       const cy = t.getCenterY();
       this.ground.removeTileAt(t.x, t.y);
+      this.autotile(t.x - 3, t.y - 3, t.x + 4, t.y + 4);
       this.feel.burst('sand', cx, cy, 8);
       this.feel.burst('dust', cx, cy, 4);
     }
@@ -1800,17 +1866,17 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.camLead += (target - this.camLead) * Math.min(1, dt * 3);
     cam.setFollowOffset(this.camLead, 10);
     cam.setLerp(T.cameraLerp, T.cameraLerp);
-    const baseY = this.level.bg === 'desert' ? 250 : 170;
     for (const l of this.bg) {
       l.s.tilePositionX = cam.scrollX * l.f;
-      l.s.tilePositionY = baseY + cam.scrollY * l.f * 0.5;
+      l.s.tilePositionY = l.y0 + cam.scrollY * l.f * 0.5;
     }
+    this.dust?.setPosition(cam.scrollX, cam.scrollY);
   }
 
   private updateArm(): void {
     const p = this.player;
-    const x = p.x + p.facing * 7;
-    const y = p.y - 17;
+    const x = p.x + p.facing * 9;
+    const y = p.y - 22;
     const full = this.ash >= 100;
     this.armGlow.setPosition(x, y).setVisible(!p.dead);
     this.armGlow.setAlpha((full ? 0.5 : 0.28) + Math.sin(this.now / (full ? 90 : 160)) * 0.08).setScale(full ? 0.8 : 0.55);

@@ -1,6 +1,6 @@
 /**
  * Every loaded asset: keys, paths (relative to public/assets/), frame sizes, pivots and anims.
- * WORLD SCALE: 1:1 pixels everywhere, 16 px tiles, Rakan ~31 px tall (2 tiles), canvas 384x216.
+ * WORLD SCALE: 1:1 pixels everywhere, 16 px tiles, Rakan ~40 px tall (2.5 tiles), canvas 384x216.
  * Nothing is scaled at runtime.
  */
 export interface Sheet {
@@ -22,6 +22,9 @@ const FOOZLE = 'tiles/foozle/Foozle_2DT0007_Cave_and_Desert_Tileset_Pixel_Art/';
 
 export const IMAGES: { key: string; path: string }[] = [
   { key: 'tiles', path: 'tilesets/ashen_desert.png' },
+  { key: 'terrain', path: 'tilesets/terrain.png' },
+  { key: 'bg_city_far', path: 'tilesets/bg_city_far.png' },
+  { key: 'bg_city_near', path: 'tilesets/bg_city_near.png' },
   { key: 'icon_health', path: 'ashen/icon_health_16.png' },
   { key: 'icon_star', path: 'ashen/icon_star_16.png' },
   { key: 'pot', path: 'props/pot.png' },
@@ -65,10 +68,10 @@ export interface CharArt {
 
 export const RAKAN: CharArt = {
   prefix: 'rakan',
-  fw: 64,
-  fh: 48,
-  pivotX: 26,
-  feetY: 47,
+  fw: 80,
+  fh: 68,
+  pivotX: 34,
+  feetY: 67,
   anims: {
     idle: [6, 7],
     run: [8, 13],
@@ -223,6 +226,8 @@ export const SHEETS: Sheet[] = [
   { key: 'crumble', path: 'props/crumble.png', fw: 16, fh: 16 },
   { key: 'weapon_icons', path: 'props/weapon_icons.png', fw: 16, fh: 16 },
   { key: 'ui_icons', path: 'props/ui_icons.png', fw: 20, fh: 20 },
+  /** World decoration (scripts/art/deco.py): 32x56 cells, see GameScene.decorate(). */
+  { key: 'deco', path: 'props/deco.png', fw: 32, fh: 56 },
   ...charSheets(RAKAN, 'hero/rakan'),
   ...[...Object.values(ENEMY_ART), WARDEN2].flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
   ...Object.values(FX).map((f) => ({ key: f.key, path: f.path, fw: f.fw, fh: f.fh })),
