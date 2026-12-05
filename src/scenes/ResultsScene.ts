@@ -41,7 +41,16 @@ export class ResultsScene extends Phaser.Scene {
       this.add.text(x, y, s, { ...FONT, fontSize: size, color }).setOrigin(ox, 0.5).setDepth(DEPTH.hud + 2);
     const L = LEVELS[r.levelIndex];
     t(GAME_W / 2, 20, tr ? (tr.newBest ? 'NEW BEST STREAK!' : 'THE RUN ENDS') : last ? 'THE OATH IS KEPT' : 'LEVEL COMPLETE', '#FF6E28', '14px');
-    t(GAME_W / 2, 35, tr ? `Trial of the Sands  -  ${tr.streak} room${tr.streak === 1 ? '' : 's'} cleared  (best ${Math.max(tr.best, tr.streak)})` : `${L!.num}  ${L!.name}`, '#B08048');
+    t(
+      GAME_W / 2,
+      35,
+      tr
+        ? `Trial of the Sands  -  ${tr.streak} room${tr.streak === 1 ? '' : 's'} cleared  (best ${Math.max(tr.best, tr.streak)})`
+        : last
+          ? 'World 1 complete. The Ember Gate to Mirefen stirs...'
+          : `${L!.num}  ${L!.name}`,
+      last ? '#C8A0FF' : '#B08048',
+    );
 
     const x0 = GAME_W / 2 - 120;
     const x1 = GAME_W / 2 + 10;

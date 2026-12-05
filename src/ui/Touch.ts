@@ -120,7 +120,22 @@ export class TouchControls {
     return best?.action ?? null;
   }
 
+  private enabled = true;
+
+  /** Hide the buttons (conversations) or bring them back. */
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+    if (!on) this.releaseAll();
+    for (const b of this.btns.values()) {
+      const show = on && b.visible;
+      b.c.setVisible(show);
+      b.icon.setVisible(show);
+      if (!show) b.cd?.clear();
+    }
+  }
+
   private sync(): void {
+    if (!this.enabled) return;
     const now = new Set<Action>();
     for (const p of this.scene.input.manager.pointers) {
       if (!p.isDown) continue;
@@ -154,6 +169,7 @@ export class TouchControls {
     if (!b) return;
     const on = !!name;
     b.visible = on;
+    if (!this.enabled) return;
     b.c.setVisible(on);
     b.icon.setVisible(on);
     if (!on) {
@@ -175,7 +191,7 @@ export class TouchControls {
     const b = this.btns.get(action);
     if (!b?.cd) return;
     b.cd.clear();
-    if (charge >= 1 || !b.visible) return;
+    if (charge >= 1 || !b.visible || !this.enabled) return;
     b.cd.fillStyle(0x000000, 0.5).slice(b.x, b.y, b.r, -Math.PI / 2 + charge * Math.PI * 2, Math.PI * 1.5, false).fillPath();
   }
 }

@@ -28,6 +28,8 @@ export class Input {
   private prevDown: Record<Action, boolean> = blank();
   private pressedAt: Record<Action, number> = { ...blank(-1e9) };
   readonly down: Record<Action, boolean> = blank();
+  /** While a conversation is on screen the hero ignores every button. */
+  locked = false;
 
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard;
@@ -45,7 +47,7 @@ export class Input {
   /** Call once per frame with the current game time. */
   update(now: number): void {
     for (const a of ACTIONS) {
-      const isDown = this.touch[a] || (this.keys[a]?.some((k) => k.isDown) ?? false);
+      const isDown = !this.locked && (this.touch[a] || (this.keys[a]?.some((k) => k.isDown) ?? false));
       if (isDown && !this.prevDown[a]) this.pressedAt[a] = now;
       this.prevDown[a] = isDown;
       this.down[a] = isDown;

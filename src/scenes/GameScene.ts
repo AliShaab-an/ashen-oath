@@ -41,7 +41,11 @@ import {
   makeTrapTextures,
   makeChestTexture,
   makeCompanionTextures,
+  Npc,
 } from '../entities/Props';
+import STORY from '../data/story.json';
+
+export type TalkLine = [speaker: string, text: string];
 
 const CRACKED = 4;
 /** tilesets/terrain.png (scripts/art/terrain.py): one row per theme, 34 tiles a row. */
@@ -149,6 +153,9 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private pots: Pot[] = [];
   private checkpoints: Checkpoint[] = [];
   private tablets: Tablet[] = [];
+  private npcs: Npc[] = [];
+  /** A conversation is on screen (the hero stands still, buttons do nothing). */
+  talking = false;
   private levers: Lever[] = [];
   private shrines: Shrine[] = [];
   private hearts: HeartPickup[] = [];
@@ -238,6 +245,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.pots = [];
     this.checkpoints = [];
     this.tablets = [];
+    this.npcs = [];
+    this.talking = false;
     this.levers = [];
     this.shrines = [];
     this.hearts = [];
@@ -331,6 +340,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'checkpoint':
           this.checkpoints.push(new Checkpoint(this, x, y));
           break;
+        case 'npc': {
+          const talk = String(props.talk ?? '');
+          this.npcs.push(new Npc(this, x, y, talk, this.run !== null || save.data.story.includes(talk)));
+          break;
+        }
         case 'inscription':
           this.tablets.push(new Tablet(this, x, y, String(props.text ?? '')));
           break;
@@ -571,6 +585,31 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   }
 
   private terrainRow = 0;
+
+  /** Opens a conversation (HudScene draws it and calls endTalk when the last line is read). */
+  private startTalk(n: Npc): void {
+    const lines = (STORY.talks as unknown as Record<string, TalkLine[]>)[n.talk];
+    if (!lines) {
+      n.markSeen();
+      return;
+    }
+    this.talking = true;
+    this.controls.reset();
+    this.controls.locked = true;
+    this.player.arcade.setVelocityX(0);
+    this.events.emit('talk', lines, n.talk);
+  }
+
+  endTalk(id: string): void {
+    this.talking = false;
+    this.controls.locked = false;
+    this.controls.reset();
+    for (const n of this.npcs) if (n.talk === id) n.markSeen();
+    if (!save.data.story.includes(id)) {
+      save.data.story.push(id);
+      save.save();
+    }
+  }
   private dust?: Phaser.GameObjects.Particles.ParticleEmitter;
 
   /**
@@ -1669,6 +1708,21 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const p = this.player;
     const pb = p.arcade;
     const pr = this.playerRect();
+
+    for (const n of this.npcs) {
+      n.face(p.x);
+      if (p.dead || this.talking || !n.near(p.x, p.y)) continue;
+      if (!n.seen) this.startTalk(n);
+      else if (this.now > n.barkAt) {
+        n.barkAt = this.now + 9000;
+        const bark = STORY.barks[Math.floor(Math.random() * STORY.barks.length)] ?? '';
+        const t = this.add
+          .text(n.x, n.feetY - 52, bark, { fontFamily: 'monospace', fontSize: '8px', color: '#E8D8FF', stroke: '#0E101C', strokeThickness: 3, align: 'center', wordWrap: { width: 140 } })
+          .setOrigin(0.5, 1)
+          .setDepth(DEPTH.fx + 4);
+        this.tweens.add({ targets: t, y: t.y - 6, alpha: { from: 1, to: 0 }, delay: 2200, duration: 600, onComplete: () => t.destroy() });
+      }
+    }
 
     for (const s of this.spikes) {
       if (!p.dead && Phaser.Geom.Intersects.RectangleToRectangle(pr, s)) {

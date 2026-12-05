@@ -136,6 +136,26 @@ export const LEVELS: LevelDef[] = [
 /** World 1's name (shown on the level select). */
 export const WORLD_NAME = 'World 1  -  The Sunken City';
 
+/**
+ * Rakan's journey: Azhar of the Hollow Flame walks from world to world through the Ember Gates,
+ * and the last Oathguard follows him. Only complete worlds ship (docs/GAME_DESIGN.md): the rest are
+ * shown sealed on the level select, as the road ahead.
+ */
+export interface WorldDef {
+  num: number;
+  name: string;
+  blurb: string;
+  levels: LevelDef[];
+  sealed?: boolean;
+}
+export const WORLDS: WorldDef[] = [
+  { num: 1, name: 'The Sunken City', blurb: 'Ur-Saba, buried in a single night.', levels: LEVELS },
+  { num: 2, name: 'Mirefen, the Drowned Wood', blurb: 'Where Azhar fled. The rain there never stops.', levels: [], sealed: true },
+  { num: 3, name: 'The Frostforge Peaks', blurb: 'A forge-city that sold its winter for fire.', levels: [], sealed: true },
+  { num: 4, name: 'The Sky Bazaar', blurb: 'Floating markets where names are traded like coin.', levels: [], sealed: true },
+  { num: 5, name: 'The Hollow Throne', blurb: 'The heart of the Hollow Flame.', levels: [], sealed: true },
+];
+
 /** Trial of the Sands: short rooms picked at random, one life (scripts/levels/trial.py). */
 export const TRIAL_ROOMS: LevelDef[] = [
   { id: 'trial', num: 'T', name: 'Ember Arena', map: 'trial.json', bg: 'underground', tint: 0xff9070, music: 'trial', intro: 'Survive the waves.' },

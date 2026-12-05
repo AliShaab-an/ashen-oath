@@ -228,6 +228,9 @@ export const SHEETS: Sheet[] = [
   { key: 'ui_icons', path: 'props/ui_icons.png', fw: 20, fh: 20 },
   /** World decoration (scripts/art/deco.py): 32x56 cells, see GameScene.decorate(). */
   { key: 'deco', path: 'props/deco.png', fw: 32, fh: 56 },
+  /** Sefa, the Lantern Keeper (scripts/art/npc.py) and the dialogue portraits. */
+  { key: 'sefa', path: 'props/sefa_idle.png', fw: 40, fh: 48 },
+  { key: 'portraits', path: 'props/portraits.png', fw: 48, fh: 48 },
   ...charSheets(RAKAN, 'hero/rakan'),
   ...[...Object.values(ENEMY_ART), WARDEN2].flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
   ...Object.values(FX).map((f) => ({ key: f.key, path: f.path, fw: f.fw, fh: f.fh })),
@@ -237,6 +240,7 @@ export const ANIMS: Anim[] = [
   { key: 'coin_spin', sheet: 'coin', frames: 4, fps: 8 },
   { key: 'torch_burn', sheet: 'torch', frames: 4, fps: 8 },
   { key: 'stele_lit', sheet: 'stele', frames: 3, fps: 6 },
+  { key: 'sefa_idle', sheet: 'sefa', frames: 6, fps: 6 },
   ...charAnims(RAKAN),
   ...[...Object.values(ENEMY_ART), WARDEN2].flatMap(charAnims),
   ...Object.values(FX).map((f) => ({ key: f.key, sheet: f.key, frames: f.frames, fps: f.fps, repeat: 0 })),

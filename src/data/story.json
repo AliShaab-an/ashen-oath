@@ -1,0 +1,60 @@
+{
+  "_doc": "Conversations with Sefa, the Lantern Keeper. Placed in levels with L.npc(x, id) (scripts/levels). Each line: [speaker, text]. Speakers: sefa, rakan, warden. Heard once (save.story); afterwards she says one of her barks.",
+  "speakers": {
+    "sefa": { "name": "Sefa, the Lantern Keeper", "portrait": 0, "color": "#C8A0FF" },
+    "rakan": { "name": "Rakan", "portrait": 1, "color": "#FF9A5A" },
+    "warden": { "name": "The Hollow Warden", "portrait": 2, "color": "#B8C4D8" }
+  },
+  "talks": {
+    "tomb1_wake": [
+      ["sefa", "Up, up. Shake off the sand, Oathguard. You have slept three hundred years."],
+      ["rakan", "Who are you? Where are the others?"],
+      ["sefa", "Sefa. I keep the Last Lantern. The others... the drought took some. Azhar took the rest."],
+      ["sefa", "That ember in your arm is his. A piece of the Hollow Flame, caught in an oath you never finished."],
+      ["rakan", "Then I will finish it."],
+      ["sefa", "Good. Climb, Rakan. The city is above us, and the sand remembers everything."]
+    ],
+    "tomb3_vault": [
+      ["sefa", "The Oathguard's vault. The king sealed it when he began to fear his own guard."],
+      ["sefa", "Gold and ember shards wake the old forge-spirits. Spend them at my camp between your fights."],
+      ["rakan", "Armor, blades, new skills..."],
+      ["sefa", "And companions, if any will follow a man who burns."]
+    ],
+    "market1_bargain": [
+      ["sefa", "Ur-Saba's market. In the drought the king climbed the temple and called a djinn."],
+      ["sefa", "Azhar of the Hollow Flame. He promised rain. It rained for a year."],
+      ["rakan", "And the price?"],
+      ["sefa", "Every name in the city. He eats names, Rakan. Then the land forgets it ever lived."]
+    ],
+    "market2_trial": [
+      ["sefa", "Below this square lie the old training sands of your order."],
+      ["sefa", "I have lit the way. Face the Trial of the Sands whenever you wish: one life, and shards for the brave."]
+    ],
+    "temple1_gates": [
+      ["sefa", "Here he answered the king. Feel how warm the stones still are?"],
+      ["rakan", "Where is Azhar now?"],
+      ["sefa", "Gone through an Ember Gate. Every land has one, sleeping. He walks from world to world, bargaining, burning."],
+      ["sefa", "Ur-Saba was only his first meal of this age."],
+      ["rakan", "Then the oath does not end with this city."]
+    ],
+    "road_warden": [
+      ["sefa", "The Warden waits at the gate. Your commander, once."],
+      ["sefa", "Azhar bound him to guard the way. Hit him true, and you may set him free."],
+      ["rakan", "He taught me to hold a blade. I will not let him burn."]
+    ],
+    "warden_gate": [
+      ["warden", "Rakan... The fire is gone. I can hear my own name again."],
+      ["warden", "Azhar fled through the gate, to Mirefen, the drowned wood. Follow him. Finish what we swore."],
+      ["sefa", "The Ember Gate is awake. My lantern can open it, but it needs light from every world he burned."],
+      ["sefa", "Rest, Oathguard. When the lantern is full, we walk through together."],
+      ["rakan", "Then on to the next world. Until the Hollow Flame is ash."]
+    ]
+  },
+  "barks": [
+    "The lantern burns brighter near you.",
+    "Mind the cracked stone. It hides things.",
+    "Two secrets in every hall. The city loves its riddles.",
+    "Parry, Rakan. Meet the blow, then cut deep.",
+    "Gold and shards. My camp is always open."
+  ]
+}

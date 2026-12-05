@@ -3,7 +3,7 @@ import { services } from '../ads/services';
 import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
-import { LEVELS, WORLD_NAME } from '../data';
+import { LEVELS, WORLDS } from '../data';
 import { ECONOMY } from '../data/catalog';
 import { Menu } from '../ui/Menu';
 import { shardIcon } from './HudScene';
@@ -26,7 +26,8 @@ export class LevelSelectScene extends Phaser.Scene {
     menuBackdrop(this);
     playMusic('menu');
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.4).setDepth(DEPTH.bg + 1);
-    this.add.text(GAME_W / 2, 12, WORLD_NAME.toUpperCase(), { ...FONT, fontSize: '12px', color: '#FF6E28' }).setOrigin(0.5);
+    this.journey();
+    this.add.text(GAME_W / 2, 27, 'WORLD 1  -  THE SUNKEN CITY', { ...FONT, fontSize: '10px', color: '#FF6E28' }).setOrigin(0.5);
     this.add.text(8, 26, `${completion()}% complete`, { ...FONT, color: '#B08048' }).setOrigin(0, 0.5);
     this.add.sprite(GAME_W - 92, 26, 'coin', 0);
     this.add.text(GAME_W - 83, 26, `${save.data.gold}`, { ...FONT, color: '#FFC060' }).setOrigin(0, 0.5);
@@ -34,6 +35,37 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add.text(GAME_W - 31, 26, `${save.data.shards}`, { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
     this.info = this.add.text(GAME_W / 2, 152, '', { ...FONT, color: '#E8DEC4', align: 'center' }).setOrigin(0.5);
     this.build();
+  }
+
+  /**
+   * The road ahead: one node per world, linked by a dotted path. World 1 burns bright; the
+   * others are sealed Ember Gates (tap one to read where Azhar went).
+   */
+  private journey(): void {
+    const g = this.add.graphics();
+    const y = 10;
+    const step = 40;
+    const x0 = GAME_W / 2 - step * 2;
+    for (let i = 0; i < WORLDS.length - 1; i++) {
+      for (let x = x0 + i * step + 9; x < x0 + (i + 1) * step - 8; x += 4) g.fillStyle(0xb08048, i === 0 && save.data.levels.warden?.done ? 1 : 0.4).fillRect(x, y, 2, 1);
+    }
+    WORLDS.forEach((w, i) => {
+      const x = x0 + i * step;
+      const open = !w.sealed;
+      const c = this.add.circle(x, y, 7, open ? 0xbe281e : 0x1c1a2c).setStrokeStyle(1, open ? 0xffc060 : 0x6e6a7a);
+      this.add.text(x, y, open ? String(w.num) : '?', { ...FONT, color: open ? '#FFE6A8' : '#6e6a7a' }).setOrigin(0.5);
+      if (open) this.tweens.add({ targets: c, scale: 1.12, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      c.setInteractive(new Phaser.Geom.Circle(7, 7, 12), Phaser.Geom.Circle.Contains);
+      c.on('pointerup', () =>
+        this.info.setText(
+          open
+            ? `World ${w.num}  ${w.name}
+${w.blurb}`
+            : `World ${w.num}  ${w.name}
+${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
+        ),
+      );
+    });
   }
 
   private build(): void {

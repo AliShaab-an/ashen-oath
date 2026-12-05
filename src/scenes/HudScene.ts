@@ -6,7 +6,8 @@ import { setAudioFlags } from '../core/Sfx';
 import { SAFE } from '../core/viewport';
 import { ICON, TouchControls, wantsTouch } from '../ui/Touch';
 import { Menu, panel } from '../ui/Menu';
-import type { GameScene, HudState } from './GameScene';
+import type { GameScene, HudState, TalkLine } from './GameScene';
+import STORY from '../data/story.json';
 
 const BAR_Y = 5;
 const BAR_H = 9;
@@ -141,6 +142,7 @@ export class HudScene extends Phaser.Scene {
     on('paused', (p: boolean, fromBlur: boolean) => (p ? this.showPause(game, fromBlur) : this.clearOverlay()));
     on('death-choice', () => this.showDeathChoice(game));
     on('achievement', (a: { name: string; shards: number }) => this.showAchievement(a));
+    on('talk', (lines: TalkLine[], id: string) => this.showTalk(game, lines, id));
     game.emitHud(true);
   }
 
@@ -211,6 +213,87 @@ export class HudScene extends Phaser.Scene {
       t.setText(`[${r.key}] ${r.label}`).setColor(r.charge >= 1 ? '#E8DEC4' : '#6e6a7a');
     });
     if (s.veil) g.lineStyle(1, 0xffe0a0, 0.8).strokeRect(this.L - 4, 78, 4, 32);
+  }
+
+  /**
+   * A conversation: portrait, name, text typed out letter by letter. Tap / click anywhere, or press
+   * Space / X / Enter: finish the line, then the next one. The touch buttons step aside meanwhile.
+   */
+  private showTalk(game: GameScene, lines: TalkLine[], id: string): void {
+    const speakers = STORY.speakers as Record<string, { name: string; portrait: number; color: string }>;
+    const L = SAFE.l + 6;
+    const bw = GAME_W - 2 * L;
+    const bh = 60;
+    const box = this.add.container(GAME_W / 2, GAME_H - bh / 2 - 6).setDepth(DEPTH.hud + 6);
+    const dim = this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.35).setDepth(DEPTH.hud + 5);
+    const bg = this.add.rectangle(0, 0, bw, bh, 0x0e101c, 0.94).setStrokeStyle(1, 0xb08048);
+    const frame = this.add.rectangle(-bw / 2 + 30, 0, 50, 50, 0x1c1a2c).setStrokeStyle(1, 0xb08048);
+    const face = this.add.image(-bw / 2 + 30, 0, 'portraits', 0);
+    const name = this.add.text(-bw / 2 + 60, -bh / 2 + 6, '', { ...FONT, color: '#C8A0FF' });
+    const body = this.add.text(-bw / 2 + 60, -bh / 2 + 18, '', { ...FONT, color: '#E8DEC4', wordWrap: { width: bw - 72 }, lineSpacing: 2 });
+    const more = this.add.text(bw / 2 - 8, bh / 2 - 6, 'v', { ...FONT, color: '#FF6E28' }).setOrigin(1, 1);
+    this.tweens.add({ targets: more, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
+    box.add([bg, frame, face, name, body, more]);
+    box.setAlpha(0);
+    this.tweens.add({ targets: box, alpha: 1, duration: 160 });
+    this.touch?.setEnabled(false);
+
+    let i = -1;
+    let shown = 0;
+    let full = '';
+    let timer: Phaser.Time.TimerEvent | undefined;
+    const next = (): void => {
+      if (shown < full.length) {
+        // first tap: show the whole line at once
+        shown = full.length;
+        body.setText(full);
+        timer?.remove();
+        more.setVisible(true);
+        return;
+      }
+      i++;
+      if (i >= lines.length) {
+        close();
+        return;
+      }
+      const [who, text] = lines[i]!;
+      const sp = speakers[who] ?? speakers.sefa!;
+      face.setFrame(sp.portrait);
+      name.setText(sp.name).setColor(sp.color);
+      full = text;
+      shown = 0;
+      body.setText('');
+      more.setVisible(false);
+      timer?.remove();
+      timer = this.time.addEvent({
+        delay: 22,
+        repeat: full.length - 1,
+        callback: () => {
+          shown++;
+          body.setText(full.slice(0, shown));
+          if (shown >= full.length) more.setVisible(true);
+        },
+      });
+    };
+    const keys = ['SPACE', 'X', 'Z', 'ENTER', 'J'];
+    const onKey = (e: KeyboardEvent): void => {
+      if (keys.includes(e.code.replace('Key', '').replace('Space', 'SPACE').replace('Enter', 'ENTER'))) next();
+    };
+    const onTap = (): void => next();
+    // ignore the press that may still be held from walking in
+    this.time.delayedCall(250, () => {
+      this.input.on('pointerdown', onTap);
+      this.input.keyboard?.on('keydown', onKey);
+    });
+    const close = (): void => {
+      timer?.remove();
+      this.input.off('pointerdown', onTap);
+      this.input.keyboard?.off('keydown', onKey);
+      this.tweens.add({ targets: [box, dim], alpha: 0, duration: 160, onComplete: () => (box.destroy(), dim.destroy()) });
+      this.touch?.setEnabled(true);
+      game.endTalk(id);
+    };
+    next();
   }
 
   private showAchievement(a: { name: string; shards: number }): void {

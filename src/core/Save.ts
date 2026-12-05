@@ -52,6 +52,8 @@ export interface SaveData {
   music: boolean;
   sfx: boolean;
   seenIntro: boolean;
+  /** Story conversations already heard (src/data/story.json ids). */
+  story: string[];
 }
 
 const DEFAULT: SaveData = {
@@ -77,6 +79,7 @@ const DEFAULT: SaveData = {
   music: true,
   sfx: true,
   seenIntro: false,
+  story: [],
 };
 
 /** In-memory fallback (private mode, blocked storage). */
@@ -302,6 +305,7 @@ function sanitize(d: Partial<SaveData>): SaveData {
   if (typeof d.music === 'boolean') s.music = d.music;
   if (typeof d.sfx === 'boolean') s.sfx = d.sfx;
   if (typeof d.seenIntro === 'boolean') s.seenIntro = d.seenIntro;
+  if (Array.isArray(d.story)) s.story = d.story.filter((a): a is string => typeof a === 'string');
   return s;
 }
 

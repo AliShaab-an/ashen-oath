@@ -41,6 +41,7 @@ def tomb1():
     L.crack(128, 9, 1, 3)
     L.obj('player_spawn', 4)
     L.say(7, 'Here sleep the Oathguard. May the drought never wake them.')
+    L.npc(11, 'tomb1_wake')
     L.coins([11, 13, 15, 17, 19, 21])
     L.obj('torch', 5, 7)
     L.obj('torch', 16, 7)
@@ -169,6 +170,7 @@ def tomb3():
     L.run(18, 12)  # 2-19
     L.obj('player_spawn', 4)
     L.say(8, 'The vault of the Oathguard. Their weapons wait for hands.')
+    L.npc(12, 'tomb3_vault')
     L.obj('shrine', 14, weapon='maul')
     L.obj('torch', 11, 7)
     L.obj('torch', 17, 7)
@@ -237,6 +239,7 @@ def market1():
     L.run(18, 12)  # 2-19
     L.obj('player_spawn', 4)
     L.say(8, 'Ur-Saba\'s market. Buried in a single night.')
+    L.npc(12, 'market1_bargain')
     L.coins(range(10, 19, 2))
     L.obj('pot', 15)
     L.obj('pot', 17)
@@ -305,6 +308,7 @@ def market2():
     L.obj('player_spawn', 4)
     L.obj('shrine', 10, weapon='javelins')
     L.say(13, 'Throw true. Walk over a fallen javelin to take it back.')
+    L.npc(9, 'market2_trial')
     L.run(4, None)  # 18-21 lever across a pit
     L.run(12, 12)  # 22-33
     L.obj('gate', 28, 8, w=1, h=4, group='g1')
@@ -370,6 +374,7 @@ def temple1():
     L.run(16, 12)  # 2-17
     L.obj('player_spawn', 4)
     L.say(8, 'Here the king knelt, and Azhar answered.')
+    L.npc(12, 'temple1_gates')
     L.obj('torch', 6, 7)
     L.obj('torch', 14, 7)
     L.coins(range(9, 17, 2))
@@ -608,6 +613,7 @@ def road():
     L.obj('pot', 113)
     L.obj('pot', 123)
     L.say(114, 'One more gate. One more oath.')
+    L.npc(117, 'road_warden')
     L.run(12, 12)  # 127-138
     L.coins([128, 130, 132, 134])
     L.obj('exit', 136)
@@ -645,6 +651,7 @@ def warden():
     L.obj('torch', 56, 6)
     L.run(8, 12)  # 64-71
     L.obj('exit', 68)
+    L.npc(65, 'warden_gate')
     L.wall()
     L.extras()
     L.save()

@@ -12,7 +12,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'maps'
 T = 16
 EMPTY, TOP, FILL, SAND, CRACK, SHADOW = 0, 1, 2, 3, 4, 5
-STANDING = {'player_spawn', 'pot', 'checkpoint', 'shrine', 'lever', 'exit', 'inscription', 'heart', 'firejet', 'chest'}
+STANDING = {'player_spawn', 'pot', 'checkpoint', 'shrine', 'lever', 'exit', 'inscription', 'heart', 'firejet', 'chest', 'npc'}
 
 
 class Level:
@@ -89,6 +89,10 @@ class Level:
         for i in range(w):
             mid = (w - 1) / 2
             self.obj('coin', x0 + i, row + round(abs(i - mid) * 0.7))
+
+    def npc(self, x: int, talk: str, row: int | None = None) -> None:
+        """Sefa, the Lantern Keeper: tells the story (src/data/story.json `talk` id)."""
+        self.obj('npc', x, row, talk=talk)
 
     def say(self, x: int, text: str, row: int | None = None) -> None:
         self.obj('inscription', x, row, text=text)

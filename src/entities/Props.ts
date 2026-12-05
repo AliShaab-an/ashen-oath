@@ -561,3 +561,44 @@ export function makeCompanionTextures(scene: Phaser.Scene): void {
   const t = scene.textures.get('companions');
   for (let i = 0; i < 6; i++) t.add(i, 0, i * 12, 0, 12, 10);
 }
+
+/**
+ * Sefa, the Lantern Keeper: floats beside the path, turns to face Rakan, her lantern glows. A
+ * speech bubble bobs over her until her conversation (src/data/story.json) has been heard.
+ */
+export class Npc {
+  readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly glow: Phaser.GameObjects.Image;
+  private readonly bubble: Phaser.GameObjects.Image;
+  barkAt = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    readonly x: number,
+    readonly feetY: number,
+    readonly talk: string,
+    public seen: boolean,
+  ) {
+    scene.add.ellipse(x, feetY - 1, 16, 4, 0x000000, 0.35).setDepth(DEPTH.props - 1);
+    this.sprite = scene.add.sprite(x, feetY, 'sefa', 0).setOrigin(18 / 40, 47 / 48).setDepth(DEPTH.props + 1).play('sefa_idle');
+    this.glow = scene.add.image(x + 12, feetY - 30, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setAlpha(0.45).setScale(0.9).setDepth(DEPTH.props);
+    scene.tweens.add({ targets: this.glow, alpha: { from: 0.32, to: 0.5 }, scale: { from: 0.85, to: 1 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.bubble = scene.add.image(x, feetY - 54, 'ui_icons', 13).setDepth(DEPTH.fx).setScale(0.8).setVisible(!seen);
+    scene.tweens.add({ targets: this.bubble, y: feetY - 58, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
+
+  face(px: number): void {
+    const left = px < this.x;
+    this.sprite.setFlipX(left).setOrigin((left ? 22 : 18) / 40, 47 / 48);
+    this.glow.setX(this.x + (left ? -12 : 12));
+  }
+
+  near(px: number, py: number): boolean {
+    return Math.abs(px - this.x) < 34 && Math.abs(py - this.feetY) < 40;
+  }
+
+  markSeen(): void {
+    this.seen = true;
+    this.bubble.setVisible(false);
+  }
+}
