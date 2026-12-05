@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { T } from './config/tuning';
 import { GAME_H, GAME_W } from './core/depth';
 import { save } from './core/Save';
+import { installViewportFit } from './core/viewport';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
@@ -27,5 +28,7 @@ const game = new Phaser.Game({
   fps: { target: 60, smoothStep: true },
   scene: [BootScene, MenuScene, LevelSelectScene, ShopScene, GameScene, HudScene, ResultsScene],
 });
+
+installViewportFit(game);
 
 if (import.meta.env.DEV) Object.assign(window, { __game: game, __save: save });

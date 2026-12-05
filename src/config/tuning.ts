@@ -83,7 +83,7 @@ export const T = {
   shakeHeavy: 0.009,
   shakeHurt: 0.008,
   flashMs: 70,
-  damageNumbers: false,
+  damageNumbers: true,
   /** Camera look-ahead in the facing direction. */
   cameraLead: 26,
   cameraLerp: 0.14,

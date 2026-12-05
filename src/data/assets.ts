@@ -222,6 +222,7 @@ export const SHEETS: Sheet[] = [
   { key: 'lever', path: 'props/lever.png', fw: 16, fh: 16 },
   { key: 'crumble', path: 'props/crumble.png', fw: 16, fh: 16 },
   { key: 'weapon_icons', path: 'props/weapon_icons.png', fw: 16, fh: 16 },
+  { key: 'ui_icons', path: 'props/ui_icons.png', fw: 20, fh: 20 },
   ...charSheets(RAKAN, 'hero/rakan'),
   ...[...Object.values(ENEMY_ART), WARDEN2].flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
   ...Object.values(FX).map((f) => ({ key: f.key, path: f.path, fw: f.fw, fh: f.fh })),

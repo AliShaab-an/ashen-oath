@@ -338,6 +338,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.mark = undefined;
   }
 
+  /** Alert to Rakan right now (the health bar shows while it hunts him). */
+  isAlert(): boolean {
+    return this.lvl.now < this.alertUntil;
+  }
+
   /** Hook for enemies that need to re-plan after a stun (the boss). */
   protected onStunEnd(): void {}
 

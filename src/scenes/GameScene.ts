@@ -105,13 +105,13 @@ export interface Results {
 type Prop = { [k: string]: string | number };
 
 const KEY_HINTS: Record<string, [desktop: string, touch: string]> = {
-  attack: ['[X]', 'ATK'],
-  jump: ['[Space]', 'JUMP'],
-  dash: ['[C]', 'DASH'],
-  parry: ['[V]', 'PARRY'],
-  ash: ['[F]', 'ASH'],
+  attack: ['[X]', 'the sword button'],
+  jump: ['[Space]', 'the jump button'],
+  dash: ['[C]', 'the dash button'],
+  parry: ['[V]', 'the shield button'],
+  ash: ['[F]', 'the flame button'],
   down: ['[Down]', 'the down arrow'],
-  swap: ['[Q]', 'SWAP'],
+  swap: ['[Q]', 'tap your weapon'],
 };
 
 /** Inscriptions name buttons as {parry}, {attack}...: shown as keys on desktop, button names on touch. */
@@ -449,6 +449,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
     this.scene.launch('Hud');
     this.debug = new Debug(this);
+    this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
     kb?.on('keydown-BACKTICK', () => this.debug.toggle());
     kb?.on('keydown-P', () => this.pauseGame(false));
@@ -1425,6 +1426,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.veilFx?.setPosition(this.player.x, this.player.y - 14);
     }
     for (const e of this.enemies) e.tick();
+    this.drawEnemyBars();
     this.updateBurns();
     if (this.wavesToClear) this.updateTrial();
     this.updateProjectiles();
@@ -1435,6 +1437,29 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.updateArm();
     this.debug.draw(this.player, this.enemies);
     this.emitHud();
+  }
+
+  private hpBars!: Phaser.GameObjects.Graphics;
+
+  /** Health bars over hurt / alert enemies (the boss has its own bar in the HUD). */
+  private drawEnemyBars(): void {
+    const g = this.hpBars;
+    g.clear();
+    const cam = this.cameras.main;
+    for (const e of this.enemies) {
+      if (!e.alive || e.isBoss || !e.visible) continue;
+      const hurt = e.hp < e.def.hp;
+      if (!hurt && !e.isAlert()) continue;
+      if (e.x < cam.scrollX - 20 || e.x > cam.scrollX + GAME_W + 20) continue;
+      const w = Phaser.Math.Clamp(Math.round(e.def.hp * 0.45), 14, 26);
+      const x = Math.round(e.x - w / 2);
+      const y = Math.round(e.arcade.top - 9);
+      const f = Math.max(0, e.hp / e.def.hp);
+      g.fillStyle(0x0e101c, 0.85).fillRect(x - 1, y - 1, w + 2, 5);
+      g.fillStyle(0x4a1a18, 1).fillRect(x, y, w, 3);
+      g.fillStyle(f > 0.5 ? 0xd8402c : f > 0.25 ? 0xff8a30 : 0xffd060, 1).fillRect(x, y, Math.max(1, Math.round(w * f)), 3);
+      g.fillStyle(0xffffff, 0.35).fillRect(x, y, Math.max(1, Math.round(w * f)), 1);
+    }
   }
 
   private playerRect(): Phaser.Geom.Rectangle {

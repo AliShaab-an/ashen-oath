@@ -99,14 +99,17 @@ export class Feel {
     const t = this.scene.add
       .text(x, y, String(value), {
         fontFamily: 'monospace',
-        fontSize: '8px',
+        fontSize: value >= 20 ? '10px' : '8px',
         color,
         stroke: '#0E101C',
-        strokeThickness: 2,
+        strokeThickness: 3,
       })
       .setOrigin(0.5)
-      .setDepth(DEPTH.fx + 1);
-    this.scene.tweens.add({ targets: t, y: y - 14, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+      .setDepth(DEPTH.fx + 3)
+      .setScale(1.4);
+    // pop, drift up, fade
+    this.scene.tweens.add({ targets: t, scale: 1, duration: 120, ease: 'Back.out' });
+    this.scene.tweens.add({ targets: t, x: x + Phaser.Math.Between(-6, 6), y: y - 16, alpha: 0, delay: 180, duration: 520, onComplete: () => t.destroy() });
   }
 
   /** Impact profile: hit-stop + shake for a light or heavy hit. */
