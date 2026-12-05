@@ -530,8 +530,8 @@ export class Shield extends Husk {
     if (front && guarding && !guardBreak) {
       this.anim('block', true);
       this.arcade.setVelocityX(-this.facing * 60);
-      this.lvl.feel.fx('spark', this.x + this.facing * 15, this.y - 4, this.facing === 1 ? -1 : 1);
-      this.lvl.feel.burst('embers', this.x + this.facing * 15, this.y - 18, 4);
+      this.lvl.feel.fx('spark', this.x + this.facing * 13, this.y - 4, this.facing === 1 ? -1 : 1);
+      this.lvl.feel.burst('embers', this.x + this.facing * 13, this.y - 16, 4);
       sfx('block');
       this.setAi('recover', 200);
       return false;
@@ -574,7 +574,7 @@ export class Archer extends Enemy {
         if (!this.fired) {
           this.fired = true;
           const p = this.lvl.player;
-          this.lvl.spawnArrow(this.x + this.facing * 16, this.y - 22, p.x, p.y - 18, d.arrowSpeed ?? 170, d.damage);
+          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - 19, p.x, p.y - 15, d.arrowSpeed ?? 170, d.damage);
           sfx('arrow');
         }
         if (now >= this.until) {
@@ -620,7 +620,7 @@ export class Swarm extends Enemy {
         this.anim('move');
         if (near && now >= this.nextAttack && Math.abs(p.x - this.x) < 110) {
           b.setVelocity(0, 0);
-          this.target = { x: p.x, y: p.y - 14 };
+          this.target = { x: p.x, y: p.y - 12 };
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
           this.telegraph(d.windupMs);

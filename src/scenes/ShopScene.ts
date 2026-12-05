@@ -115,14 +115,15 @@ export class ShopScene extends Phaser.Scene {
         else sfx('click');
       },
     }));
-    const m = new Menu(this, GRID_X + GRID_W / 2, 58, specs, { columns: cols, gap: 3 });
+    // weapons: the family icons sit in a header row above their column, so the grid starts lower
+    const m = new Menu(this, GRID_X + GRID_W / 2, this.tab === 'weapons' ? 68 : 58, specs, { columns: cols, gap: 3 });
     const want = items.findIndex((it) => it.id === this.focusId);
     if (want >= 0) m.setFocus(want);
     else if (items[0]) this.showItem(items[0]);
     if (this.tab === 'weapons') {
       WEAPON_ORDER.forEach((wid, c) => {
         const cx = GRID_X + GRID_W / 2 + (c - 1) * (w + 3);
-        this.add.image(cx, 46, 'weapon_icons', WEAPONS[wid]!.icon).setDepth(DEPTH.hud + 3).setAlpha(save.hasWeapon(wid) ? 1 : 0.3);
+        this.add.image(cx, 52, 'weapon_icons', WEAPONS[wid]!.icon).setDepth(DEPTH.hud + 3).setAlpha(save.hasWeapon(wid) ? 1 : 0.3);
       });
     }
 
@@ -185,18 +186,21 @@ export class ShopScene extends Phaser.Scene {
       y += t.height + 1;
     }
     // actions
+    // actions: one column when they fit above the panel's bottom edge, otherwise two columns
+    const twoCols = it.actions.length > 1 && y + 8 + it.actions.length * 27 > 190;
     const specs: ButtonSpec[] = it.actions.map((a) => ({
       label: a.label,
       sub: a.note ?? (a.cost ? costText(a.cost) : undefined),
-      width: Math.min(W - 12, 150),
+      width: twoCols ? Math.floor((W - 18) / 2) : Math.min(W - 12, 150),
       enabled: a.enabled,
       accent: a.enabled,
       color: a.enabled ? undefined : '#6e6a7a',
       onPick: () => (a.enabled ? a.run() : sfx('click')),
     }));
     if (specs.length) {
-      const top = Math.max(y + 8, 192 - specs.length * 27);
-      this.actionMenu = new Menu(this, cx, top + 12, specs, { gap: 3, keyboard: false, depth: DEPTH.hud + 3 });
+      const rows = twoCols ? Math.ceil(specs.length / 2) : specs.length;
+      const top = Math.min(Math.max(y + 8, 192 - rows * 27), 190 - rows * 27);
+      this.actionMenu = new Menu(this, cx, top + 12, specs, { gap: 3, keyboard: false, depth: DEPTH.hud + 3, columns: twoCols ? 2 : 1 });
     }
   }
 

@@ -23,7 +23,7 @@ OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'hero' / 'raka
 W, H = 80, 68
 G = 66  # ground row (feet)
 CX = 34  # pivot x
-K = 1.3  # pose scale (old 31 px rig -> ~40 px)
+K = 1.0  # pose scale (same size as the original rig, more detail)
 CX0, G0 = 26, 46  # the old rig's pivot (for the scaled helper below)
 
 
@@ -66,14 +66,14 @@ def khopesh(c: Canvas, hx, hy, ang, smear=None):
     """Bronze sickle-sword: grip, straight neck, then a forward hook. ang in degrees (0 = right)."""
     a = math.radians(ang)
     ca, sa = math.cos(a), math.sin(a)
-    gx, gy = hx + ca * 3, hy + sa * 3
+    gx, gy = hx + ca * 2, hy + sa * 2
     c.line('leather', hx - ca * 2, hy - sa * 2, gx, gy, 2)  # grip
     c.px('bronze', hx - ca * 2, hy - sa * 2)  # pommel
-    nx, ny = hx + ca * 8, hy + sa * 8
+    nx, ny = hx + ca * 6, hy + sa * 6
     c.line('bronze', gx, gy, nx, ny, 2)  # neck
     b = a + math.radians(-55)  # hook bends "up" relative to the swing
-    ex, ey = nx + math.cos(b) * 8, ny + math.sin(b) * 8
-    c.line('bronze', nx, ny, ex, ey, 3)
+    ex, ey = nx + math.cos(b) * 7, ny + math.sin(b) * 7
+    c.line('bronze', nx, ny, ex, ey, 2)
     tip = b + math.radians(-40)
     c.line('bronze', ex, ey, ex + math.cos(tip) * 3, ey + math.sin(tip) * 3, 2)
     # bright cutting edge on the outside of the hook
@@ -97,10 +97,10 @@ def maul(c: Canvas, hx, hy, ang, smear=None):
     """Stone Maul: long wooden haft, a heavy sandstone head bound with bronze."""
     a = math.radians(ang)
     ca, sa = math.cos(a), math.sin(a)
-    ex, ey = hx + ca * 16, hy + sa * 16
+    ex, ey = hx + ca * 13, hy + sa * 13
     c.line('leather', hx - ca * 3, hy - sa * 3, ex, ey, 2)
     px, py = -sa, ca
-    c.line('sand', ex - px * 5, ey - py * 5, ex + px * 5, ey + py * 5, 7)
+    c.line('sand', ex - px * 4, ey - py * 4, ex + px * 4, ey + py * 4, 6)
     c.line('bronze', ex - px * 5, ey - py * 5, ex + px * 5, ey + py * 5, 1)
     c.line('bronze', ex + ca * 3 - px * 5, ey + sa * 3 - py * 5, ex + ca * 3 + px * 5, ey + sa * 3 + py * 5, 1)
     if smear:
@@ -161,64 +161,64 @@ def rakan(
     fist=0,
 ) -> Canvas:
     c = Canvas(W, H)
-    hipY = G - 18 + round(hip_drop * K)
-    shY = hipY - 12 + round(dy * K)
+    hipY = G - 14 + round(hip_drop * K)
+    shY = hipY - 9 + round(dy * K)
     sx = CX + round(lean * K)
     cl, lift = cape[0] * K, cape[1] * K
     wave = (0, 1, 0, -1)[t % 4]
 
     # cape (behind everything): shoulders down the back, tattered hem, sways
-    hem = hipY + 11 - lift
+    hem = hipY + 8 - lift
     c.poly('cloak', [
         (sx - 4, shY - 1), (sx + 3, shY), (CX + 2, hipY + 3),
         (CX - 2 - cl, hem), (CX - 5 - cl, hem - 3), (CX - 8 - cl, hem + 1 + wave),
-        (CX - 11 - cl, hem - 4 - lift / 2), (sx - 8 - cl / 2, shY + 6),
+        (CX - 9 - cl, hem - 4 - lift / 2), (sx - 7 - cl / 2, shY + 5),
     ])
     # scarf: from the neck, streaming back (longer / higher in motion)
     nx, ny = sx - 2, shY
-    tl = 6 + cl * 0.9
+    tl = 5 + cl * 0.8
     mx, my = nx - tl * 0.5, ny + 2 - lift * 0.35 + wave * 0.5
-    c.line('red', nx, ny, mx, my, 3)
+    c.line('red', nx, ny, mx, my, 2)
     c.line('red', mx, my, nx - tl, ny + 4 - lift * 0.7 - wave, 2)
 
     # back arm (linen sleeve, bare hand)
     bs = (sx - 3, shY + 2)
     bh = (bs[0] + bhand[0] * K, bs[1] + bhand[1] * K)
-    limb(c, 'wrap', bs, bh, 5.5, 5.5, -1, 3)
+    limb(c, 'wrap', bs, bh, 4.6, 4.6, -1, 2)
     c.ell('skin', bh[0], bh[1], 1.2, 1.2)
 
     # back leg
     bf = (CX - 1 + back[0] * K, G - 1 - back[1] * K)
-    limb(c, 'sand', (CX - 2, hipY), bf, 9.3, 9.3, knee_bend, 3)
+    limb(c, 'sand', (CX - 2, hipY), bf, 7.3, 7.3, knee_bend, 3)
     boot(c, bf[0], bf[1] + 1)
 
     # torso: linen tunic, leather vest, chest strap, red sash + bronze buckle, skirt
-    c.poly('wrap', [(sx - 5, shY), (sx + 4, shY), (CX + 5, hipY + 1), (CX - 5, hipY + 1)])
-    c.poly('leather', [(sx - 4, shY + 1), (sx + 3, shY + 1), (CX + 4, hipY - 3), (CX - 4, hipY - 3)])
-    c.line('boot', sx + 3, shY + 1, CX - 3, hipY - 4, 1)
-    c.poly('wrap', [(CX - 4, hipY), (CX + 4, hipY), (CX + 4, hipY + 2), (CX - 4, hipY + 2)])
-    c.rect('red', CX - 5, hipY - 3, 11, 3)
+    c.poly('wrap', [(sx - 4, shY), (sx + 3, shY), (CX + 4, hipY + 1), (CX - 4, hipY + 1)])
+    c.poly('leather', [(sx - 3, shY + 1), (sx + 2, shY + 1), (CX + 3, hipY - 3), (CX - 3, hipY - 3)])
+    c.line('boot', sx + 2, shY + 1, CX - 2, hipY - 4, 1)
+    c.poly('wrap', [(CX - 3, hipY), (CX + 3, hipY), (CX + 3, hipY + 1), (CX - 3, hipY + 1)])
+    c.rect('red', CX - 4, hipY - 3, 9, 2)
     c.line('red', CX - 5, hipY - 1, CX - 8 - cl * 0.3, hipY + 4 - lift * 0.3, 2)
-    c.rect('bronze', CX + 1, hipY - 3, 2, 3)
+    c.rect('bronze', CX + 1, hipY - 3, 2, 2)
 
     # front leg
     ff = (CX + 1 + front[0] * K, G - 1 - front[1] * K)
-    limb(c, 'sand', (CX + 1, hipY + 1), ff, 9.3, 9.3, knee_bend, 3)
+    limb(c, 'sand', (CX + 1, hipY + 1), ff, 7.3, 7.3, knee_bend, 3)
     boot(c, ff[0], ff[1] + 1)
 
     # head: sand head-wrap, face, ember eye, cloth mask, knot + tails
-    hx, hy = sx + 1 + head[0] * K, shY - 6 + head[1] * K
-    c.ell('wrap', hx - 1, hy - 1, 4.5, 4.5)
-    c.rect('skin', hx + 1, hy - 2, 4, 4)
-    c.px('skin', hx + 5, hy - 1)  # nose
-    c.line('red', hx - 1, hy - 3, hx + 4, hy - 3, 1)  # red band over the brow
+    hx, hy = sx + 1 + head[0] * K, shY - 5 + head[1] * K
+    c.ell('wrap', hx - 1, hy - 1, 4, 4)
+    c.rect('skin', hx + 1, hy - 2, 3, 3)
+    c.px('skin', hx + 4, hy - 1)  # nose
+    c.line('red', hx - 1, hy - 3, hx + 3, hy - 3, 1)  # red band over the brow
+    c.px(eyes, hx + 2, hy - 1)
     c.px(eyes, hx + 3, hy - 1)
-    c.px(eyes, hx + 4, hy - 1)
-    c.rect('sand', hx + 1, hy + 1, 5, 3)  # mask over mouth and chin
-    c.ell('wrap', hx - 5, hy, 2, 2)  # knot
+    c.rect('sand', hx + 1, hy + 1, 4, 2)  # mask over mouth and chin
+    c.ell('wrap', hx - 4, hy, 1.5, 1.5)  # knot
     tail = 3 + cl * 0.5
-    c.line('wrap', hx - 6, hy + 1, hx - 9 - tail, hy + 3 - lift * 0.4 + wave * 0.5, 2)
-    c.line('wrap', hx - 6, hy + 2, hx - 8 - tail * 0.6, hy + 6 - lift * 0.3, 1)
+    c.line('wrap', hx - 5, hy + 1, hx - 8 - tail, hy + 3 - lift * 0.4 + wave * 0.5, 2)
+    c.line('wrap', hx - 5, hy + 2, hx - 7 - tail * 0.6, hy + 5 - lift * 0.3, 1)
 
     # front (cursed) arm + weapon, bronze pauldron on top
     fs = (sx + 2, shY + 2)
@@ -229,13 +229,13 @@ def rakan(
         maul(c, hnd[0], hnd[1], blade, smear)
     elif weapon == 'javelin':
         javelin(c, hnd[0], hnd[1], blade)
-    limb(c, 'ash', fs, hnd, 5.5, 5.5, -1, 3)
+    limb(c, 'ash', fs, hnd, 4.6, 4.6, -1, 2)
     # bronze bracer just behind the hand
     dx, dy_ = hnd[0] - fs[0], hnd[1] - fs[1]
     dl = max(1.0, math.hypot(dx, dy_))
-    c.line('bronze', hnd[0] - dx / dl * 3, hnd[1] - dy_ / dl * 3, hnd[0] - dx / dl * 1.5, hnd[1] - dy_ / dl * 1.5, 3)
+    c.line('bronze', hnd[0] - dx / dl * 3, hnd[1] - dy_ / dl * 3, hnd[0] - dx / dl * 1.5, hnd[1] - dy_ / dl * 1.5, 2)
     cracks(c, fs, hnd, t)
-    c.ell('bronze', fs[0], fs[1] - 1, 3.5, 2.5)
+    c.ell('bronze', fs[0], fs[1] - 1, 2.5, 2)
     c.px('bone', fs[0] - 1, fs[1] - 2)
     if fist:  # Ash Strike: the cursed fist blazes
         f = fist * K

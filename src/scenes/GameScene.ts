@@ -1946,8 +1946,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private updateArm(): void {
     const p = this.player;
-    const x = p.x + p.facing * 9;
-    const y = p.y - 22;
+    const x = p.x + p.facing * 8;
+    const y = p.y - 19;
     const full = this.ash >= 100;
     this.armGlow.setPosition(x, y).setVisible(!p.dead);
     this.armGlow.setAlpha((full ? 0.5 : 0.28) + Math.sin(this.now / (full ? 90 : 160)) * 0.08).setScale(full ? 0.8 : 0.55);

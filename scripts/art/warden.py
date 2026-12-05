@@ -374,7 +374,7 @@ def shield_corpse():
 W_W, W_H = 72, 56
 W_G = W_H - 2
 W_CX = 22
-WK = 1.2  # drawn 1.2x the original rig so the Warden still towers over the bigger Rakan
+WK = 1.4  # the Warden towers over Rakan
 
 
 def wcanvas() -> Scaled:

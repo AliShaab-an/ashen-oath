@@ -1,6 +1,6 @@
 /**
  * Every loaded asset: keys, paths (relative to public/assets/), frame sizes, pivots and anims.
- * WORLD SCALE: 1:1 pixels everywhere, 16 px tiles, Rakan ~40 px tall (2.5 tiles), canvas 384x216.
+ * WORLD SCALE: 1:1 pixels everywhere, 16 px tiles, Rakan ~33 px tall (2 tiles), canvas 384x216.
  * Nothing is scaled at runtime.
  */
 export interface Sheet {
@@ -107,10 +107,10 @@ export const RAKAN: CharArt = {
 export const ENEMY_ART: Record<string, CharArt> = {
   sand_husk: {
     prefix: 'sand_husk',
-    fw: 62,
-    fh: 52,
-    pivotX: 26,
-    feetY: 51,
+    fw: 53,
+    fh: 44,
+    pivotX: 22,
+    feetY: 43,
     anims: {
       idle: [4, 5],
       move: [6, 7],
@@ -122,10 +122,10 @@ export const ENEMY_ART: Record<string, CharArt> = {
   },
   cursed_archer: {
     prefix: 'cursed_archer',
-    fw: 62,
-    fh: 52,
-    pivotX: 23,
-    feetY: 51,
+    fw: 53,
+    fh: 44,
+    pivotX: 20,
+    feetY: 43,
     anims: {
       idle: [4, 5],
       move: [6, 8],
@@ -137,34 +137,34 @@ export const ENEMY_ART: Record<string, CharArt> = {
   },
   shieldbearer: {
     prefix: 'shieldbearer',
-    fw: 62,
-    fh: 52,
-    pivotX: 22,
-    feetY: 51,
+    fw: 53,
+    fh: 44,
+    pivotX: 19,
+    feetY: 43,
     anims: { idle: [4, 5], move: [6, 7], windup: [3, 6, 0], attack: [3, 14, 0], block: [2, 12, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
   },
   dune_scorpion: {
     prefix: 'dune_scorpion',
-    fw: 62,
-    fh: 52,
-    pivotX: 26,
-    feetY: 51,
+    fw: 53,
+    fh: 44,
+    pivotX: 22,
+    feetY: 43,
     anims: { idle: [4, 6], move: [6, 14], windup: [3, 8, 0], attack: [3, 14, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
   },
   carrion_swarm: {
     prefix: 'carrion_swarm',
-    fw: 62,
-    fh: 52,
-    pivotX: 29,
-    feetY: 37,
+    fw: 53,
+    fh: 44,
+    pivotX: 24,
+    feetY: 31,
     anims: { idle: [4, 10], move: [4, 12], windup: [3, 7, 0], attack: [2, 10], hurt: [2, 10, 0], death: [6, 10, 0] },
   },
   hollow_warden: {
     prefix: 'warden',
-    fw: 86,
-    fh: 67,
-    pivotX: 26,
-    feetY: 66,
+    fw: 101,
+    fh: 78,
+    pivotX: 31,
+    feetY: 77,
     anims: { idle: [4, 5], move: [6, 7], sword: [6, 1, 0], ember: [6, 1, 0], hurt: [2, 10, 0], death: [8, 8, 0] },
   },
 };

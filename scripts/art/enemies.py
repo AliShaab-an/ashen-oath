@@ -14,7 +14,7 @@ from pixlib import Canvas, Scaled, save, sheet, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 
-EK = 1.3  # enemies are drawn 1.3x their original rig, to match Rakan (~40 px)
+EK = 1.1  # enemies drawn 1.1x their original rig, in proportion to Rakan (~33 px)
 
 
 def canvas(ow: int, oh: int, ay: int, k: float = EK) -> Scaled:

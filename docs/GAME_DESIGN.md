@@ -93,11 +93,12 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **D6 · Trial rooms.** The Trial of the Sands draws from a pool of short rooms (an Ember Arena
   with waves plus six one-idea gauntlets). Each cleared room banks its gold and pays shards at
   once, so quitting never loses rewards.
-- **D7 · Bigger, more detailed characters (2026-12-05).** Rakan is ~40 px tall (was 31) with a
-  readable design (light head-wrap, ember eye, pauldron, navy cape, red scarf, grey cursed arm);
-  enemies are drawn 1.3x (the Warden 1.2x) at the same native pixel scale - no mixed pixel sizes.
-  Sand Husks carry rusty swords; every enemy shows a health bar once hurt or hunting, and hits
-  show damage numbers. Low secret rooms are built 3 tiles high.
+- **D7 · More detailed characters, original size (2026-12-05).** Rakan keeps his original size
+  (~34 px, about 2 tiles; a 40 px version was tried and felt far too big on iPhone) but with a more
+  readable design (light head-wrap, ember eye, pauldron, navy cape, red scarf, grey cursed arm).
+  Enemies are drawn 1.1x their first rig and the Warden 1.4x, so the boss towers over Rakan; all
+  at the same native pixel scale. Sand Husks carry rusty swords; every enemy shows a health bar once
+  hurt or hunting, and hits show damage numbers.
 - **D8 · Touch controls (2026-12-05).** Icon buttons, sized for thumbs and kept clear of the notch
   and rounded corners. The lower-left corner is one move pad (slide between left and right); a thumb
   sliding onto another button presses it. Skill buttons only show when something is equipped,
