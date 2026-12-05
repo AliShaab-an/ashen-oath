@@ -53,7 +53,15 @@ const CRACKED = 4;
 const CAM_DY = 44;
 /** tilesets/terrain.png (scripts/art/terrain.py): one row per theme, 34 tiles a row. */
 const TERRAIN_GID = 1000;
-const TERRAIN_COLS = 34;
+const TERRAIN_COLS = 64;
+/** Materials in the ground layer (scripts/levels/rooms.py): 6 wooden one-way plank, 7 rock, 8 masonry, 9 pillar. */
+const K_BRICK = 0;
+const K_ROCK = 1;
+const K_PILLAR = 2;
+const K_WOOD = 3;
+/** Row of the extras (plank) in terrain.png, after 3 themes x 3 kinds. */
+const EXTRA_ROW = 9;
+const BACK_COLS = 17;
 function terrainTheme(l: LevelDef): number {
   if (l.id.startsWith('temple') || l.id === 'sands4' || l.id === 'warden') return 2;
   return l.bg === 'desert' ? 1 : 0;
@@ -287,14 +295,17 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
     // parallax: the painted backdrop, with the buried skyline of Ur-Saba slotted between its layers
     const baseY = this.level.bg === 'desert' ? 250 : 170;
-    const layers: { key: string; f: number; y0: number }[] = BACKGROUNDS[this.level.bg].map((l) => ({ key: l.key, f: l.f, y0: baseY }));
-    layers.splice(2, 0, { key: 'bg_city_far', f: 0.12, y0: this.level.bg === 'desert' ? -30 : 0 });
-    layers.splice(4, 0, { key: 'bg_city_near', f: 0.24, y0: this.level.bg === 'desert' ? -16 : 0 });
+    void baseY;
+    const layers: { key: string; f: number }[] = BACKGROUNDS[this.level.bg].map((l) => ({ key: l.key, f: l.f }));
+    layers.splice(2, 0, { key: 'bg_city_far', f: 0.12 });
+    layers.splice(4, 0, { key: 'bg_city_near', f: 0.24 });
     for (const l of layers) {
       const s = this.add.tileSprite(0, 0, GAME_W, GAME_H, l.key).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.bg);
       s.setTint(this.level.tint);
-      s.tilePositionY = l.y0;
-      this.bg.push({ s, f: l.f, y0: l.y0 });
+      // the picture slides over its own height as the camera climbs the map and never wraps, so the
+      // backdrop covers the whole screen at any map height
+      const range = Math.max(0, (this.textures.get(l.key).getSourceImage().height as number) - GAME_H);
+      this.bg.push({ s, f: l.f, y0: range });
     }
 
     const map = this.make.tilemap({ key: this.level.id });
@@ -308,8 +319,48 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (!ground) throw new Error('layer "ground" missing in map');
     this.ground = ground.setDepth(DEPTH.tiles);
     this.terrainRow = terrainTheme(this.level);
+    this.mapW = map.width;
+    this.mapH = map.height;
+    this.lamps = [];
+    // materials and false walls are read before the tiles are re-drawn
+    this.kinds = new Uint8Array(map.width * map.height);
+    ground.forEachTile((t) => {
+      this.kinds[t.y * map.width + t.x] = t.index === 6 ? K_WOOD : t.index === 7 ? K_ROCK : t.index === 9 ? K_PILLAR : K_BRICK;
+    });
+    this.fake = new Set();
+    for (const o of map.getObjectLayer('objects')?.objects ?? []) {
+      if (o.type !== 'fakewall') continue;
+      for (let fx = Math.floor((o.x ?? 0) / TILE); fx < Math.floor(((o.x ?? 0) + (o.width ?? 0)) / TILE); fx++) {
+        for (let fy = Math.floor((o.y ?? 0) / TILE); fy < Math.floor(((o.y ?? 0) + (o.height ?? 0)) / TILE); fy++) this.fake.add(fy * map.width + fx);
+      }
+    }
     this.autotile(0, 0, map.width, map.height);
     this.ground.setCollisionByExclusion([-1, 0]);
+    ground.forEachTile((t) => {
+      // wooden planks are one-way: solid from above only
+      if (this.kinds[t.y * map.width + t.x] === K_WOOD && t.index > 0) {
+        t.collideLeft = t.collideRight = t.collideDown = false;
+      }
+    });
+    // the back wall: carved stone behind caves and rooms (levels built from rooms have it)
+    if (map.layers.some((l) => l.name === 'back')) {
+      const bts = new Phaser.Tilemaps.Tileset('backwall', 2000, TILE, TILE, 0, 0);
+      bts.setImage(this.textures.get('backwall'));
+      map.tilesets.push(bts);
+      const back = map.createLayer('back', [bts], 0, 0);
+      if (back) {
+        back.setDepth(DEPTH.deco - 8);
+        const solidAt = (x: number, y: number): boolean => x < 0 || y < 0 || x >= map.width || y >= map.height || this.kinds[y * map.width + x] !== K_WOOD && !!this.ground.getTileAt(x, y)?.index;
+        back.forEachTile((t) => {
+          if (t.index <= 0) return;
+          t.index = 2000 + this.terrainRow * BACK_COLS + (t.index - 1);
+          // ambient shading: stone near the rock is darker
+          let d = 4;
+          for (let r = 1; r < 4 && d === 4; r++) for (let dy = -r; dy <= r && d === 4; dy++) for (let dx = -r; dx <= r; dx++) if (solidAt(t.x + dx, t.y + dy)) { d = r; break; }
+          t.tint = [0xffffff, 0x8a8494, 0xa49eb0, 0xc4bed0, 0xffffff][d]!;
+        });
+      }
+    }
     this.physics.world.setBounds(0, -64, map.widthInPixels, map.heightInPixels + 128);
 
     this.arrows = this.physics.add.group({ allowGravity: false });
@@ -358,6 +409,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           break;
         case 'torch':
           torch(this, x, y);
+          this.lamps.push({ x, y: y - 4, r: 84 });
           break;
         case 'spikes':
           this.spikes.push(new Phaser.Geom.Rectangle(x, y - TILE, w, TILE + 8));
@@ -417,11 +469,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           break;
         }
         case 'fakewall': {
-          const tex = this.textures.get('tiles');
-          if (!tex.has('fill')) tex.add('fill', 0, 16, 0, 16, 16);
+          const tex = this.textures.get('terrain');
+          if (!tex.has('fw')) tex.add('fw', 0, 48 * 16, (this.terrainRow * 3 + 1) * 16, 16, 16);
           const tiles: Phaser.GameObjects.Image[] = [];
           for (let tx = x; tx < x + w; tx += TILE) {
-            for (let ty = y; ty < y + h; ty += TILE) tiles.push(this.add.image(tx, ty, 'tiles', 'fill').setOrigin(0).setDepth(DEPTH.tiles + 1));
+            for (let ty = y; ty < y + h; ty += TILE) tiles.push(this.add.image(tx, ty, 'terrain', 'fw').setOrigin(0).setDepth(DEPTH.tiles + 1));
           }
           this.fakeWalls.push({ rect: new Phaser.Geom.Rectangle(x, y, w, h), tiles });
           break;
@@ -456,11 +508,19 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (c) this.companion = new Companion(this, this, c.def, c.level);
 
     const ph = this.physics;
-    ph.add.collider(this.player, this.ground);
+    const plank = (a: unknown, b: unknown): boolean => {
+      const t = ('index' in (a as object) ? a : b) as Phaser.Tilemaps.Tile;
+      if (this.kinds[t.y * this.mapW + t.x] !== K_WOOD) return true;
+      const who = (a === t ? b : a) as Phaser.GameObjects.GameObject;
+      const body = who.body as Phaser.Physics.Arcade.Body;
+      if (body.bottom > t.pixelY + 9) return false; // already through it
+      return !(who === this.player && this.controls.down.down); // down drops through
+    };
+    ph.add.collider(this.player, this.ground, undefined, plank);
     ph.add.collider(this.player, this.gates);
     ph.add.collider(this.player, this.crumbles, (_p, c) => this.stepOnCrumble(c as Crumble));
     for (const e of this.enemies) {
-      ph.add.collider(e, this.ground);
+      ph.add.collider(e, this.ground, undefined, plank);
       ph.add.collider(e, this.gates);
       ph.add.collider(e, this.crumbles);
     }
@@ -477,7 +537,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    cam.startFollow(this.player, true, T.cameraLerp, T.cameraLerp, 0, CAM_DY);
+    this.camSnap = true;
     cam.setRoundPixels(true);
     cam.setBackgroundColor('#0E101C');
     cam.fadeIn(300, 14, 16, 28);
@@ -497,7 +557,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         for (let c = c0; c <= c1; c++) busy.add(c);
       }
     }
-    this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground' });
+    this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground', lights: this.lamps });
+    this.setupLighting();
     this.debug = new Debug(this);
     this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
@@ -596,9 +657,23 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   onGameWidth(): void {
     this.cameras.main.setSize(GAME_W, GAME_H);
     for (const l of this.bg) l.s.setSize(GAME_W, GAME_H);
+    this.dark?.setSize(GAME_W, GAME_H);
   }
 
   private terrainRow = 0;
+  /** Material kind per cell (0 masonry, 1 rock, 2 pillar, 3 one-way wood). */
+  private kinds = new Uint8Array(0);
+  private fake = new Set<number>();
+  private mapW = 0;
+  private mapH = 0;
+  private lamps: { x: number; y: number; r: number }[] = [];
+  private dark?: Phaser.GameObjects.RenderTexture;
+  private lightImg?: Phaser.GameObjects.Image;
+  private camFocusY = 0;
+  private camPeek = 0;
+  private camGroundT = 0;
+  private camHold = 0;
+  private camSnap = true;
 
   /** Opens a conversation (HudScene draws it and calls endTalk when the last line is read). */
   private startTalk(n: Npc): void {
@@ -635,27 +710,41 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const L = this.ground;
     const W = L.layer.width;
     const H = L.layer.height;
+    const kinds = this.kinds;
+    // wooden planks and air do not count as rock; false walls look like rock
     const solid = (x: number, y: number): boolean => {
       if (x < 0 || x >= W || y < 0 || y >= H) return true;
+      if (this.fake.has(y * W + x)) return true;
       const t = L.getTileAt(x, y);
-      return !!t && t.index > 0;
+      return !!t && t.index > 0 && kinds[y * W + x] !== K_WOOD;
     };
-    const TINTS = [0xffffff, 0xffffff, 0xe2dcd6, 0xc4bcb4, 0xa49c94, 0x8c8480];
+    const pillar = (x: number, y: number): boolean => x >= 0 && x < W && y >= 0 && y < H && kinds[y * W + x] === K_PILLAR && (L.getTileAt(x, y)?.index ?? 0) > 0;
+    const base = (kind: number): number => TERRAIN_GID + (this.terrainRow * 3 + kind) * TERRAIN_COLS;
     for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) {
       for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
         const t = L.getTileAt(x, y);
-        if (!t || t.index <= 0) continue;
-        // depth: distance (in tiles) to the nearest air, up to 5
+        if (!t || t.index <= 0 || t.index === CRACKED) continue;
+        const kind = kinds[y * W + x]!;
+        t.tint = 0xffffff;
+        if (kind === K_WOOD) {
+          t.index = TERRAIN_GID + EXTRA_ROW * TERRAIN_COLS;
+          continue;
+        }
+        const v = ((x * 7 + y * 13) ^ (x >> 2)) & 3;
+        if (kind === K_PILLAR) {
+          const st = !pillar(x, y - 1) ? 0 : !pillar(x, y + 1) ? 2 : 1;
+          const half = pillar(x - 1, y) && !pillar(x + 1, y) ? 1 : pillar(x + 1, y) && !pillar(x - 1, y) ? 0 : 2;
+          t.index = base(2) + (v === 0 ? 12 : 0) + st * 3 + half;
+          continue;
+        }
+        // depth: distance (in tiles) to the nearest air, up to 5: deeper rock is darker (baked into the tiles)
         let d = 5;
         for (let r = 1; r < 5 && d === 5; r++) {
           for (let dy = -r; dy <= r && d === 5; dy++) for (let dx = -r; dx <= r; dx++) if (!solid(x + dx, y + dy)) { d = r; break; }
         }
-        t.tint = TINTS[d]!;
-        if (t.index === CRACKED) continue;
         const mask = (solid(x, y - 1) ? 0 : 1) | (solid(x + 1, y) ? 0 : 2) | (solid(x, y + 1) ? 0 : 4) | (solid(x - 1, y) ? 0 : 8);
-        const v = ((x * 7 + y * 13) ^ (x >> 2)) & 1;
-        const col = mask === 0 && d >= 3 ? 32 + v : mask * 2 + v;
-        t.index = TERRAIN_GID + this.terrainRow * TERRAIN_COLS + col;
+        const col = mask === 0 && d >= 3 ? 48 + (d - 3) * 2 + (v & 1) : mask * 3 + (v % 3);
+        t.index = base(kind === K_ROCK ? 1 : 0) + col;
       }
     }
   }
@@ -1968,15 +2057,118 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private updateCamera(dt: number): void {
     const cam = this.cameras.main;
-    const target = -this.player.facing * T.cameraLead;
-    this.camLead += (target - this.camLead) * Math.min(1, dt * 3);
-    cam.setFollowOffset(this.camLead, CAM_DY);
-    cam.setLerp(T.cameraLerp, T.cameraLerp);
+    const p = this.player;
+    const inp = this.controls.down;
+    // look ahead in the facing direction
+    this.camLead += (-p.facing * T.cameraLead - this.camLead) * Math.min(1, dt * 3);
+    const grounded = p.grounded;
+    this.camGroundT = grounded ? this.camGroundT + dt : 0;
+    if (this.camSnap) {
+      this.camFocusY = p.y;
+      this.camPeek = 0;
+    }
+    // vertical dead zone: small jumps do not move the camera; leaving the zone drags it along,
+    // and standing still settles the view on the floor
+    const dy = p.y - this.camFocusY;
+    const DZ = 26;
+    if (Math.abs(dy) > DZ) this.camFocusY += (dy - Math.sign(dy) * DZ) * Math.min(1, dt * 9);
+    else if (this.camGroundT > 0.15) this.camFocusY += dy * Math.min(1, dt * 3);
+    // peek: hold up / down while standing still
+    const idle = grounded && Math.abs(p.arcade.velocity.x) < 6 && !this.talking;
+    this.camHold = idle && (inp.up || inp.down) ? this.camHold + dt : 0;
+    const wantPeek = this.camHold > 0.3 ? (inp.down ? 58 : -54) : 0;
+    this.camPeek += (wantPeek - this.camPeek) * Math.min(1, dt * 6);
+    // dropping down a shaft: look below
+    const vy = p.arcade.velocity.y;
+    const fall = vy > 240 ? Math.min(44, (vy - 240) * 0.35) : 0;
+    const tx = p.x - this.camLead - GAME_W / 2;
+    const ty = this.camFocusY - CAM_DY + this.camPeek + fall - GAME_H / 2;
+    const k = this.camSnap || Math.abs(tx - cam.scrollX) > 420 || Math.abs(ty - cam.scrollY) > 300 ? 1 : Math.min(1, dt * 9);
+    cam.scrollX += (tx - cam.scrollX) * k;
+    cam.scrollY += (ty - cam.scrollY) * k;
+    this.camSnap = false;
+    const prog = Phaser.Math.Clamp(cam.scrollY / Math.max(1, this.mapH * TILE - GAME_H), 0, 1);
     for (const l of this.bg) {
       l.s.tilePositionX = cam.scrollX * l.f;
-      l.s.tilePositionY = l.y0 + cam.scrollY * l.f * 0.5;
+      l.s.tilePositionY = Math.round(l.y0 * prog);
     }
     this.dust?.setPosition(cam.scrollX, cam.scrollY);
+    this.updateLighting();
+  }
+
+  /** Underground levels are dark; Rakan, torches and braziers carry pools of light. Plus dark foreground silhouettes. */
+  private setupLighting(): void {
+    if (this.level.bg !== 'underground') return;
+    if (!this.textures.exists('lightmask')) {
+      const c = this.textures.createCanvas('lightmask', 128, 128);
+      if (c) {
+        const ctx = c.getContext();
+        const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.45, 'rgba(255,255,255,0.7)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        c.refresh();
+      }
+    }
+    this.dark = this.add.renderTexture(0, 0, GAME_W, GAME_H).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.fx + 3);
+    this.lightImg = this.make.image({ key: 'lightmask', add: false }).setOrigin(0.5);
+    // foreground: dark silhouettes in front of the play field, moving a little faster than the camera
+    const makeFg = (key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void): void => {
+      if (this.textures.exists(key)) return;
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0xffffff, 1);
+      draw(g);
+      g.generateTexture(key, w, h);
+      g.destroy();
+    };
+    makeFg('fg_col', 30, GAME_H, (g) => {
+      g.fillRect(4, 0, 22, GAME_H);
+      g.fillRect(0, 0, 30, 10);
+      g.fillRect(0, GAME_H - 12, 30, 12);
+    });
+    makeFg('fg_cloth', 34, 130, (g) => {
+      g.fillRect(0, 0, 34, 6);
+      g.fillTriangle(3, 6, 31, 6, 17, 124);
+      g.fillTriangle(0, 6, 14, 6, 4, 90);
+    });
+    makeFg('fg_chain', 8, 120, (g) => {
+      for (let y = 0; y < 120; y += 10) g.fillRect(y % 20 ? 1 : 2, y, y % 20 ? 6 : 4, 8);
+    });
+    makeFg('fg_rock', 70, 46, (g) => {
+      g.fillEllipse(35, 40, 66, 44);
+      g.fillTriangle(10, 40, 24, 8, 36, 40);
+    });
+    const rnd = new Phaser.Math.RandomDataGenerator([this.level.id, 'fg']);
+    const kinds = ['fg_col', 'fg_cloth', 'fg_chain', 'fg_rock', 'fg_cloth'];
+    for (let cx = 300; cx < this.mapW * TILE; cx += rnd.between(480, 760)) {
+      const key = rnd.pick(kinds);
+      const sx = rnd.between(10, GAME_W - 30);
+      const img = this.add.image(sx + 1.15 * cx, key === 'fg_col' || key === 'fg_rock' ? GAME_H : 0, key).setOrigin(0.5, key === 'fg_col' || key === 'fg_rock' ? 1 : 0);
+      img.setScrollFactor(1.15, 0).setTint(0x08050e).setAlpha(0.88).setDepth(DEPTH.fx - 4);
+      if (key === 'fg_cloth') this.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: rnd.between(2400, 3600), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
+  }
+
+  private updateLighting(): void {
+    const rt = this.dark;
+    const img = this.lightImg;
+    if (!rt || !img) return;
+    const cam = this.cameras.main;
+    const depth = Phaser.Math.Clamp(this.player.y / (this.mapH * TILE), 0, 1);
+    rt.clear();
+    rt.fill(0x07050e, 0.4 + depth * 0.32);
+    const flick = 1 + Math.sin(this.now / 140) * 0.03;
+    const carve = (wx: number, wy: number, r: number): void => {
+      const sx = wx - cam.scrollX;
+      const sy = wy - cam.scrollY;
+      if (sx < -r || sx > GAME_W + r || sy < -r || sy > GAME_H + r) return;
+      img.setScale((r * 2) / 128);
+      rt.erase(img, sx, sy);
+    };
+    carve(this.player.x, this.player.y - 18, 118 * flick);
+    for (const l of this.lamps) carve(l.x, l.y, l.r * flick);
   }
 
   private updateArm(): void {

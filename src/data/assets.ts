@@ -23,6 +23,7 @@ const FOOZLE = 'tiles/foozle/Foozle_2DT0007_Cave_and_Desert_Tileset_Pixel_Art/';
 export const IMAGES: { key: string; path: string }[] = [
   { key: 'tiles', path: 'tilesets/ashen_desert.png' },
   { key: 'terrain', path: 'tilesets/terrain.png' },
+  { key: 'backwall', path: 'tilesets/backwall.png' },
   { key: 'bg_city_far', path: 'tilesets/bg_city_far.png' },
   { key: 'bg_city_near', path: 'tilesets/bg_city_near.png' },
   { key: 'icon_health', path: 'ashen/icon_health_16.png' },

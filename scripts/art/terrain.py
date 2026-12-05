@@ -20,7 +20,6 @@ from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'tilesets' / 'terrain.png'
 T = 16
-COLS = 34
 
 
 def hx(s):
@@ -44,12 +43,43 @@ THEMES = {
 }
 
 
-def tile(th: dict, mask: int, variant: int, deep: bool = False) -> np.ndarray:
-    rnd = random.Random(mask * 31 + variant * 7 + (999 if deep else 0) + hash(th['hi']) % 1000)
+def rock_fill(th, rnd, dark):
+    """Packed earth and rubble: mottled, with pebbles and darker pockets (no bricks)."""
+    img = np.zeros((T, T, 4), dtype=np.uint8)
+    base = (hx(th['brick']) if isinstance(th['brick'], str) else hx(th['brick'][0])) * 0.62 + hx(th['mortar']) * 0.38
+    cell = np.array([[rnd.random() for _ in range(6)] for _ in range(6)])
+    for y in range(T):
+        for x in range(T):
+            v = 0.84 + cell[y // 3, x // 3] * 0.26 + rnd.random() * 0.05
+            img[y, x, :3] = np.clip(base * v * dark, 0, 255)
+            img[y, x, 3] = 255
+    for _ in range(rnd.randint(3, 5)):  # pebbles with a highlight
+        cx, cy = rnd.randint(1, 13), rnd.randint(1, 13)
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            img[cy + dy, cx + dx, :3] = np.clip(base * 0.62 * dark, 0, 255)
+        img[cy, cx, :3] = np.clip(base * 1.25 * dark, 0, 255)
+    if rnd.random() < 0.5:  # a crack
+        x, y = rnd.randint(3, 12), rnd.randint(1, 4)
+        for k in range(rnd.randint(4, 8)):
+            img[min(15, y + k), min(15, x + (k % 3 == 2)), :3] = np.clip(base * 0.42 * dark, 0, 255)
+    return img
+
+
+def tile(th: dict, mask: int, variant: int, deep: bool = False, rock: bool = False, darkness: float = 0.72) -> np.ndarray:
+    rnd = random.Random(mask * 31 + variant * 7 + (999 if deep else 0) + int(darkness * 100) + sum(map(ord, th['hi'])) + (5000 if rock else 0))
     img = np.zeros((T, T, 4), dtype=np.uint8)
     n, e, s, w = bool(mask & 1), bool(mask & 2), bool(mask & 4), bool(mask & 8)
     mortar = hx(th['mortar'])
-    dark = 0.72 if deep else 1.0
+    dark = darkness if deep else 1.0
+    if rock:
+        img = rock_fill(th, rnd, dark if deep else 0.86)
+    else:
+        img = brick_fill(th, rnd, dark, deep, img, variant)
+    return finish(th, img, mask, rnd, deep)
+
+
+def brick_fill(th, rnd, dark, deep, img, variant):
+    mortar = hx(th['mortar'])
     # stone blocks: 2 rows of 8 px, 16 px wide, staggered by 8 (pattern repeats every 16 px)
     for row in range(2):
         y0 = row * 8
@@ -83,6 +113,11 @@ def tile(th: dict, mask: int, variant: int, deep: bool = False) -> np.ndarray:
                 for k in range(3):
                     if 0 <= cx + k < T:
                         img[y0 + 2 + k, cx + (k % 2), :3] = mortar * dark
+    return img
+
+
+def finish(th, img, mask, rnd, deep):
+    n, e, s, w = bool(mask & 1), bool(mask & 2), bool(mask & 4), bool(mask & 8)
     if deep:
         return img
     line = hx(th['line'])
@@ -130,16 +165,89 @@ def tile(th: dict, mask: int, variant: int, deep: bool = False) -> np.ndarray:
     return img
 
 
+def pillar(th, state, half, cracked):
+    """state 0 capital, 1 shaft, 2 base; half 0 left, 1 right, 2 single column."""
+    rnd = random.Random(state * 13 + half * 5 + cracked * 29)
+    img = np.zeros((T, T, 4), dtype=np.uint8)
+    stone = hx(th['hi']) * 0.82
+    dark = hx(th['shade'])
+    line = hx(th['line'])
+    for y in range(T):
+        for x in range(T):
+            v = stone * (0.95 + 0.05 * ((x + y) % 2))
+            lit = x < 4 if half != 1 else x < 2
+            shd = x > 11 if half != 0 else x > 13
+            if lit:
+                v = np.clip(v * 1.15, 0, 255)
+            if shd:
+                v = v * 0.72
+            if half == 0 and x < 1 or half == 1 and x > 14 or half == 2 and (x < 1 or x > 14):
+                v = line
+            img[y, x, :3] = np.clip(v, 0, 255)
+            img[y, x, 3] = 255
+    if state == 1:
+        for x in range(2, 14, 4):  # fluting
+            img[:, x, :3] = np.clip(img[:, x, :3] * 0.8, 0, 255)
+    if state == 0:  # capital: wider slab with a gilded edge
+        img[0:3, :, :3] = hx(th['crest']) * 0.9
+        img[3, :, :3] = line
+        img[4:7, :, :3] = np.clip(img[4:7, :, :3] * 1.1, 0, 255)
+    if state == 2:  # base: plinth
+        img[13:16, :, :3] = np.clip(img[13:16, :, :3] * 0.85, 0, 255)
+        img[12, :, :3] = line
+    if cracked:
+        x = rnd.randint(4, 10)
+        for y in range(2, 14):
+            x += rnd.choice((-1, 0, 0, 1))
+            img[y, max(1, min(14, x)), :3] = dark * 0.5
+        for _ in range(3):
+            img[rnd.randint(1, 14), rnd.randint(1, 14), 3] = 0  # missing chips
+    return img
+
+
+def plank(th):
+    """A wooden plank walk (one-way): top lit, rope-knot ends, shadow underneath, transparent below."""
+    img = np.zeros((T, T, 4), dtype=np.uint8)
+    wood = [hx('#8A5A32'), hx('#7A4C28'), hx('#9A6A3C')]
+    for x in range(T):
+        col = wood[(x // 5) % 3]
+        for y in range(0, 5):
+            img[y, x, :3] = col * (1.15 if y == 0 else 1.0 if y < 4 else 0.7)
+            img[y, x, 3] = 255
+        if x % 5 == 4:
+            img[0:5, x, :3] = hx('#2A180C')
+    img[5, :, :3] = hx('#1C1008')
+    img[5, :, 3] = 200
+    img[2, 1, :3] = img[2, 11, :3] = hx('#3A2410')  # nail heads
+    return img
+
+
+COLS = 64
+KINDS = 3  # brick, rock, pillar
+
+
 if __name__ == '__main__':
-    sheet = np.zeros((T * len(THEMES), T * COLS, 4), dtype=np.uint8)
-    for r, th in enumerate(THEMES.values()):
-        for mask in range(16):
-            for v in range(2):
-                c = mask * 2 + v
-                sheet[r * T:(r + 1) * T, c * T:(c + 1) * T] = tile(th, mask, v)
-        for v in range(2):
-            c = 32 + v
-            sheet[r * T:(r + 1) * T, c * T:(c + 1) * T] = tile(th, 0, v, deep=True)
+    sheet = np.zeros((T * (len(THEMES) * KINDS + 1), T * COLS, 4), dtype=np.uint8)
+
+    def put(row, col, im):
+        sheet[row * T:(row + 1) * T, col * T:(col + 1) * T] = im
+
+    for ti, th in enumerate(THEMES.values()):
+        for kind in range(2):  # 0 brick, 1 rock
+            row = ti * KINDS + kind
+            for mask in range(16):
+                for v in range(3):
+                    put(row, mask * 3 + v, tile(th, mask, v, rock=bool(kind)))
+            for d, dk in enumerate((0.8, 0.62, 0.46)):  # deeper = darker
+                for v in range(2):
+                    put(row, 48 + d * 2 + v, tile(th, 0, v, deep=True, rock=bool(kind), darkness=dk))
+        row = ti * KINDS + 2
+        for st in range(3):
+            for half in range(3):
+                for cr in range(2):
+                    put(row, cr * 12 + st * 3 + half, pillar(th, st, half, cr))
+        # mid-pillar variant with the shaft only
+    put(len(THEMES) * KINDS, 0, plank(None))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(sheet, 'RGBA').save(OUT)
     print(OUT.name, sheet.shape[1], 'x', sheet.shape[0])

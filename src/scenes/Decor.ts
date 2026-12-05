@@ -51,6 +51,8 @@ export interface DecorInput {
   /** Spike pits (world rects): nothing grows on them. */
   spikes: Phaser.Geom.Rectangle[];
   underground: boolean;
+  /** Light sources found while dressing (braziers, lanterns): the scene carves them out of the darkness. */
+  lights?: { x: number; y: number; r: number }[];
 }
 
 /**
@@ -78,6 +80,7 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
   let lastCeil = -99;
 
   const glow = (x: number, y: number, tint: number, scale: number): void => {
+    inp.lights?.push({ x, y, r: 70 * scale });
     const g = scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setAlpha(0.4).setScale(scale).setDepth(DEPTH.deco - 1);
     scene.tweens.add({ targets: g, alpha: { from: 0.3, to: 0.48 }, duration: 160 + rnd.between(0, 80), yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [3] });
   };

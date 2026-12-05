@@ -151,6 +151,24 @@ From the second play-test (iPhone 17 and Galaxy A30):
 - Shattering chests and crates; bodies that stay and can be knocked around (D14).
 - New animals: Tomb Bat, Desert Jackal, Sand Cobra (D15).
 
+## Phase 10c: level overhaul, World 1 (in progress, 1-1 done as the reference)
+
+From the third play-test: levels were short (~21 s), 50-60% solid, one strip, flat terrain.
+- **Room-chunk builder** `scripts/levels/rooms.py` replaces ground "runs": hand-designed chunks (wake room,
+  pit run, nave, archer gallery, tower climb, shaft down, trap corridor, sand hall, bridge, shrine, arena,
+  exit) laid along a route; `auto_fill` fills every other story with annex rooms and links them with climbable shafts.
+- **Validator**: a reachability solver (jump, double jump, drops, one-way planks): every chest, checkpoint and
+  the exit must be reachable, and nothing reachable may be a dead end. Also 2 secrets, 8-14 chests.
+- **1-1 The Waking Tomb**: 469x52 tiles, 4 stories (floors 13/25/37/49), 35% solid, 3 checkpoints, 11 chests +
+  2 secrets, a 24-row tower, rope bridge, a long drop, a shortcut from the tower top back to shrine 2. Pacing script
+  at the top of `scripts/levels/tomb1.py`; overview in `docs/overview/tomb1.png`.
+- **Art**: terrain.png rebuilt (masonry / packed rock / pillars with capitals and bases, wooden planks, deeper = darker);
+  `backwall.png` back-wall tiles (cornice, plinth, niches, frieze, windows, pillars, doorways, rough rock).
+- **Engine**: back-wall layer, one-way planks (down drops through), darkness with light pools around Rakan and
+  torches, foreground silhouettes (parallax 1.15), camera with look-ahead, vertical dead zone, up/down peek and
+  fall look-ahead; backdrop clamped so no band shows at any map height; compact HUD.
+- **Next** (after sign-off): 1-2 ... 1-9 and the two-phase Warden arena with the same builder; moving stone platforms.
+
 ## Phase 11: World 2, Mirefen the Drowned Wood (planned)
 
 - New tileset theme (wet wood, moss, roots), backdrop and decorations; rain and fog.

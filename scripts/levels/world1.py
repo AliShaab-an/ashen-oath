@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import Level  # noqa: E402
+import tomb1 as new_tomb1  # noqa: E402  (1-1 is built from room chunks: scripts/levels/tomb1.py)
 
 TOP_ROW = 12
 
@@ -658,5 +659,6 @@ def warden():
 
 
 if __name__ == '__main__':
-    for f in (tomb1, tomb2, tomb3, market1, market2, temple1, temple2, bridges, road, warden):
+    new_tomb1.build().save()
+    for f in (tomb2, tomb3, market1, market2, temple1, temple2, bridges, road, warden):
         f()

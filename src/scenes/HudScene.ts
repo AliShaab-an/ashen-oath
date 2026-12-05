@@ -10,7 +10,7 @@ import type { GameScene, HudState, TalkLine } from './GameScene';
 import STORY from '../data/story.json';
 
 const BAR_Y = 5;
-const BAR_H = 9;
+const BAR_H = 6;
 /** Health bar length: 0.8 px per HP (100 HP = 80 px, grows with upgrades). */
 const PX_PER_HP = 0.8;
 
@@ -74,28 +74,33 @@ export class HudScene extends Phaser.Scene {
     this.hpChip = this.add.rectangle(BAR_X, BAR_Y, 80, BAR_H, 0xffe0a0).setOrigin(0);
     this.hpFill = this.add.rectangle(BAR_X, BAR_Y, 80, BAR_H, 0xbe281e).setOrigin(0);
     this.hpShine = this.add.rectangle(BAR_X, BAR_Y, 80, 2, 0xff6e28).setOrigin(0);
-    this.hpText = this.add.text(0, BAR_Y + BAR_H / 2, '', { ...FONT, color: '#FFFFFF', stroke: '#0E101C', strokeThickness: 2 }).setOrigin(0.5);
+    this.hpText = this.add.text(0, BAR_Y + BAR_H / 2, '', { ...FONT, color: '#FFFFFF', stroke: '#0E101C', strokeThickness: 2 }).setOrigin(0.5).setVisible(false);
     this.dashPie = this.add.graphics();
-    // ash meter
-    this.add.image(L - 1, 18, 'ash_meter_bg').setOrigin(0);
-    this.ashFill = this.add.image(L + 1, 20, 'ash_meter_fill').setOrigin(0);
-    this.ashLabel = this.add.text(L + 67, 23, 'ASH', { ...FONT, color: '#FF6E28' }).setOrigin(0, 0.5);
-    // finds panel: gold + shards, chests + secrets
-    this.add.rectangle(L - 2, 31, 82, 26, 0x0e101c, 0.6).setOrigin(0).setStrokeStyle(1, 0xb08048, 0.6);
-    this.add.sprite(L + 6, 38, 'coin', 0).setScale(0.75);
-    this.coinText = this.add.text(L + 14, 38, '', FONT).setOrigin(0, 0.5);
-    shardIcon(this, L + 46, 38);
-    this.shardText = this.add.text(L + 53, 38, '', { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
-    this.chestIcon = this.add.image(L + 6, 50, 'ui_icons', ICON.chest).setScale(0.6);
-    this.chestText = this.add.text(L + 14, 50, '', FONT).setOrigin(0, 0.5);
-    this.secretIcon = this.add.image(L + 46, 50, 'ui_icons', ICON.secret).setScale(0.6);
-    this.secretText = this.add.text(L + 53, 50, '', { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
-    // weapon
-    this.weaponIcon = this.add.image(L + 7, 68, 'weapon_icons', 0);
-    this.weaponText = this.add.text(L + 18, 68, '', { ...FONT, color: '#E8DEC4', stroke: '#0E101C', strokeThickness: 2 }).setOrigin(0, 0.5);
-    // special + ability slots (keyboard players; touch shows them on the buttons)
+    // ash meter: just the bar under the health
+    this.add.image(L - 1, 13, 'ash_meter_bg').setOrigin(0);
+    this.ashFill = this.add.image(L + 1, 15, 'ash_meter_fill').setOrigin(0);
+    this.ashLabel = this.add.text(L + 67, 18, '', { ...FONT, color: '#FF6E28' }).setOrigin(0, 0.5).setVisible(false);
+    // finds: small icons in a row at the top right, left of the pause button
+    const e = R - 48;
+    const k = e - 34;
+    const sh = k - 30;
+    const c = sh - 28;
+    this.add.rectangle(c - 9, 4, R - 20 - (c - 9), 18, 0x0e101c, 0.45).setOrigin(0).setStrokeStyle(1, 0xb08048, 0.35);
+    this.add.sprite(c, 13, 'coin', 0).setScale(0.7);
+    this.coinText = this.add.text(c + 7, 13, '', FONT).setOrigin(0, 0.5);
+    shardIcon(this, sh, 13);
+    this.shardText = this.add.text(sh + 7, 13, '', { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
+    this.chestIcon = this.add.image(k, 13, 'ui_icons', ICON.chest).setScale(0.6);
+    this.chestText = this.add.text(k + 7, 13, '', FONT).setOrigin(0, 0.5);
+    this.secretIcon = this.add.image(e, 13, 'ui_icons', ICON.secret).setScale(0.6);
+    this.secretText = this.add.text(e + 7, 13, '', { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
+    // weapon: a small icon (bottom right on desktop; under the ash bar on touch, tap to swap)
+    const touchHud = wantsTouch() || services.platform.isMobile();
+    this.weaponIcon = this.add.image(touchHud ? L + 7 : R - 8, touchHud ? 30 : GAME_H - 12, 'weapon_icons', 0);
+    this.weaponText = this.add.text(0, 0, '', FONT).setVisible(false);
+    // special + ability slots: recharge rings next to the weapon (the touch buttons carry their own)
     this.skills = this.add.graphics();
-    this.skillTexts = [0, 1, 2].map((i) => this.add.text(L + 14, 84 + i * 11, '', { ...FONT, color: '#E8DEC4', stroke: '#0E101C', strokeThickness: 2 }).setOrigin(0, 0.5));
+    this.skillTexts = [0, 1, 2].map(() => this.add.text(0, 0, '', FONT).setVisible(false));
     // boss bar
     const bw = 200;
     const bbg = this.add.rectangle(0, 0, bw + 4, 8, 0x0e101c, 0.9).setStrokeStyle(1, 0xb08048);
@@ -157,17 +162,17 @@ export class HudScene extends Phaser.Scene {
     this.chestIcon.setVisible(story);
     this.secretIcon.setVisible(story);
     if (story) {
-      this.chestText.setText(`${s.chests[0]}/${s.chests[1]}`).setX(this.L + 14);
+      this.chestText.setText(`${s.chests[0]}/${s.chests[1]}`);
       this.secretText.setText(`${s.secrets[0]}/${s.secrets[1]}`);
     } else {
-      this.chestText.setText(s.streak !== null ? `room ${s.streak + 1}` : '').setX(this.L);
+      this.chestText.setText(s.streak !== null ? `room ${s.streak + 1}` : '');
       this.secretText.setText(s.wave !== null ? `wave ${s.wave}` : '');
     }
     this.renderSkills(s);
     const pct = Phaser.Math.Clamp(s.ash / 100, 0, 1);
     this.ashFill.setCrop(0, 0, Math.round(60 * pct), 6);
     const full = pct >= 1;
-    this.ashLabel.setText(full ? 'ASH  READY' : 'ASH');
+    
     this.touch?.setCharge('parry', s.parry);
     if (full && !this.ashPulse) {
       this.ashPulse = this.tweens.add({ targets: [this.ashFill, this.ashLabel], alpha: 0.45, duration: 260, yoyo: true, repeat: -1 });
@@ -178,7 +183,7 @@ export class HudScene extends Phaser.Scene {
       this.ashLabel.setAlpha(1);
     }
     this.weaponIcon.setFrame(s.weaponIcon).setTint(s.weaponTint);
-    this.weaponText.setText(`${s.weaponName}${s.ammo !== null ? `  ${s.ammo}/${s.maxAmmo}` : ''}${s.canSwap ? (this.touch ? '  < tap >' : '  [Q]') : ''}`);
+    this.weaponText.setText('');
     this.weaponSwapIcon = { frame: s.weaponIcon, tint: s.weaponTint };
     if (s.boss) {
       this.bossBar.setVisible(true);
@@ -205,15 +210,14 @@ export class HudScene extends Phaser.Scene {
         t.setText('');
         return;
       }
-      const x = this.L + 6;
-      const y = 84 + i * 11;
+      const x = GAME_W - SAFE.r - 6 - 22 - i * 13;
+      const y = GAME_H - 12;
       g.fillStyle(0x0e101c, 0.9).fillCircle(x, y, 5);
       if (r.charge >= 1) g.fillStyle(0xff6e28, 1).fillCircle(x, y, 4);
       else if (r.charge > 0) g.fillStyle(0x8a5a30, 1).slice(x, y, 4, -Math.PI / 2, -Math.PI / 2 + r.charge * Math.PI * 2, false).fillPath();
       g.lineStyle(1, r.charge >= 1 ? 0xffe0a0 : 0xb08048, 1).strokeCircle(x, y, 5);
-      t.setText(`[${r.key}] ${r.label}`).setColor(r.charge >= 1 ? '#E8DEC4' : '#6e6a7a');
     });
-    if (s.veil) g.lineStyle(1, 0xffe0a0, 0.8).strokeRect(this.L - 4, 78, 4, 32);
+    if (s.veil) g.lineStyle(1, 0xffe0a0, 0.8).strokeCircle(GAME_W - SAFE.r - 6 - 8, GAME_H - 12, 8);
   }
 
   /**
