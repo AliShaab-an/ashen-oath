@@ -30,5 +30,13 @@ const game = new Phaser.Game({
 });
 
 installViewportFit(game);
+// a new screen shape (rotation, browser bars): lay the open screens out again at the new width
+game.events.on('gamewidth', () => {
+  for (const sc of game.scene.getScenes(true)) {
+    const any = sc as Phaser.Scene & { onGameWidth?: () => void };
+    if (any.onGameWidth) any.onGameWidth();
+    else sc.scene.restart();
+  }
+});
 
 if (import.meta.env.DEV) Object.assign(window, { __game: game, __save: save });

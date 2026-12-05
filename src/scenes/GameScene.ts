@@ -584,6 +584,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     }
   }
 
+  /** The screen changed shape: the camera and the backdrop take the new width (no restart). */
+  onGameWidth(): void {
+    this.cameras.main.setSize(GAME_W, GAME_H);
+    for (const l of this.bg) l.s.setSize(GAME_W, GAME_H);
+  }
+
   private terrainRow = 0;
 
   /** Opens a conversation (HudScene draws it and calls endTalk when the last line is read). */

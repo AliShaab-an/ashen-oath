@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GAME_W } from './depth';
+import { GAME_H, GAME_W, pickWidth, setGameWidth } from './depth';
 
 /**
  * Phones: keep the whole game on screen.
@@ -56,13 +56,33 @@ export function measureSafe(game: Phaser.Game): void {
   SAFE.b = Math.round(Math.max(0, ins.b - my) * k);
 }
 
+/** Android Chrome (game opened directly, not in a portal iframe): go full screen on the first tap. */
+function askFullscreen(): void {
+  const doc = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  if (window.top !== window || document.fullscreenElement) return;
+  if (!(window.matchMedia?.('(pointer: coarse)').matches ?? false)) return;
+  try {
+    const p = doc.requestFullscreen?.({ navigationUI: 'hide' });
+    void p?.then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {})).catch(() => {});
+    if (!doc.requestFullscreen) doc.webkitRequestFullscreen?.();
+  } catch {
+    /* iPhone Safari has no fullscreen for pages: the layout still fills the visible area */
+  }
+}
+
 export function installViewportFit(game: Phaser.Game): void {
   const el = document.getElementById('game');
   if (!el) return;
-  // #game is pinned to the four screen edges in CSS (index.html). Sizing it by hand from
-  // visualViewport left black bars on some iPhones, so here we only make Phaser re-measure it.
+  // #game is pinned to the four screen edges in CSS (index.html). Here we pick the game width
+  // for the current screen shape (so there are no side bars), and make Phaser re-measure.
   const fit = (): void => {
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    const w = pickWidth();
+    if (w !== GAME_W) {
+      setGameWidth(w);
+      game.scale.setGameSize(w, GAME_H);
+      game.events.emit('gamewidth', w);
+    }
     game.scale.refresh();
     measureSafe(game);
   };
@@ -73,6 +93,7 @@ export function installViewportFit(game: Phaser.Game): void {
   window.addEventListener('resize', soon);
   window.addEventListener('orientationchange', soon);
   window.visualViewport?.addEventListener('resize', soon);
+  window.addEventListener('pointerup', askFullscreen, { once: true });
   game.events.once('ready', soon);
   soon();
 }

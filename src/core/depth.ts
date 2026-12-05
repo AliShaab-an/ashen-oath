@@ -1,17 +1,24 @@
 /**
- * The view is always 216 px tall; the width follows the screen shape (384 = 16:9 up to 468 =
- * ~19.5:9 phones) so wide phones are filled edge to edge instead of letterboxed. On touch devices
- * the long side is used, so a phone opened in portrait is ready when it is turned sideways.
+ * The view is always 216 px tall; the width follows the screen shape (384 = 16:9 up to 640 = 3:1,
+ * which covers phones in full screen and phones in a browser with its address bar showing) so every
+ * phone is filled edge to edge instead of letterboxed. On touch devices the long side is used, so a
+ * phone opened in portrait is ready when it is turned sideways. GAME_W is a live binding: it changes
+ * when the screen shape changes (see core/viewport.ts), and open scenes are laid out again.
  */
-function pickWidth(): number {
+export function pickWidth(): number {
   if (typeof window === 'undefined') return 384;
-  const w = window.innerWidth || 384;
-  const h = window.innerHeight || 216;
+  const el = typeof document !== 'undefined' ? document.getElementById('game') : null;
+  const r = el?.getBoundingClientRect();
+  const w = r?.width || window.innerWidth || 384;
+  const h = r?.height || window.innerHeight || 216;
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const aspect = touch ? Math.max(w, h) / Math.min(w, h) : w / h;
-  return Math.max(384, Math.min(468, Math.round((216 * aspect) / 2) * 2));
+  return Math.max(384, Math.min(640, Math.round((216 * aspect) / 2) * 2));
 }
-export const GAME_W = pickWidth();
+export let GAME_W = pickWidth();
+export function setGameWidth(w: number): void {
+  GAME_W = w;
+}
 export const GAME_H = 216;
 export const TILE = 16;
 
