@@ -33,8 +33,12 @@ export class LooseCoin extends Phaser.Physics.Arcade.Sprite {
 
 export class Pot extends Phaser.GameObjects.Image {
   broken = false;
+  /** About one in three is a wooden crate instead of a clay pot (it splinters instead of cracking). */
+  readonly wood: boolean;
   constructor(scene: Phaser.Scene, x: number, feetY: number) {
-    super(scene, x, feetY, 'pot');
+    const wood = Math.floor(x / 16) % 3 === 0 && scene.textures.exists('crate');
+    super(scene, x, feetY, wood ? 'crate' : 'pot');
+    this.wood = wood;
     scene.add.existing(this);
     this.setOrigin(0.5, 1).setDepth(DEPTH.props);
   }
@@ -480,6 +484,19 @@ export function makeChestTexture(scene: Phaser.Scene): void {
   draw(32, false, true);
   draw(48, true, true);
   g.generateTexture('chest', 64, 14);
+  // a wooden crate (breakable, like the pots)
+  g.clear();
+  g.fillStyle(0x1a1018).fillRect(0, 0, 14, 14);
+  g.fillStyle(0x7a4a28).fillRect(1, 1, 12, 12);
+  g.fillStyle(0x9a6236).fillRect(1, 1, 12, 1).fillRect(1, 1, 1, 12);
+  g.fillStyle(0x4e2e18).fillRect(1, 6, 12, 1).fillRect(12, 1, 1, 12);
+  g.lineStyle(1, 0x5a3418).lineBetween(2, 2, 12, 12).lineBetween(12, 2, 2, 12);
+  g.fillStyle(0xb08048).fillRect(2, 2, 1, 1).fillRect(11, 2, 1, 1).fillRect(2, 11, 1, 1).fillRect(11, 11, 1, 1);
+  g.generateTexture('crate', 14, 14);
+  // a splinter (tinted per material)
+  g.clear();
+  g.fillStyle(0xffffff).fillRect(0, 0, 4, 2);
+  g.generateTexture('chip', 4, 2);
   g.destroy();
   const t = scene.textures.get('chest');
   for (let i = 0; i < 4; i++) t.add(i, 0, i * 16, 0, 16, 14);
@@ -504,8 +521,14 @@ export class Chest extends Phaser.GameObjects.Sprite {
     if (this.opened) return false;
     this.opened = true;
     this.scene.tweens.killTweensOf(this);
-    this.setFrame(this.secret ? 3 : 1);
+    // the box bursts apart (GameScene throws the splinters): nothing is left standing
+    this.setVisible(false);
     return true;
+  }
+
+  /** Wood colours for the splinters. */
+  get palette(): number[] {
+    return this.secret ? [0x5a2a6a, 0x8a4aa0, 0xffc060] : [0x6a4026, 0x9a6236, 0xb08048];
   }
 }
 
@@ -600,5 +623,31 @@ export class Npc {
   markSeen(): void {
     this.seen = true;
     this.bubble.setVisible(false);
+  }
+}
+
+/**
+ * Splinters / shards that fly out of a broken chest, crate or pot: they spin, bounce on the floor
+ * and fade. Purely visual.
+ */
+export function splinters(scene: Phaser.Scene, ground: Phaser.Tilemaps.TilemapLayer, x: number, y: number, colors: number[], n: number): void {
+  for (let i = 0; i < n; i++) {
+    const c = scene.physics.add.image(x + Phaser.Math.Between(-5, 5), y + Phaser.Math.Between(-4, 4), 'chip');
+    c.setTint(colors[i % colors.length]!).setDepth(DEPTH.fx).setScale(Phaser.Math.FloatBetween(0.6, 1.4), 1);
+    const b = c.body as Phaser.Physics.Arcade.Body;
+    b.setVelocity(Phaser.Math.Between(-110, 110), Phaser.Math.Between(-210, -80));
+    b.setBounce(0.35, 0.35).setDragX(120).setAngularVelocity(Phaser.Math.Between(-720, 720));
+    b.setSize(3, 2);
+    const col = scene.physics.add.collider(c, ground);
+    scene.tweens.add({
+      targets: c,
+      alpha: 0,
+      delay: 900 + Math.random() * 500,
+      duration: 400,
+      onComplete: () => {
+        scene.physics.world.removeCollider(col);
+        c.destroy();
+      },
+    });
   }
 }

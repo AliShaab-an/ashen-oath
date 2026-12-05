@@ -42,12 +42,15 @@ import {
   makeChestTexture,
   makeCompanionTextures,
   Npc,
+  splinters,
 } from '../entities/Props';
 import STORY from '../data/story.json';
 
 export type TalkLine = [speaker: string, text: string];
 
 const CRACKED = 4;
+/** Rakan sits this far below the screen centre: deep maps show the ground he walks on, not the earth under it. */
+const CAM_DY = 44;
 /** tilesets/terrain.png (scripts/art/terrain.py): one row per theme, 34 tiles a row. */
 const TERRAIN_GID = 1000;
 const TERRAIN_COLS = 34;
@@ -340,6 +343,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'checkpoint':
           this.checkpoints.push(new Checkpoint(this, x, y));
           break;
+        case 'cavebg':
+          // the dark earth behind a cave (in front of the far backdrop, behind everything else)
+          this.add.rectangle(x, y, w, h, 0x1c130e).setOrigin(0).setDepth(DEPTH.bg + 10);
+          this.add.rectangle(x, y, w, h, 0x000000, 0).setOrigin(0).setDepth(DEPTH.bg + 10).setStrokeStyle(2, 0x120a06, 0.6);
+          break;
         case 'npc': {
           const talk = String(props.talk ?? '');
           this.npcs.push(new Npc(this, x, y, talk, this.run !== null || save.data.story.includes(talk)));
@@ -469,7 +477,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    cam.startFollow(this.player, true, T.cameraLerp, T.cameraLerp, 0, 10);
+    cam.startFollow(this.player, true, T.cameraLerp, T.cameraLerp, 0, CAM_DY);
     cam.setRoundPixels(true);
     cam.setBackgroundColor('#0E101C');
     cam.fadeIn(300, 14, 16, 28);
@@ -674,13 +682,14 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.emitHud();
   }
 
-  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number): void {
+  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string): void {
     const dir = tx >= x ? 1 : -1;
     const maxA = Phaser.Math.DegToRad(35);
     const ang = Phaser.Math.Clamp(Math.atan2(ty - y, Math.abs(tx - x)), -maxA, maxA);
     const vx = Math.cos(ang) * speed * dir;
     const vy = Math.sin(ang) * speed;
     const a = new Arrow(this, x, y, vx, vy, damage);
+    if (tint) a.setTint(parseInt(tint.slice(1), 16)).setScale(0.8);
     this.arrows.add(a);
     const b = a.body as Phaser.Physics.Arcade.Body;
     b.setAllowGravity(false);
@@ -877,6 +886,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         sfx(a.impact === 'heavy' ? 'hitHeavy' : 'hit');
       }
     }
+    // bodies on the ground fly when struck
+    for (const e of this.enemies) {
+      if (!e.corpse || hitSet.has(e)) continue;
+      const b = e.arcade;
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(rect, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) continue;
+      hitSet.add(e);
+      e.knockCorpse(this.player.x);
+      sfx('hit');
+    }
     for (const p of this.pots) {
       if (p.broken || hitSet.has(p) || !Phaser.Geom.Intersects.RectangleToRectangle(rect, p.bounds())) continue;
       hitSet.add(p);
@@ -902,6 +920,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private openChest(c: Chest): void {
     if (!c.open()) return;
+    splinters(this, this.ground, c.x, c.y - 7, c.palette, 16);
+    this.feel.hitStop(40);
     const rich = c.secret;
     const [lo, hi] = rich ? ECONOMY.secretChestGold : ECONOMY.chestGold;
     const n = Phaser.Math.Between(lo, hi) + (rich ? 0 : Math.max(0, this.levelIndex) * ECONOMY.chestGoldPerLevel);
@@ -1217,7 +1237,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private breakPot(p: Pot): void {
     p.broken = true;
-    this.feel.burst('shards', p.x, p.y - 6, 10);
+    if (p.wood) splinters(this, this.ground, p.x, p.y - 7, [0x7a4a28, 0x9a6236, 0x4e2e18], 12);
+    else {
+      this.feel.burst('shards', p.x, p.y - 6, 10);
+      splinters(this, this.ground, p.x, p.y - 6, [0xb08048, 0xd4a868, 0xbe281e], 7);
+    }
     this.feel.burst('dust', p.x, p.y - 2, 4);
     this.feel.shake(T.shakeLight, 80);
     sfx('pot');
@@ -1327,7 +1351,9 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (d >= 2) pool.push('cursed_archer');
     if (d >= 3) pool.push('dune_scorpion');
     if (d >= 4) pool.push('shieldbearer');
-    if (d >= 5) pool.push('carrion_swarm');
+    if (d >= 3) pool.push('desert_jackal');
+    if (d >= 4) pool.push('sand_cobra');
+    if (d >= 5) pool.push('carrion_swarm', 'tomb_bat');
     const depth = (this.run?.streak ?? 0) + n;
     const count = Math.min(10, 2 + Math.ceil(depth * 0.6));
     const out: string[] = [];
@@ -1355,7 +1381,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     // never spawn right on top of the player
     const far = this.spawners.filter((s) => Math.abs(s.x - this.player.x) > 90);
     const pick = (far.length ? far : this.spawners)[Math.floor(Math.random() * (far.length || this.spawners.length))]!;
-    const flyer = id === 'carrion_swarm';
+    const flyer = enemyDef(id).kind === 'swarm';
     const y = flyer ? pick.y - 60 : pick.y;
     // telegraph: a glowing sand vortex for 0.7 s before the foe appears (always fair)
     const glow = this.add.image(pick.x, pick.y - 6, 'glow').setTint(0xff6e28).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.fx).setScale(0.2, 0.1);
@@ -1553,7 +1579,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.veilRing.setPosition(this.player.x, this.player.y - 14);
       this.veilFx?.setPosition(this.player.x, this.player.y - 14);
     }
-    for (const e of this.enemies) e.tick();
+    for (const e of this.enemies) {
+      e.tick();
+      e.fadeCorpse(this.now);
+    }
     this.drawEnemyBars();
     this.updateBurns();
     if (this.wavesToClear) this.updateTrial();
@@ -1941,7 +1970,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const cam = this.cameras.main;
     const target = -this.player.facing * T.cameraLead;
     this.camLead += (target - this.camLead) * Math.min(1, dt * 3);
-    cam.setFollowOffset(this.camLead, 10);
+    cam.setFollowOffset(this.camLead, CAM_DY);
     cam.setLerp(T.cameraLerp, T.cameraLerp);
     for (const l of this.bg) {
       l.s.tilePositionX = cam.scrollX * l.f;

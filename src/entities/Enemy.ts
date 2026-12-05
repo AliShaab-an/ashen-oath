@@ -12,7 +12,7 @@ export interface EnemyWorld {
   feel: Feel;
   player: Player;
   isSolidAt(x: number, y: number): boolean;
-  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number): void;
+  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string): void;
   spawnFireball(x: number, y: number, vx: number, vy: number, damage: number, grounded: boolean): void;
   markDanger(x: number, y: number, ms: number): void;
   onEnemyKilled(e: Enemy): void;
@@ -416,6 +416,15 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.lvl.onEnemyKilled(this);
     this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       const f = this.lvl.feel;
+      if (!this.isBoss) {
+        // the body stays where it fell (a little darker); hit it and it flies (see knockCorpse)
+        this.corpse = true;
+        this.corpseAt = this.lvl.now;
+        this.setTint(0xa09088);
+        this.setDepth(DEPTH.props - 1);
+        f.burst('sand', this.x, this.y - 4, 6);
+        return;
+      }
       f.fx('poof', this.x, this.arcade.bottom + 2, this.facing, DEPTH.fx - 1);
       f.burst('sand', this.x, this.y - 6, 14);
       f.burst('ash', this.x, this.y - 8, 6);
@@ -431,6 +440,27 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
         },
       });
     });
+  }
+
+  /** A body left on the ground after death. */
+  corpse = false;
+  corpseAt = 0;
+
+  /** Rakan hits the body: it is flung away, spinning, and lands somewhere else. */
+  knockCorpse(fromX: number): void {
+    if (!this.corpse) return;
+    const dir = this.x >= fromX ? 1 : -1;
+    this.arcade.setVelocity(dir * Phaser.Math.Between(150, 210), -Phaser.Math.Between(150, 200));
+    this.arcade.setDragX(140);
+    this.scene.tweens.add({ targets: this, angle: this.angle + dir * 360, duration: 520, ease: 'Cubic.out', onComplete: () => this.setAngle(0) });
+    this.lvl.feel.burst('sand', this.x, this.y - 4, 5);
+  }
+
+  /** Bodies sink into the sand after a while, so a long fight does not pile them up forever. */
+  fadeCorpse(now: number): void {
+    if (!this.corpse || now - this.corpseAt < 30000) return;
+    this.corpse = false;
+    this.scene.tweens.add({ targets: this, alpha: 0, duration: 600, onComplete: () => ((this.arcade.enable = false), this.setVisible(false)) });
   }
 
   /** Back to the spawn point (player respawn). Dead enemies stay dead. */
@@ -574,7 +604,7 @@ export class Archer extends Enemy {
         if (!this.fired) {
           this.fired = true;
           const p = this.lvl.player;
-          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - 19, p.x, p.y - 15, d.arrowSpeed ?? 170, d.damage);
+          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - (d.shootY ?? 19), p.x, p.y - 15, d.arrowSpeed ?? 170, d.damage, d.shotTint);
           sfx('arrow');
         }
         if (now >= this.until) {

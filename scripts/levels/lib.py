@@ -12,6 +12,8 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'maps'
 T = 16
 EMPTY, TOP, FILL, SAND, CRACK, SHADOW = 0, 1, 2, 3, 4, 5
+# objects a cave hole may sweep away (it brings its own treasure and bats)
+MOVABLE = {'coin', 'torch', 'pot', 'enemy'}
 STANDING = {'player_spawn', 'pot', 'checkpoint', 'shrine', 'lever', 'exit', 'inscription', 'heart', 'firejet', 'chest', 'npc'}
 
 
@@ -25,6 +27,10 @@ class Level:
         self.carved: set[tuple[int, int]] = set()
         self.objects: list[dict] = []
         self.flying: set[int] = set()
+        # spike pits keep their old floor (row 14) even in deep maps; deeper rows are solid earth
+        self.pit_floor = min(14, height - 1)
+        # columns where nothing may be placed on the surface (holes into caves)
+        self.noplace: set[int] = set()
 
     # ------------------------------------------------------------------ terrain
     @property
@@ -77,8 +83,8 @@ class Level:
     def enemy(self, kind: str, x: int, row: int | None = None) -> None:
         self.obj('enemy', x, row, enemy=kind)
 
-    def flyer(self, x: int, row: int) -> None:
-        self.obj('enemy', x, row, enemy='carrion_swarm', _fly=1)
+    def flyer(self, x: int, row: int, kind: str = 'carrion_swarm') -> None:
+        self.obj('enemy', x, row, enemy=kind, _fly=1)
 
     def coins(self, xs, row: int | None = None) -> None:
         for x in xs:
@@ -141,7 +147,7 @@ class Level:
                 continue
             if any(o['tx'] in span and o['w'] == 0 and o['row'] < g and o['type'] not in ('coin',) for o in self.objects):
                 continue
-            if any(abs(x - t) < 14 for t in others):
+            if any(abs(x - t) < 14 for t in others) or any(c in self.noplace for c in span):
                 continue
             if any(o['type'] == 'arena' and o['tx'] - 4 <= x + w and x - 3 <= o['tx'] + o['w'] + 2 for o in self.objects):
                 continue
@@ -168,7 +174,7 @@ class Level:
                     g = self.cols[c][0]
                     if g is None or any(self.cols[k][0] != g for k in (c - 1, c + 1)):
                         continue
-                    if any(k in used for k in range(c - 1, c + 2)) or not self._free(c, g - 2, g - 1):
+                    if any(k in used or k in self.noplace for k in range(c - 1, c + 2)) or not self._free(c, g - 2, g - 1):
                         continue
                     self.chest(c)
                     used.add(c)
@@ -177,11 +183,183 @@ class Level:
                 if placed:
                     break
 
-    def extras(self) -> None:
-        """World 1 rule: several chests, and a second secret (a fake-wall room) if the level has one."""
+    def extras(self, animals: int = 0) -> None:
+        """World 1 rule: several chests, and a second secret (a fake-wall room) if the level has one.
+        Deep maps also get caves under the ground and treasure routes up high, and the surface gets
+        `animals` jackals / cobras."""
         if sum(1 for o in self.objects if o['type'] == 'secret') < 2:
             self.auto_secret_block()
+        if self.h >= 20:
+            for f in (0.3, 0.72):
+                self.auto_underground(f) or self.auto_underground(f, 14)
+            for f in (0.5, 0.85):
+                self.auto_highroute(f)
         self.auto_chests(3 if self.x < 100 else 4)
+        if animals:
+            self.auto_animals(animals)
+
+    # ------------------------------------------------------------------ exploration
+    def _span_clear(self, x0: int, x1: int, rows: range) -> bool:
+        """No objects (but coins) over columns x0..x1, and no hand-placed solids / carving in `rows`."""
+        for o in self.objects:
+            if o['type'] == 'coin':
+                continue
+            ox0, ox1 = o['tx'], o['tx'] + max(1, o['w']) - 1
+            if ox1 >= x0 and ox0 <= x1:
+                return False
+        for c in range(x0, x1 + 1):
+            if c in self.noplace:
+                return False
+            for r in rows:
+                if (c, r) in self.solid or (c, r) in self.carved:
+                    return False
+        return True
+
+    def _keep(self, x: int, row: int, w: int) -> None:
+        """A platform inside a carved area (carving would erase it)."""
+        for i in range(w):
+            self.carved.discard((x + i, row))
+        self.platform(x, row, w)
+
+    def auto_underground(self, at: float, length: int = 20) -> bool:
+        """A cave under the ground: a hole drops Rakan into a tunnel with a chest, coins and bats;
+        staggered ledges at the far end climb back out; a cracked wall at the near end hides a niche
+        with a second chest. The surface above may rise and fall: the tunnel runs 4 rows below its
+        lowest point."""
+        best = None
+        for x in range(16, self.x - length - 12):
+            x0, x1 = x - 6, x + length + 1
+            grounds = [self.cols[c][0] for c in range(x0, x1 + 1)]
+            if any(gr is None for gr in grounds):
+                continue
+            top = max(grounds) + 4  # tunnel ceiling row + 1 (first open row)
+            floor = top + 4
+            if floor > self.h - 2:
+                continue
+            ex = x + length - 4
+            g_in = self.cols[x][0]
+            g_out = self.cols[ex][0]
+            if any(self.cols[c][0] != g_in for c in (x - 1, x, x + 1, x + 2)):
+                continue
+            if any(self.cols[c][0] != g_out for c in range(ex - 1, ex + 5)):
+                continue
+            ok = True
+            hole = range(x - 1, x + 3)
+            out = range(ex - 1, ex + 5)
+            for o in self.objects:
+                if o['type'] in MOVABLE:
+                    continue
+                ox0, ox1 = o['tx'], o['tx'] + max(1, o['w']) - 1
+                if o['w']:
+                    # an area (secret room, trap, gate...) blocks if it reaches underground or sits over a hole
+                    deep = o['row'] + o['h'] > top - 2
+                    over = any(ox0 <= c <= ox1 for c in list(hole) + list(out))
+                    if ox1 >= x0 and ox0 <= x1 and (deep or over):
+                        ok = False
+                        break
+                elif o['tx'] in hole or o['tx'] in out or (x0 <= o['tx'] <= x1 and o['row'] >= top - 1):
+                    ok = False
+                    break
+            if not ok:
+                continue
+            if any(c in self.noplace for c in range(x0, x1 + 1)):
+                continue
+            if any((c, r) in self.solid or (c, r) in self.carved for c in range(x0, x1 + 1) for r in range(top - 1, floor + 1)):
+                continue
+            score = abs(x - self.x * at)
+            if best is None or score < best[0]:
+                best = (score, x, top, floor, g_in, g_out)
+        if best is None:
+            return False
+        _, x, top, floor, g_in, g_out = best
+        ex = x + length - 4
+        # coins, pots and foes standing where the holes open are cleared away (the cave has its own)
+        self.objects = [o for o in self.objects if not (o['type'] in MOVABLE and o['w'] == 0 and (x - 1 <= o['tx'] <= x + 2 or ex - 1 <= o['tx'] <= ex + 4))]
+        self.carve(x, g_in, 2, top - g_in)  # the hole down
+        self.carve(x, top, length, 4)  # the tunnel (4 tiles high)
+        self.carve(ex, g_out, 4, top - g_out)  # the way out
+        # ledges every 3 rows, alternating sides, up to the surface
+        r, side = floor - 3, 0
+        while r > g_out + 1:
+            self._keep(ex + (2 if side else 0), r, 2)
+            r -= 3
+            side ^= 1
+        # hidden niche behind cracked stone
+        self.carve(x - 5, top + 1, 4, 3)
+        self.crack(x - 1, top + 1, 1, 3)
+        self.chest(x - 3, floor)
+        for c in (x - 4, x - 2):
+            self.obj('coin', c, floor - 1)
+        # the tunnel's treasure and its guardians
+        mid = x + length // 2
+        self.chest(mid, floor)
+        for c in range(x + 4, x + length - 6, 2):
+            if c != mid:
+                self.obj('coin', c, floor - 1)
+        self.flyer(x + 6, top + 1, 'tomb_bat')
+        self.flyer(x + length - 8, top + 1, 'tomb_bat')
+        y0 = min(g_in, g_out)
+        self.obj('cavebg', x - 5, y0, w=length + 5, h=floor - y0)
+        self.noplace.update(range(x - 6, x + length + 2))
+        return True
+
+    def auto_highroute(self, at: float) -> bool:
+        """Floating steps up to a treasure ledge high above the path."""
+        best = None
+        for x in range(12, self.x - 16):
+            span = range(x, x + 12)
+            rows = {self.cols[c][0] for c in span}
+            if len(rows) != 1:
+                continue
+            g = rows.pop()
+            if g is None or g < 11:
+                continue
+            top = g - 6
+            if top < 5 or any(not self._free(c, top - 3, g - 1) for c in span):
+                continue
+            if any(o['tx'] in span and o['row'] < g - 1 for o in self.objects):
+                continue
+            if any(c in self.noplace for c in span):
+                continue
+            score = abs(x - self.x * at)
+            if best is None or score < best[0]:
+                best = (score, x, g)
+        if best is None:
+            return False
+        _, x, g = best
+        self.platform(x + 1, g - 3, 3)
+        self.platform(x + 5, g - 6, 5)
+        self.chest(x + 8, g - 6)
+        for c in (x + 5, x + 6):
+            self.obj('coin', c, g - 7)
+        self.arc(x + 2, 3, g - 5)
+        self.noplace.update(range(x + 1, x + 10))
+        return True
+
+    def auto_animals(self, n: int) -> None:
+        """Jackals and cobras on open ground, away from the start and from other foes."""
+        foes = [o['tx'] for o in self.objects if o['type'] == 'enemy']
+        placed = 0
+        kinds = ['desert_jackal', 'sand_cobra']
+        for f in (0.22, 0.47, 0.63, 0.81, 0.36, 0.9)[: n * 2]:
+            if placed >= n:
+                break
+            want = int(self.x * f)
+            for d in range(0, 20):
+                c = want + (d if d % 2 else -d)
+                if not (12 <= c < self.x - 8) or c in self.noplace:
+                    continue
+                g = self.cols[c][0]
+                if g is None or any(self.cols[k][0] != g for k in range(c - 2, c + 3)):
+                    continue
+                if any(abs(c - t) < 7 for t in foes) or not self._free(c, g - 2, g - 1):
+                    continue
+                if any(o['tx'] == c and o['w'] == 0 for o in self.objects):
+                    continue
+                self.enemy(kinds[placed % 2], c)
+                foes.append(c)
+                placed += 1
+                break
 
     # ------------------------------------------------------------------ traps (hurt enemies too)
     def stone(self, x: int, row: int) -> None:
@@ -206,7 +384,8 @@ class Level:
                 g[0][c] = g[1][c] = FILL
             if row is None:
                 if spikes:
-                    g[H - 1][c] = FILL
+                    for r in range(self.pit_floor, H):
+                        g[r][c] = FILL
             else:
                 for r in range(row, H):
                     g[r][c] = FILL
@@ -307,7 +486,7 @@ class Level:
                 s = c
                 while c < self.x and self.cols[c][0] is None and self.cols[c][1]:
                     c += 1
-                self.obj('spikes', s, self.h - 1, w=c - s, h=1)
+                self.obj('spikes', s, self.pit_floor, w=c - s, h=1)
             else:
                 c += 1
         g = self.grid()

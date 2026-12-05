@@ -112,3 +112,19 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **D11 · The screen always fits (2026-12-05).** The game sizes itself from the visible viewport
   (its container is pinned to the four screen edges; CSS 100vh overflows on iPhone and visualViewport left black bars), refreshes on rotation, and keeps the HUD inside the
   safe area.
+- **D12 · Every phone is filled (2026-12-05).** The game is 216 px tall and 384-640 px wide: the
+  width follows the screen shape live (rotation, browser bars), so there are no side bars on any
+  phone (an old Galaxy A30 in Chrome is ~2.7:1, an iPhone in Safari ~2.2:1). Android goes full
+  screen on the first tap when the game is opened directly (not inside a portal iframe).
+- **D13 · Levels go down and up (2026-12-05).** World 1 maps are 24 tiles tall. Each level gets
+  caves under the ground (a hole drops Rakan into a tunnel with a chest, coins and Tomb Bats; ledges
+  climb back out; a cracked wall hides a niche with another chest) and treasure ledges up high
+  reached by floating steps. Built by `extras()` in scripts/levels/lib.py; spike pits keep their
+  old floor.
+- **D14 · Things break and bodies stay (2026-12-05).** Chests burst into splinters when opened;
+  about a third of the pots are wooden crates that splinter. Fallen foes leave their bodies on the
+  ground: strike one and it is flung away (they sink into the sand after 30 s).
+- **D15 · Animals of the Sunken City (2026-12-05).** Tomb Bats (fly, dive) live in the caves;
+  Desert Jackals (fast, bite) and Sand Cobras (rear, spit venom that can be parried home) roam the
+  surface from 1-3 on and join the Trial waves.
+

@@ -52,7 +52,8 @@
     },
     "hitstunMs": 320,
     "knockbackResist": 0.2,
-    "coins": 3
+    "coins": 3,
+    "shootY": 19
   },
   "shieldbearer": {
     "name": "Shieldbearer",
@@ -162,5 +163,89 @@
     "knockbackResist": 0.9,
     "coins": 40,
     "arrowSpeed": 140
+  },
+  "tomb_bat": {
+    "name": "Tomb Bat",
+    "kind": "swarm",
+    "hp": 1,
+    "body": {
+      "w": 14,
+      "h": 11
+    },
+    "patrolSpeed": 34,
+    "chaseSpeed": 70,
+    "sight": 150,
+    "attackRange": 0,
+    "windupMs": 450,
+    "attackMs": 650,
+    "lungeSpeed": 230,
+    "recoverMs": 650,
+    "damage": 15,
+    "hitbox": {
+      "x": -8,
+      "y": -12,
+      "w": 17,
+      "h": 12
+    },
+    "hitstunMs": 250,
+    "knockbackResist": 0,
+    "coins": 1
+  },
+  "desert_jackal": {
+    "name": "Desert Jackal",
+    "kind": "husk",
+    "hp": 2,
+    "body": {
+      "w": 20,
+      "h": 14
+    },
+    "patrolSpeed": 30,
+    "chaseSpeed": 78,
+    "sight": 150,
+    "attackRange": 30,
+    "windupMs": 380,
+    "attackMs": 220,
+    "lungeSpeed": 210,
+    "recoverMs": 520,
+    "damage": 15,
+    "hitbox": {
+      "x": 4,
+      "y": -15,
+      "w": 22,
+      "h": 13
+    },
+    "hitstunMs": 260,
+    "knockbackResist": 0,
+    "coins": 2
+  },
+  "sand_cobra": {
+    "name": "Sand Cobra",
+    "kind": "archer",
+    "hp": 2,
+    "body": {
+      "w": 16,
+      "h": 14
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 0,
+    "sight": 170,
+    "attackRange": 0,
+    "windupMs": 760,
+    "attackMs": 200,
+    "lungeSpeed": 0,
+    "recoverMs": 1300,
+    "damage": 15,
+    "arrowSpeed": 150,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "hitstunMs": 320,
+    "knockbackResist": 0.5,
+    "coins": 2,
+    "shootY": 15,
+    "shotTint": "#8CE060"
   }
 }

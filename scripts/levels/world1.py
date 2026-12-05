@@ -14,7 +14,7 @@ TOP_ROW = 12
 
 def tomb1():
     """1-1 The Waking Tomb: move, jump, attack, parry, down strike; a cracked wall and a fake wall."""
-    L = Level('tomb1')
+    L = Level('tomb1', height=24)
     L.wall()
     L.run(23, 12)  # 2-24 wake up
     L.run(3, 11)  # 25-27 steps
@@ -98,7 +98,7 @@ def tomb1():
 
 def tomb2():
     """Halls of the Sleepers: timed spike traps, first Ash Strike, a hollow wall."""
-    L = Level('tomb2')
+    L = Level('tomb2', height=24)
     L.wall()
     L.run(20, 12)  # 2-21
     L.obj('player_spawn', 4)
@@ -165,7 +165,7 @@ def tomb2():
 
 def tomb3():
     """The Maul Vault: get the Stone Maul, smash walls, crack Shieldbearers."""
-    L = Level('tomb3')
+    L = Level('tomb3', height=24)
     L.wall()
     L.run(18, 12)  # 2-19
     L.obj('player_spawn', 4)
@@ -228,13 +228,13 @@ def tomb3():
     L.obj('exit', 145)
     L.say(142, 'Up, into the buried city.')
     L.wall()
-    L.extras()
+    L.extras(animals=1)
     L.save()
 
 
 def market1():
     """Collapsed Market (outdoors): Dune Scorpions and crumbling ground."""
-    L = Level('market1', ceiling=False)
+    L = Level('market1', height=24, ceiling=False)
     L.wall()
     L.run(18, 12)  # 2-19
     L.obj('player_spawn', 4)
@@ -296,13 +296,13 @@ def market1():
     L.say(133, 'The temple stands beyond. Where the bargain was made.')
     L.obj('exit', 138)
     L.wall()
-    L.extras()
+    L.extras(animals=2)
     L.save()
 
 
 def market2():
     """Market Depths: the Oath Javelins, levers and gates, sniping archers."""
-    L = Level('market2', ceiling=False)
+    L = Level('market2', height=24, ceiling=False)
     L.wall()
     L.run(16, 12)  # 2-17
     L.obj('player_spawn', 4)
@@ -363,13 +363,13 @@ def market2():
     L.run(8, 12)  # 139-146
     L.obj('exit', 144)
     L.wall()
-    L.extras()
+    L.extras(animals=2)
     L.save()
 
 
 def temple1():
     """Temple of the Drought: Carrion Swarms, vertical climbs, traps."""
-    L = Level('temple1')
+    L = Level('temple1', height=24)
     L.wall()
     L.run(16, 12)  # 2-17
     L.obj('player_spawn', 4)
@@ -426,13 +426,13 @@ def temple1():
     L.obj('exit', 127)
     L.say(123, 'Deeper still, the sanctum.')
     L.wall()
-    L.extras()
+    L.extras(animals=2)
     L.save()
 
 
 def temple2():
     """The Sanctum: everything so far, mixed; crumbling floors over spikes."""
-    L = Level('temple2')
+    L = Level('temple2', height=24)
     L.wall()
     L.run(14, 12)  # 2-15
     L.obj('player_spawn', 4)
@@ -490,13 +490,13 @@ def temple2():
     L.run(10, 12)  # 128-137
     L.obj('exit', 135)
     L.wall()
-    L.extras()
+    L.extras(animals=2)
     L.save()
 
 
 def bridges():
     """Sandstorm Bridges (outdoors): bottomless gaps, crumbling bridges, gusts of wind."""
-    L = Level('bridges', ceiling=False)
+    L = Level('bridges', height=24, ceiling=False)
     L.wall()
     L.run(16, 10)  # 2-17
     L.obj('player_spawn', 4)
@@ -553,13 +553,13 @@ def bridges():
     L.run(10, 10)  # 122-131
     L.obj('exit', 129)
     L.wall()
-    L.extras()
+    L.extras(animals=2)
     L.save()
 
 
 def road():
     """The King's Road (outdoors): the gauntlet, every enemy, three checkpoints."""
-    L = Level('road', ceiling=False)
+    L = Level('road', height=24, ceiling=False)
     L.wall()
     L.run(14, 12)  # 2-15
     L.obj('player_spawn', 4)
@@ -618,13 +618,13 @@ def road():
     L.coins([128, 130, 132, 134])
     L.obj('exit', 136)
     L.wall()
-    L.extras()
+    L.extras(animals=3)
     L.save()
 
 
 def warden():
     """The Hollow Warden: approach, checkpoint, sealed arena, the duel."""
-    L = Level('warden')
+    L = Level('warden', height=24)
     L.wall()
     L.run(14, 12)  # 2-15
     L.run(12, 9)  # 16-27 raised hall with a cracked chamber

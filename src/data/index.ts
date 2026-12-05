@@ -89,6 +89,9 @@ export interface EnemyDef {
   recoverMs: number;
   damage: number;
   arrowSpeed?: number;
+  /** Ranged: launch height above the feet (px) and an optional tint (the cobra's venom is green). */
+  shootY?: number;
+  shotTint?: string;
   hitbox: Box;
   hitstunMs: number;
   knockbackResist: number;

@@ -143,6 +143,14 @@ From the first iPhone play-test:
   select; the World 1 ending points to Mirefen.
 - Hit combos (D10).
 
+## Phase 10b: exploration and fit pass (done 2026-12-05)
+
+From the second play-test (iPhone 17 and Galaxy A30):
+- Fill every phone screen, live (D12).
+- Caves under the ground and treasure ledges up high in World 1 (D13).
+- Shattering chests and crates; bodies that stay and can be knocked around (D14).
+- New animals: Tomb Bat, Desert Jackal, Sand Cobra (D15).
+
 ## Phase 11: World 2, Mirefen the Drowned Wood (planned)
 
 - New tileset theme (wet wood, moss, roots), backdrop and decorations; rain and fog.
