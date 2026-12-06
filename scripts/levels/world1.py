@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import Level  # noqa: E402
 import tomb1 as new_tomb1  # noqa: E402  (1-1 is built from room chunks: scripts/levels/tomb1.py)
+import world1_v2  # noqa: E402  (1-2 .. 1-10: room chunks too)
 
 TOP_ROW = 12
 
@@ -659,6 +660,7 @@ def warden():
 
 
 if __name__ == '__main__':
+    # the old run-based builders above are kept for reference only; World 1 is built from room chunks now
     new_tomb1.build().save()
-    for f in (tomb2, tomb3, market1, market2, temple1, temple2, bridges, road, warden):
-        f()
+    for name in world1_v2.ALL:
+        world1_v2.ALL[name]().save()

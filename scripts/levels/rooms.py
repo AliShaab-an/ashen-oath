@@ -45,6 +45,8 @@ class Map:
         self.rnd = random.Random(seed)
         self.marks: list[tuple[str, int, int]] = []  # chunk labels for the overview
         self.reserved: set[tuple[int, int]] = set()  # annex space already used
+        self.foes = ['sand_husk', 'sand_husk', 'cursed_archer', 'desert_jackal', 'sand_cobra']
+        self.chest_range = (8, 14)
 
     # ------------------------------------------------------------------ cells
     def line(self, c: int, r: int, mat: int) -> None:
@@ -123,6 +125,23 @@ class Map:
         for row in self.g:
             row[-1] = ROCK
         self.w = w
+
+    def wind(self, x: int, y: int, w: int, h: int, force: int = -180, period: int = 3400, offset: int = 0) -> None:
+        self.obj('wind', x, y, w=w, h=h, force=force, period=period, offset=offset)
+
+    def gate(self, x: int, top: int, h: int, group: str) -> None:
+        self.obj('gate', x, top, w=1, h=h, group=group)
+
+    def lever(self, x: int, f: int, group: str) -> None:
+        self.obj('lever', x, f, group=group)
+
+    def stand(self, c: int, f: int) -> int:
+        """The nearest column to c with solid floor and clear air (not over a pit or hole, not inside a block)."""
+        for d in range(0, 12):
+            for cc in (c + d, c - d):
+                if 0 < cc < self.w - 1 and self.g[f][cc] in (ROCK, BRICK) and self.g[f - 1][cc] == EMPTY and self.g[f - 2][cc] == EMPTY                         and self.g[f][cc - 1] in (ROCK, BRICK) and self.g[f][cc + 1] in (ROCK, BRICK) and not any(o['tx'] == cc and o['w'] == 0 and o['row'] == f for o in self.objects):
+                    return cc
+        return c
 
     def pot(self, x: int, f: int) -> None:
         self.obj('pot', x, f)
@@ -231,6 +250,14 @@ class Map:
         return n / (self.w * self.h)
 
     def check(self) -> list[str]:
+        def junk(o) -> bool:  # decor and pickups that ended up inside stone or over a hole are dropped
+            if o['w'] or o['type'] not in ('coin', 'pot', 'torch', 'heart'):
+                return False
+            if self.g[o['row'] - 1][o['tx']] not in (EMPTY, ONEWAY, CRACK):
+                return True
+            return o['type'] in ('pot', 'heart') and self.g[o['row']][o['tx']] == EMPTY
+
+        self.objects = [o for o in self.objects if not junk(o)]
         errs: list[str] = []
         spawn = next((o for o in self.objects if o['type'] == 'player_spawn'), None)
         if spawn is None:
@@ -286,8 +313,8 @@ class Map:
             if not any(c['props'].get('secret') and z['tx'] <= c['tx'] < z['tx'] + z['w'] and z['row'] < c['row'] <= z['row'] + z['h'] for c in chests):
                 errs.append(f"secret at x={z['tx']} has no secret chest inside")
         n_ch = sum(1 for c in chests if not c['props'].get('secret'))
-        if not 8 <= n_ch <= 14:
-            errs.append(f'{n_ch} chests (want 8-14 plus 2 secret ones)')
+        if not self.chest_range[0] <= n_ch <= self.chest_range[1]:
+            errs.append(f'{n_ch} chests (want {self.chest_range[0]}-{self.chest_range[1]} plus 2 secret ones)')
         if not any(o['type'] == 'checkpoint' for o in self.objects):
             errs.append('no checkpoint')
         self.reached = seen
@@ -427,11 +454,17 @@ class Map:
 
 
     # ------------------------------------------------------------------ stories: fill + link
+    links: list = []
+    link_cols: set = set()
+
     def link(self, x: int, f_top: int, f_bot: int) -> None:
         """A climbable shaft (5 wide) from the floor row f_bot up through the band to the story whose
         floor row is f_top. Anything standing in the way is swept off first."""
         self.objects = [o for o in self.objects if not (o['type'] in ('coin', 'pot', 'torch', 'enemy') and o['w'] == 0 and x - 1 <= o['tx'] <= x + 5 and f_top - 1 <= o['row'] <= f_bot)]
         self.carve(x, f_top, 5, f_bot - f_top, B_SHAFT)
+        if (x, f_top, f_bot) not in self.links:
+            self.links.append((x, f_top, f_bot))
+        self.link_cols.update(range(x - 1, x + 6))
         r, i = f_bot - 3, 0
         while r > f_top:
             self.ledge(x if i % 2 == 0 else x + 2, r, 3, ONEWAY)
@@ -443,6 +476,8 @@ class Map:
         cannot reach with climbable shafts until everything is connected."""
         rnd = self.rnd
         self.rooms: list[dict] = []
+        self.links = []
+        self.link_cols = set()
         for si, f in enumerate(floors):
             top = f - h - 1
             ok = [all(self.g[r][c] in (ROCK, BRICK) for r in range(top, f + 1)) and not self._busy(c, top, f) for c in range(self.w)]
@@ -475,13 +510,18 @@ class Map:
                         prev = rm
                         x += wd + 1
                 c = e + 1
+        # connect the empty rooms first (nothing in the way), then dress them around the shafts
+        self._link_all(floors)
         kinds = ['plain', 'pillars', 'shelf', 'pits', 'sandy', 'plain', 'shelf', 'altar']
         chest_rooms = set(rnd.sample(range(len(self.rooms)), min(chests, len(self.rooms)))) if self.rooms else set()
         for i, rm in enumerate(self.rooms):
-            self._dress(rm, 'chest' if i in chest_rooms else rnd.choice(kinds), h)
-        self._link_all(floors)
+            linked = any(c in self.link_cols for c in range(rm['x'] - 1, rm['x'] + rm['w'] + 1))
+            kind = 'chest' if i in chest_rooms else rnd.choice(['plain', 'pillars', 'altar', 'plain'] if linked else kinds)
+            self._dress(rm, kind, h)
+        for x, ft, fb in list(self.links):
+            self.link(x, ft, fb)
 
-    def secret_pocket(self, story_f: int, x_hint: int, w: int = 9) -> None:
+    def secret_pocket(self, story_f: int, x_hint: int, w: int = 9, kind: str = 'crack') -> None:
         """A hidden niche (with the secret chest) behind a cracked wall at the end of a story room."""
         cands = sorted((rm for rm in self.rooms if rm['f'] == story_f), key=lambda rm: abs(rm['x'] + rm['w'] / 2 - x_hint))
         for rm in cands:
@@ -492,7 +532,11 @@ class Map:
                 if self.g[f - 2][wall] not in (ROCK, BRICK) or not self.is_rock(px - 1, f - 5, w + 2, 6):
                     continue
                 self.room(px, f - 4, w, 4, B_CRYPT)
-                self.put(wall, f - 3, 1, 3, CRACK)
+                if kind == 'fake':
+                    self.carve(wall, f - 3, 1, 3, B_CRYPT)
+                    self.obj('fakewall', wall, f - 3, w=1, h=3)
+                else:
+                    self.put(wall, f - 3, 1, 3, CRACK)
                 self.obj('secret', px, f - 4, w=w, h=4)
                 self.chest(px + (6 if side > 0 else 2), f, secret=True)
                 self.coins([px + 3, px + 4] if side > 0 else [px + 5, px + 6], f, 1)
@@ -508,7 +552,12 @@ class Map:
             self.torch(tx, f - h + 3)
         lo, hi = x + 3, x + w - 4
         mid = (lo + hi) // 2
-        foes = ['sand_husk', 'sand_husk', 'cursed_archer', 'desert_jackal', 'sand_cobra']
+        for d in range(0, 9):  # keep the centrepiece out of the link shafts
+            ok_ = [c for c in (mid + d, mid - d) if lo + 2 <= c <= hi - 2 and not any(k in self.link_cols for k in range(c - 3, c + 4))]
+            if ok_:
+                mid = ok_[0]
+                break
+        foes = self.foes
         if kind == 'pillars':
             for px in (lo + 2, hi - 3):
                 self.put(px, f - 3, 2, 3, PILLAR)
@@ -519,37 +568,37 @@ class Map:
             self.ledge(lo, f - 3, 5, ONEWAY)
             self.ledge(mid - 1, f - 6, 6, ONEWAY)
             self.coins(range(mid, mid + 4), f - 6, 1)
-            self.enemy(rnd.choice(foes), hi - 2, f)
-            self.pot(lo + 7, f)
+            self.enemy(rnd.choice(foes), self.stand(hi - 2, f), f)
+            self.pot(self.stand(lo + 7, f), f)
         elif kind == 'pits':
             gx = mid - 1
             self.carve(gx, f, 4, 2, B_CRYPT)
             self.obj('spikes', gx, f + 2, w=4, h=1)
             self.arc(gx - 1, 6, f - 4)
-            self.enemy('sand_husk', hi - 1, f)
+            self.enemy('sand_husk', self.stand(hi - 1, f), f)
         elif kind == 'sandy':
             gx = mid - 1
             self.carve(gx, f, 5, 2, B_CRYPT)
             self.obj('sandpit', gx, f, w=5, h=2)
             self.ledge(gx + 1, f - 4, 3, ONEWAY)
-            self.enemy('dune_scorpion', hi - 1, f)
+            self.enemy('dune_scorpion', self.stand(hi - 1, f), f)
             self.coins([gx + 1, gx + 2, gx + 3], f - 4, 1)
         elif kind == 'altar':
             self.put(mid - 2, f - 1, 5, 1, BRICK)
             self.put(mid - 1, f - 2, 3, 1, BRICK)
             self.obj('heart', mid, f - 2)
-            self.pot(lo + 1, f)
-            self.pot(hi - 1, f)
+            self.pot(self.stand(lo + 1, f), f)
+            self.pot(self.stand(hi - 1, f), f)
             self.flyer('tomb_bat', lo + 3, f - 6)
         elif kind == 'chest':
             self.put(mid - 2, f - 1, 5, 1, BRICK)
             self.chest(mid, f - 1)
-            self.enemy(rnd.choice(foes), lo + 1, f)
-            self.enemy(rnd.choice(foes), hi - 1, f)
+            self.enemy(rnd.choice(foes), self.stand(lo + 1, f), f)
+            self.enemy(rnd.choice(foes), self.stand(hi - 1, f), f)
             self.coins([mid - 3, mid + 3], f, 1)
         else:  # plain
             self.coins(range(lo, hi, 3), f, 1)
-            self.pot(mid, f)
+            self.pot(self.stand(mid, f), f)
             if rnd.random() < 0.7:
                 self.enemy(rnd.choice(foes), rnd.randint(mid + 2, hi), f)
             if rnd.random() < 0.3:
@@ -564,7 +613,25 @@ class Map:
             if not lost:
                 return
             done = False
-            for rm in lost:
+            for rm in lost:  # a doorway through the wall into a reached room on the same floor
+                f = rm['f']
+                for side in (-1, 1):
+                    edge = rm['x'] - 1 if side < 0 else rm['x'] + rm['w']
+                    for t in range(1, 4):
+                        if (edge + side * t, f - 1) in seen:
+                            cols = [edge + side * k for k in range(t)]
+                            for c_ in cols:
+                                self.carve(c_, f - 4, 1, 4, B_TOMB)
+                            done = True
+                            break
+                    if done:
+                        break
+                if done:
+                    break
+            if done:
+                continue
+            for relaxed in (False, 2):
+              for rm in lost:
                 si = rm['story']
                 for nsi in (si - 1, si + 1):
                     if not 0 <= nsi < len(floors):
@@ -573,33 +640,93 @@ class Map:
                     f_top, f_bot = (nf, rm['f']) if nsi < si else (rm['f'], nf)
                     best = None
                     for cx in range(rm['x'] + 1, rm['x'] + rm['w'] - 6):
-                        if not (self._open_floor(cx - 1, cx + 5, rm['f']) and self._open_floor(cx - 1, cx + 5, nf)):
+                        if relaxed == 2:  # force: both stories have a room here; clear the dressing out of the way
+                            if not (self._roomy(cx - 1, cx + 5, rm['f']) and self._roomy(cx - 1, cx + 5, nf)):
+                                continue
+                        elif not (self._open_floor(cx - 1, cx + 5, rm['f']) and self._open_floor(cx - 1, cx + 5, nf)):
                             continue
-                        if self._fixed(cx - 1, cx + 5, f_top - 1, f_bot):
+                        if self._fixed(cx - 1, cx + 5, f_top - 1, f_bot, relaxed == 2):
                             continue
-                        if not any((c, nf - 1) in seen for c in range(cx - 1, cx + 6)):
+                        if not relaxed and not any((c, nf - 1) in seen for c in range(cx - 1, cx + 6)):
                             continue
                         score = abs(cx - (rm['x'] + rm['w'] // 2))
                         if best is None or score < best[0]:
                             best = (score, cx)
                     if best:
+                        if relaxed == 2:
+                            bx = best[1]
+                            self.objects = [o for o in self.objects if not (o['type'] in ('heart', 'chest') and not o['props'].get('secret') and bx - 1 <= o['tx'] <= bx + 5 and min(f_top, f_bot) - 1 <= o['row'] <= max(f_top, f_bot))]
+                            for ff in (rm['f'], nf):
+                                for r_ in (ff - 1, ff - 2, ff - 3):
+                                    for c_ in range(best[1] - 1, best[1] + 6):
+                                        self.g[r_][c_] = EMPTY
                         self.link(best[1], f_top, f_bot)
                         done = True
                         break
                 if done:
                     break
+              if done:
+                break
+            if not done:
+                done = self._link_any(lost, seen)
             if not done:
                 raise SystemExit(f"{self.name}: no way to link the room at x={lost[0]['x']} story {lost[0]['story']}")
         raise SystemExit('too many link passes')
 
-    def _fixed(self, c0: int, c1: int, r0: int, r1: int) -> bool:
-        """Is something that must not be moved (a chest, an inscription, a trap, an area) in this box?"""
+    def _fixed(self, c0: int, c1: int, r0: int, r1: int, force: bool = False) -> bool:
+        """Would a link shaft in these columns (floor row r0+1 .. r1) wreck something that must stay put?
+        Things standing on the floor that the shaft removes, areas (traps, gates, secrets) and landmarks."""
+        top = r0 + 1
         for o in self.objects:
-            if o['type'] in ('coin', 'pot', 'torch', 'enemy', 'cavebg'):
+            t = o['type']
+            if t in ('coin', 'pot', 'torch', 'enemy', 'cavebg') or (force and t in ('heart', 'chest') and not o['props'].get('secret')):
                 continue
-            if o['tx'] + max(0, o['w'] - 1) >= c0 and o['tx'] <= c1 and r0 <= o['row'] + max(0, o['h']) and o['row'] <= r1 + 1:
+            ox0, ox1 = o['tx'], o['tx'] + max(0, o['w'] - 1)
+            if ox1 < c0 or ox0 > c1:
+                continue
+            if o['w']:
+                if o['row'] <= r1 and o['row'] + o['h'] >= r0:
+                    return True
+            elif t in ('checkpoint', 'shrine', 'exit', 'npc', 'lever') and r0 <= o['row'] <= r1:
+                return True
+            elif o['row'] == top or o['row'] == top - 1:  # standing on the floor the shaft opens
                 return True
         return False
+
+    def _link_any(self, lost: list[dict], seen: set) -> bool:
+        """Last resort: a straight shaft from any reached floor (in any story) to the lost room's floor."""
+        for rm in lost:
+            f = rm['f']
+            best = None
+            for cx in range(rm['x'] + 1, rm['x'] + rm['w'] - 6):
+                if not self._roomy(cx - 1, cx + 5, f):
+                    continue
+                for (c, r) in seen:
+                    if c != cx + 2 or r + 1 == f:
+                        continue
+                    nf = r + 1
+                    if not all((cc, nf - 1) in seen for cc in range(cx - 1, cx + 6)):
+                        continue
+                    lo, hi = min(f, nf), max(f, nf)
+                    if self._fixed(cx - 1, cx + 5, lo - 1, hi, True):
+                        continue
+                    score = abs(nf - f) * 10 + abs(cx - (rm['x'] + rm['w'] // 2))
+                    if best is None or score < best[0]:
+                        best = (score, cx, nf)
+            if best:
+                _, cx, nf = best
+                lo, hi = min(f, nf), max(f, nf)
+                self.objects = [o for o in self.objects if not (o['type'] in ('heart', 'chest') and not o['props'].get('secret') and cx - 1 <= o['tx'] <= cx + 5 and lo - 1 <= o['row'] <= hi)]
+                for ff in (f, nf):
+                    for r_ in (ff - 1, ff - 2, ff - 3):
+                        for c_ in range(cx - 1, cx + 6):
+                            self.g[r_][c_] = EMPTY
+                self.link(cx, lo, hi)
+                return True
+        return False
+
+    def _roomy(self, c0: int, c1: int, f: int) -> bool:
+        return all(self.g[f][c] in (ROCK, BRICK) and self.g[f - 8][c] == EMPTY for c in range(c0, c1 + 1))
 
     def _open_floor(self, c0: int, c1: int, f: int) -> bool:
         return all(self.g[r][c] == EMPTY for c in range(c0, c1 + 1) for r in (f - 1, f - 2, f - 3)) and all(self.g[f][c] in (ROCK, BRICK) for c in range(c0, c1 + 1))
@@ -611,8 +738,20 @@ class Route:
     def __init__(self, m: Map, x: int, f: int):
         self.m, self.x, self.f = m, x, f
 
-    def _mark(self, label: str, w: int) -> None:
+    sky = False
+
+    def _mark(self, label: str, w: int, vertical: bool = False) -> None:
         self.m.marks.append((label, self.x, self.f - 8))
+        if self.sky and not vertical:
+            # open air: no roof, no back wall (the desert sky shows)
+            m, x0, f = self.m, self.x, self.f
+            m.carve(x0, 2, w, f - 9 - 2 + 0, 0)
+            m.g[f - 10][x0:x0 + w] = [EMPTY] * w
+            for r in range(2, f):
+                for c in range(x0, x0 + w):
+                    m.back[r][c] = 0
+                    if m.g[r][c] in (BRICK,) and r < f - 1 and c in (x0 - 1, x0 + w):
+                        pass
 
     # ---- plain rooms
     def corridor(self, w: int, h: int = 9, style: int = B_TOMB, label: str = '', torches: bool = True) -> int:
@@ -722,7 +861,7 @@ class Route:
         m.room(x0, f - h, w, h, B_HALL)
         m.ledge(x0 + 5, f - 4, 5, ONEWAY)
         m.ledge(x0 + w - 10, f - 4, 5, ONEWAY)
-        m.ledge(x0 + w // 2 - 3, f - 7, 6, ONEWAY)
+        m.ledge(x0 + w // 2 - 4, f - 7, 8, ONEWAY)
         for tx in (x0 + 6, x0 + w - 7, x0 + w // 2):
             m.torch(tx, f - h + 4)
         self._mark(label, w)
@@ -748,7 +887,7 @@ class Route:
                 m.ledge(x0 + 1, row, 5, ONEWAY if k % 3 else BRICK)
         for k in range(2, n, 3):
             m.torch(x0 + (3 if k % 2 else w - 4), f - 3 * k - 3)
-        self._mark(label, w)
+        self._mark(label, w, vertical=True)
         self.x += w
         self.f = top
         return x0
@@ -759,7 +898,7 @@ class Route:
         m.room(x0 + 4, f - 9, w - 4, depth + 9, B_SHAFT)
         # wooden ledges down the right wall (a chest alcove half way)
         m.ledge(x0 + w - 5, f + depth // 2, 4, ONEWAY)
-        self._mark(label, w)
+        self._mark(label, w, vertical=True)
         self.x += w
         self.f = f + depth
         return x0
@@ -792,6 +931,87 @@ class Route:
         self._mark(label, w)
         self.x += w
         return x0
+
+    def stalls(self, w: int, h: int = 9, label: str = 'stalls') -> int:
+        """A market street: stalls with awnings (wood), collapsed ones, rubble."""
+        m, x0, f = self.m, self.x, self.f
+        m.room(x0, f - h, w, h, B_HALL)
+        x = x0 + 5
+        k = 0
+        while x < x0 + w - 7:
+            if k % 3 == 2:  # collapsed stall: a slab on rubble
+                m.put(x, f - 1, 3, 1, BRICK)
+                m.put(x + 1, f - 2, 1, 1, BRICK)
+            else:
+                m.put(x, f - 2, 3, 2, BRICK)  # counter block
+                m.ledge(x - 1, f - 5, 5, ONEWAY)  # awning
+            x += 9 + (k % 2) * 2
+            k += 1
+        self._mark(label, w)
+        self.x += w
+        return x0
+
+    def temple(self, w: int = 40, h: int = 12, label: str = 'temple') -> int:
+        """A symmetric hall: balconies, hanging pillars, a stepped dais in the middle, braziers."""
+        m, x0, f = self.m, self.x, self.f
+        m.room(x0, f - h, w, h, B_HALL)
+        cx = x0 + w // 2
+        m.put(cx - 4, f - 1, 8, 1, BRICK)
+        m.put(cx - 2, f - 2, 4, 1, BRICK)
+        for off in (-12, 11):
+            m.put(cx + off, f - 3, 2, 3, PILLAR)
+        for off in (-7, 6):
+            m.put(cx + off, f - h, 2, 3, PILLAR)
+        m.ledge(x0 + 1, f - 6, 6, ONEWAY)
+        m.ledge(x0 + 8, f - 3, 3)
+        m.ledge(x0 + w - 7, f - 6, 6, ONEWAY)
+        m.ledge(x0 + w - 11, f - 3, 3)
+        for tx in (x0 + 4, cx - 8, cx + 8, x0 + w - 5):
+            m.torch(tx, f - h + 4)
+        self._mark(label, w)
+        self.x += w
+        return x0
+
+    def boss_arena(self, w: int = 60, h: int = 16, label: str = 'boss') -> int:
+        """Three tiers: the floor, two wooden balconies and a high central bridge; a pit of spikes under the
+        bridge ends, torches high up. Gates are placed by the level."""
+        m, x0, f = self.m, self.x, self.f
+        m.room(x0, f - h, w, h, B_HALL)
+        cx = x0 + w // 2
+        m.ledge(x0 + 6, f - 4, 8, ONEWAY)
+        m.ledge(x0 + w - 14, f - 4, 8, ONEWAY)
+        m.ledge(x0 + 17, f - 8, 7, ONEWAY)
+        m.ledge(x0 + w - 24, f - 8, 7, ONEWAY)
+        m.ledge(cx - 5, f - 11, 10, ONEWAY)
+        for off in (-22, 20):
+            m.put(cx + off, f - h, 2, 4, PILLAR)
+        for tx in range(x0 + 6, x0 + w - 4, 12):
+            m.torch(tx, f - h + 5)
+        self._mark(label, w)
+        self.x += w
+        return x0
+
+    def _stand(self, c: int, f: int) -> int:
+        """The nearest column to c with solid floor and clear air (not over a pit, hole or inside a block)."""
+        m = self.m
+        for d in range(0, 12):
+            for cc in (c + d, c - d):
+                if 0 < cc < m.w - 1 and m.g[f][cc] in (ROCK, BRICK) and m.g[f - 1][cc] == EMPTY and m.g[f - 2][cc] == EMPTY                         and m.g[f][cc - 1] in (ROCK, BRICK) and m.g[f][cc + 1] in (ROCK, BRICK) and not any(o['tx'] == cc and o['w'] == 0 and o['row'] == f for o in m.objects):
+                    return cc
+        return c
+
+    def pack(self, x0: int, w: int, f: int, kinds: list[str], n: int | None = None, fly: list[str] | None = None) -> None:
+        """Spread enemies evenly across a span (floor foes, then flyers); never over a pit."""
+        n = n or len(kinds)
+        for i in range(n):
+            self.m.enemy(kinds[i % len(kinds)], self._stand(x0 + 3 + (w - 6) * (i + 1) // (n + 1), f), f)
+        for i, k in enumerate(fly or []):
+            self.m.flyer(k, x0 + 5 + (w - 10) * (i + 1) // (len(fly) + 1), f - 5)
+
+    def loot(self, x0: int, w: int, f: int, pots: int = 2, coin_row: int = 1) -> None:
+        for i in range(pots):
+            self.m.pot(self._stand(x0 + 3 + (w - 6) * (i + 1) // (pots + 1), f), f)
+        self.m.coins(range(x0 + 4, x0 + w - 3, 3), f, coin_row)
 
     def exit_hall(self, w: int = 18, h: int = 9) -> int:
         m, x0, f = self.m, self.x, self.f

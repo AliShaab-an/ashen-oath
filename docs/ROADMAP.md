@@ -151,7 +151,7 @@ From the second play-test (iPhone 17 and Galaxy A30):
 - Shattering chests and crates; bodies that stay and can be knocked around (D14).
 - New animals: Tomb Bat, Desert Jackal, Sand Cobra (D15).
 
-## Phase 10c: level overhaul, World 1 (in progress, 1-1 done as the reference)
+## Phase 10c: level overhaul, World 1 (done: 1-1 .. 1-10 rebuilt)
 
 From the third play-test: levels were short (~21 s), 50-60% solid, one strip, flat terrain.
 - **Room-chunk builder** `scripts/levels/rooms.py` replaces ground "runs": hand-designed chunks (wake room,
@@ -167,7 +167,16 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
 - **Engine**: back-wall layer, one-way planks (down drops through), darkness with light pools around Rakan and
   torches, foreground silhouettes (parallax 1.15), camera with look-ahead, vertical dead zone, up/down peek and
   fall look-ahead; backdrop clamped so no band shows at any map height; compact HUD.
-- **Next** (after sign-off): 1-2 ... 1-9 and the two-phase Warden arena with the same builder; moving stone platforms.
+- **1-2 .. 1-10** (after sign-off on 1-1), `scripts/levels/world1_v2.py`, each with its own identity and a pacing
+  script in its docstring: Tomb 1-2/1-3 (narrow corridors, timed plates, shafts, maul vault with cracked walls and a
+  lever gate), Market 1-4/1-5 (open sky, wide rooftops over pits, collapsed stalls, cellars with quicksand, the
+  javelin shrine), Temple 1-6/1-7 (12-tall symmetric halls, levers and gates, fire, carrion birds, shield guards),
+  Bridges 1-8 (long rope bridges, wind, crumbling planks, drops and towers), King's Road 1-9 (all of it, ends at the
+  Warden's gate), Warden 1-10 (approach, shrine, sealed three-tier 60x16 arena with fire jets and balconies, exit).
+  All pass the reachability solver; 8-14 chests (Warden 5), 2 secrets (cracked wall + false wall), 1-4 checkpoints.
+  Maps are 228-544 tiles wide, 37-54% solid (open-air levels and tall temple halls sit above the 35% of 1-1).
+- **Not done**: moving stone platforms; Warden phase 2 only changes the boss, the arena itself does not change.
+- `npm run gen:levels` rebuilds everything (about 2 minutes); overview PNGs are in `docs/overview/`.
 
 ## Phase 11: World 2, Mirefen the Drowned Wood (planned)
 
