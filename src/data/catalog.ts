@@ -26,7 +26,7 @@ export const RAKAN_RAMPS: Record<'cloak' | 'scarf' | 'leather', Ramp> = {
 
 // ------------------------------------------------------------------ armors
 
-export type ArmorStat = 'health' | 'speed' | 'armor' | 'ash' | 'ability' | 'gold';
+export type ArmorStat = 'health' | 'speed' | 'armor' | 'ash' | 'ability' | 'gold' | 'dash';
 
 export interface ArmorDef {
   id: string;
@@ -57,6 +57,7 @@ export const STAT_LABEL: Record<ArmorStat, (v: number) => string> = {
   ash: (v) => `+${v}% Ash meter gain`,
   ability: (v) => `+${v}% ability damage`,
   gold: (v) => `+${v}% gold`,
+  dash: (v) => `+${v}% faster dash recharge`,
 };
 
 // ------------------------------------------------------------------ weapon versions

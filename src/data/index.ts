@@ -71,7 +71,7 @@ export interface WeaponDef {
   plunge: AttackDef;
 }
 
-export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper';
+export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper' | 'champion';
 
 export interface EnemyDef {
   name: string;
@@ -102,7 +102,7 @@ export interface EnemyDef {
 }
 
 export const WEAPONS = weaponsJson as Record<string, WeaponDef>;
-export const WEAPON_ORDER = ['khopesh', 'maul', 'javelins'];
+export const WEAPON_ORDER = ['khopesh', 'maul', 'javelins', 'sayf'];
 export const ENEMIES = enemiesJson as Record<string, EnemyDef>;
 
 export function enemyDef(id: string): EnemyDef {
@@ -159,6 +159,9 @@ export const WORLD2: LevelDef[] = [
   { id: 'valley5', num: '2-5', name: 'The Tower Fort', map: 'valley5.json', bg: 'valley', tint: 0xb0a0d0, music: 'fortress', night: true, intro: 'Climb the tower. The Gatekeeper holds the top.' },
   { id: 'valley6', num: '2-6', name: 'Night Raid', map: 'valley6.json', bg: 'valley', tint: 0x7c88c8, music: 'oasis', night: true, veil: 0.68, stealth: true, intro: 'The patrols see by torchlight. Stay in the dark, or be quick.' },
   { id: 'valley7', num: '2-7', name: 'Rams and Ramparts', map: 'valley7.json', bg: 'valley', tint: 0xe0b898, music: 'fortress', intro: 'Bring the ram to the gate. Silence the walls that burn it.' },
+  { id: 'valley8', num: '2-8', name: 'The Shrine of the Oath', map: 'valley8.json', bg: 'valley', tint: 0xb8a8e8, music: 'oasis', night: true, veil: 0.4, intro: 'A trial of the old order. Earn the sword of the promise.' },
+  { id: 'valley9', num: '2-9', name: 'The Great Gate', map: 'valley9.json', bg: 'valley', tint: 0xd8a890, music: 'fortress', intro: 'It cannot be broken. Take hold of it.' },
+  { id: 'valley10', num: '2-10', name: 'The Stone-Helm Champion', map: 'valley10.json', bg: 'underground', theme: 3, tint: 0xff9070, music: 'boss', intro: 'Inside the citadel. The pact\'s champion waits.' },
 ];
 
 /** Every playable level in order: World 1 then World 2 (a level index is a position in this list). */

@@ -34,20 +34,20 @@ export class ResultsScene extends Phaser.Scene {
     makeChestTexture(this);
     const r = this.r;
     const tr = r.trial;
-    const last = !tr && r.levelIndex === 9; // the end of World 1 (World 2 follows level by level)
+    const last = !tr && (r.levelIndex === 9 || r.levelIndex === 19); // the end of a world
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.78).setDepth(DEPTH.hud);
     panel(this, GAME_W / 2, GAME_H / 2, 320, 200);
     const t = (x: number, y: number, s: string, color = '#E8DEC4', size = '8px', ox = 0.5): Phaser.GameObjects.Text =>
       this.add.text(x, y, s, { ...FONT, fontSize: size, color }).setOrigin(ox, 0.5).setDepth(DEPTH.hud + 2);
     const L = ALL_LEVELS[r.levelIndex];
-    t(GAME_W / 2, 20, tr ? (tr.newBest ? 'NEW BEST STREAK!' : 'THE RUN ENDS') : last ? 'THE OATH IS KEPT' : 'LEVEL COMPLETE', '#FF6E28', '14px');
+    t(GAME_W / 2, 20, tr ? (tr.newBest ? 'NEW BEST STREAK!' : 'THE RUN ENDS') : last ? (r.levelIndex === 9 ? 'THE OATH IS KEPT' : 'THE VALLEY IS FREE') : 'LEVEL COMPLETE', '#FF6E28', '14px');
     t(
       GAME_W / 2,
       35,
       tr
         ? `Trial of the Sands  -  ${tr.streak} room${tr.streak === 1 ? '' : 's'} cleared  (best ${Math.max(tr.best, tr.streak)})`
         : last
-          ? 'World 1 complete. The Ember Gate opens on the Valley of Fortresses.'
+          ? r.levelIndex === 9 ? 'World 1 complete. The Ember Gate opens on the Valley of Fortresses.' : 'World 2 complete. Azhar fled to the Crimson Plain.'
           : `${L!.num}  ${L!.name}`,
       last ? '#C8A0FF' : '#B08048',
     );
@@ -105,7 +105,7 @@ export class ResultsScene extends Phaser.Scene {
     shardIcon(this, x1 + 3, y, DEPTH.hud + 2);
     t(x1 + 10, y, `+${r.shards * mult}`, '#FF9EC0', '8px', 0);
     y += 14;
-    if (last) t(GAME_W / 2, y, 'Nizar burns somewhere beyond the gate. Follow Azhar into the valley.', '#B08048');
+    if (last) t(GAME_W / 2, y, r.levelIndex === 9 ? 'Nizar burns somewhere beyond the gate. Follow Azhar into the valley.' : 'Nizar burns on. World 3 is coming.', '#B08048');
     if (r.sealed) this.add.sprite(GAME_W / 2 + 140, 70, 'chest', 3).setDepth(DEPTH.hud + 2).setScale(2);
     this.buildMenu(y + 14);
   }

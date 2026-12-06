@@ -75,12 +75,28 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   carving of a warrior and a boy holding one spear (1-7). Picked up once (a 1-2 line caption), saved in
   `save.memories`, shown as "Memories X/3" on the World 1 level select. Captions live in
   `src/data/story.json` (`memories`); levels place them with `Map.secret_pocket(..., memory=id)`.
-- **PLANNED, not built - World 2, The Valley of Fortresses.** An oasis valley with a chain of
-  fortresses held by pact-bound forces. In 2-8 Rakan earns **Sayf al-Ahd**, a twin-tipped (forked) bronze
-  sword with the "Forked Strike" special. In 2-9, the Great Gate: Rakan tears the unbreakable gate from
-  its hinges, carries it as a shield against arrows, throws it, and it lands as a bridge over the trench.
-  2-10 is the boss inside the citadel (only 2-10 is inside it): the **Stone-Helm Champion** (a boast
-  intro, 3 phases, the helm cracks and then breaks, no gore).
+- **World 2, The Valley of Fortresses - shipped (10 levels).** An oasis valley under a night sky, a chain of mudbrick
+  fortresses held by Azhar's pact-bound forces (grey, ember-eyed soldiers, raiders, hounds; never a real people).
+  Levels: 2-1 The Palm Road (night approach), 2-2 The Siege Camp (defend three tents in waves), 2-3 The First Fort
+  (crossfire galleries, deflect arrows), 2-4 The Cisterns (dark, shallow water), 2-5 The Tower Fort (Nizar's glimpse,
+  the Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols), 2-7 Rams and Ramparts (escort the ram),
+  2-8 The Shrine of the Oath (three trial halls; earn Sayf al-Ahd), 2-9 The Great Gate (grip, pull, carry, throw, bridge),
+  2-10 The Stone-Helm Champion (the only level inside the citadel).
+  New enemies (`enemies.json`, same telegraphed AI): Pact Raider (hops back from a swing), Spear Guard (long thrust,
+  frontal block), Wall Archer (volleys of three), Oil Pourer (burning column, glow marks it), Siege Brute (charge that
+  shatters cracked stone), Ember Hound (pack call), the Gatekeeper (halberd slam, shield bash, calls two Spear Guards
+  at half health) and the Stone-Helm Champion (3 phases: duel, pact, helm split).
+  **Sayf al-Ahd** (`weapons.json`, 4th family): twin-tipped forked bronze sword, a faster combo with a taller hitbox, special
+  **Forked Strike** (two arcs hit two foes, arrows caught by it split in two and both go home). Found at the 2-8 shrine,
+  forged in the shop (Flame Sayf: burn, Wind Sayf: swift). It reuses the khopesh pose art (a tinted slash), not new Rakan frames.
+  **The Great Gate (2-9):** attacks, javelins and the maul bounce off it; UP (or standing still) grips it, mashing ATTACK
+  pulls until the chains burst; carrying it (slower, no jump/dash/special, ATTACK throws) blocks arrows and oil from the
+  front; thrown inside the throw zone it flattens foes, smashes the cracked barricade and lands across the trench as a
+  bridge. Input is `Input.carry` ('pull' | 'carry'); the scene counts attack presses in `Input.presses`.
+  **Memories (World 2):** a small sandal, ember-scorched (2-3); a sling Nizar made from a palm rope (2-6); a note scratched
+  in mudbrick, "Father will come." (2-8). Shown as "Memories X/3" on the World 2 page.
+  **Gear:** Valley Scout armor (stat `dash`: faster dash recharge), Palm Sprite companion (gathers gold from far away).
+  Ending: the Champion falls, the ember leaves him, Azhar's laugh echoes and he flees with Nizar to the Crimson Plain.
 - **PLANNED, not built - World 3, The Crimson Plain.** Rakan finds Nizar and frees his name from the
   fire. Final boss: a giant three-headed infernal red camel (no rider) that summons soldiers. In 3-9
   Rakan is badly wounded; in 3-10 the player controls **NIZAR** with a new weapon, the **Spear of Dawn**

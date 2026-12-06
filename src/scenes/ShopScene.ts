@@ -101,8 +101,8 @@ export class ShopScene extends Phaser.Scene {
     const items = this.items();
     // grid (left)
     panel(this, GRID_X + GRID_W / 2, 119, GRID_W, 150, DEPTH.hud);
-    const cols = this.tab === 'weapons' ? 3 : 2;
-    const w = this.tab === 'weapons' ? 56 : 84;
+    const cols = this.tab === 'weapons' ? WEAPON_ORDER.length : 2;
+    const w = this.tab === 'weapons' ? 41 : 84;
     const specs: ButtonSpec[] = items.map((it) => ({
       label: it.label,
       sub: it.sub,
@@ -122,7 +122,7 @@ export class ShopScene extends Phaser.Scene {
     else if (items[0]) this.showItem(items[0]);
     if (this.tab === 'weapons') {
       WEAPON_ORDER.forEach((wid, c) => {
-        const cx = GRID_X + GRID_W / 2 + (c - 1) * (w + 3);
+        const cx = GRID_X + GRID_W / 2 + (c - (WEAPON_ORDER.length - 1) / 2) * (w + 3);
         this.add.image(cx, 52, 'weapon_icons', WEAPONS[wid]!.icon).setDepth(DEPTH.hud + 3).setAlpha(save.hasWeapon(wid) ? 1 : 0.3);
       });
     }
@@ -391,7 +391,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private companionItems(): Item[] {
-    const frames: Record<string, number> = { falcon: 0, wisp: 2, scarab: 4 };
+    const frames: Record<string, number> = { falcon: 0, wisp: 2, scarab: 4, sprite: 6 };
     return COMPANIONS.map((c) => {
       const lvl = save.data.companions[c.id] ?? 0;
       const owned = lvl > 0;

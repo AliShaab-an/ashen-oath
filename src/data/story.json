@@ -15,6 +15,16 @@
       "name": "The Hollow Warden",
       "portrait": 2,
       "color": "#B8C4D8"
+    },
+    "champion": {
+      "name": "The Stone-Helm Champion",
+      "portrait": 3,
+      "color": "#C6C2C8"
+    },
+    "azhar": {
+      "name": "Azhar of the Hollow Flame",
+      "portrait": 4,
+      "color": "#FF6E28"
     }
   },
   "talks": {
@@ -245,6 +255,88 @@
         "rakan",
         "I will not lose you again, son. Hold on."
       ]
+    ],
+    "valley8_shrine": [
+      [
+        "sefa",
+        "The Shrine of the Oath. Every Oathguard once swore here, and the order's last blade was left behind."
+      ],
+      [
+        "sefa",
+        "Azhar's pact cannot touch it. It remembers every oath sworn on it, Rakan, and it remembers yours."
+      ],
+      [
+        "rakan",
+        "A sword forked like a flame. I never saw it in the order."
+      ],
+      [
+        "sefa",
+        "It was kept for one who would carry the oath past the end. Take it. Sayf al-Ahd: the sword of the promise."
+      ]
+    ],
+    "valley8_taken": [
+      [
+        "sefa",
+        "Two tips, two arcs, one promise. Arrows that come at you will split on it, and both halves will go home."
+      ],
+      [
+        "rakan",
+        "Then let us go to the Great Gate."
+      ]
+    ],
+    "valley9_gate": [
+      [
+        "sefa",
+        "The Great Gate. Rams, javelins, maul: nothing marks it. Azhar bound it with the pact, and the pact cannot be broken from outside."
+      ],
+      [
+        "rakan",
+        "Then I will not break it."
+      ],
+      [
+        "sefa",
+        "The ember in your arm answers to the seal, Oathguard. Take hold of the gate, and pull. Hold the fire steady, and do not let go."
+      ],
+      [
+        "sefa",
+        "Carry it as a shield. They will shoot at it, but it will not fall. Beyond the barricade there is a trench. Throw it across."
+      ]
+    ],
+    "valley10_boast": [
+      [
+        "champion",
+        "Twelve fortresses went silent for me, Oathguard, and you are the first to carry a gate to my door."
+      ],
+      [
+        "champion",
+        "Azhar keeps your boy burning in the dark. He told me his name. It tastes of ember."
+      ],
+      [
+        "rakan",
+        "Say his name again and I will take that helm apart."
+      ]
+    ],
+    "valley10_end": [
+      [
+        "champion",
+        "The fire... it is leaving. I am so tired, Oathguard. Do not let it keep the others."
+      ],
+      [
+        "azhar",
+        "Ha ha ha... well fought, little Oathguard. My champion served as long as I needed him."
+      ],
+      [
+        "azhar",
+        "The boy and I go on to the Crimson Plain. Follow, if your oath has not yet run out."
+      ],
+      [
+        "rakan",
+        "Nizar! Hold on, son. I am coming."
+      ],
+      [
+        "sefa",
+        "The valley's gates are open, Rakan. The people will eat tonight. Now, the plain."
+      ]
     ]
   },
   "barks": [
@@ -259,6 +351,9 @@
   "memories": {
     "toy_horse": "A wooden toy horse, worn smooth by small hands.",
     "practice_spear": "A child's practice spear, its tip blunted with cloth.",
-    "carving": "A carving: a warrior and a boy, holding the same spear."
+    "carving": "A carving: a warrior and a boy, holding the same spear.",
+    "scorched_sandal": "A small sandal, ember-scorched.",
+    "palm_sling": "A sling Nizar made from a palm rope.",
+    "mud_note": "A note scratched in mudbrick: 'Father will come.'"
   }
 }

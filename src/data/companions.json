@@ -86,5 +86,33 @@
         "shards": 2
       }
     ]
+  },
+  "sprite": {
+    "name": "Palm Sprite",
+    "desc": "A leaf-winged spirit of the oasis. It gathers gold from far away and sometimes finds more.",
+    "cost": {
+      "gold": 700,
+      "shards": 3
+    },
+    "radius": 120,
+    "perLevelRadius": 25,
+    "findChance": 0.1,
+    "perLevelChance": 0.05,
+    "upgrade": [
+      {
+        "gold": 220
+      },
+      {
+        "gold": 400
+      },
+      {
+        "gold": 640,
+        "shards": 1
+      },
+      {
+        "gold": 950,
+        "shards": 2
+      }
+    ]
   }
 }

@@ -114,7 +114,42 @@ def portrait_warden() -> Canvas:
     return c
 
 
+def portrait_champion() -> Canvas:
+    """The Stone-Helm Champion: a whole grey stone helm with an ember-lit visor slit and a stone crest."""
+    c = Canvas(48, 48)
+    c.ell('iron', 24, 48, 21, 12)
+    c.ell('bronze', 10, 43, 7, 4)
+    c.ell('stone', 24, 22, 14, 16)
+    c.rect('stone', 11, 22, 26, 14)
+    c.rect('dark', 15, 21, 19, 4)
+    c.px('e_org', 20, 22)
+    c.px('e_org', 29, 22)
+    c.rect('stone', 22, 18, 4, 16)
+    c.line('stone', 24, 8, 24, 3, 4)
+    c.line('e_org', 16, 12, 20, 18, 1)
+    c.line('e_org', 31, 14, 28, 20, 1)
+    return c
+
+
+def portrait_azhar() -> Canvas:
+    """Azhar of the Hollow Flame: a deep hood over a face that is only ember light and shadow."""
+    c = Canvas(48, 48)
+    c.ell('cloak', 24, 49, 21, 12)
+    c.ell('dark', 24, 22, 14, 17)
+    c.rect('dark', 12, 20, 24, 20)
+    c.ell('e_red', 24, 24, 8, 9)
+    c.ell('dark', 24, 24, 6, 7)
+    c.rect('e_org', 19, 22, 3, 2)
+    c.rect('e_org', 27, 22, 3, 2)
+    c.px('e_core', 20, 22)
+    c.px('e_core', 28, 22)
+    c.line('e_org', 20, 29, 28, 29, 1)
+    c.line('e_red', 10, 12, 14, 20, 1)
+    c.line('e_red', 38, 12, 34, 20, 1)
+    return c
+
+
 if __name__ == '__main__':
     save(sheet([sefa(t).render() for t in range(6)]), OUT / 'sefa_idle.png')
-    save(sheet([p().render() for p in (portrait_sefa, portrait_rakan, portrait_warden)]), OUT / 'portraits.png')
+    save(sheet([p().render() for p in (portrait_sefa, portrait_rakan, portrait_warden, portrait_champion, portrait_azhar)]), OUT / 'portraits.png')
     print('sefa_idle.png portraits.png')

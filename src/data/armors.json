@@ -230,5 +230,47 @@
       "#5C1828",
       "#3A0E1A"
     ]
+  },
+  "scout": {
+    "name": "Valley Scout",
+    "desc": "Light valley leathers and a palm-green scarf. Your dash recharges faster.",
+    "stat": "dash",
+    "base": 12,
+    "perLevel": 6,
+    "cost": {
+      "gold": 900,
+      "shards": 3
+    },
+    "upgrade": [
+      {
+        "gold": 260
+      },
+      {
+        "gold": 480
+      },
+      {
+        "gold": 720,
+        "shards": 1
+      },
+      {
+        "gold": 1100,
+        "shards": 2
+      }
+    ],
+    "cloak": [
+      "#8CCB5A",
+      "#5E9A3C",
+      "#34622A"
+    ],
+    "scarf": [
+      "#F0D488",
+      "#C89A48",
+      "#7A5A28"
+    ],
+    "leather": [
+      "#8A6A44",
+      "#5E4430",
+      "#34261A"
+    ]
   }
 }

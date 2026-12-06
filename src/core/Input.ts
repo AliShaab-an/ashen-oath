@@ -30,6 +30,13 @@ export class Input {
   readonly down: Record<Action, boolean> = blank();
   /** While a conversation is on screen the hero ignores every button. */
   locked = false;
+  /**
+   * The Great Gate (2-9). 'pull': Rakan grips the gate, only the attack button counts (it is the mash);
+   * 'carry': jump, dash, specials and parry are disabled and the attack button throws. Presses of attack are
+   * counted in `presses` (the scene reads and clears them) instead of reaching the hero.
+   */
+  carry: 'none' | 'pull' | 'carry' = 'none';
+  presses = 0;
 
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard;
@@ -47,7 +54,17 @@ export class Input {
   /** Call once per frame with the current game time. */
   update(now: number): void {
     for (const a of ACTIONS) {
-      const isDown = !this.locked && (this.touch[a] || (this.keys[a]?.some((k) => k.isDown) ?? false));
+      let isDown = !this.locked && (this.touch[a] || (this.keys[a]?.some((k) => k.isDown) ?? false));
+      if (this.carry !== 'none') {
+        if (a === 'attack') {
+          if (isDown && !this.prevDown[a]) this.presses++;
+          this.prevDown[a] = isDown;
+          this.down[a] = false;
+          continue;
+        }
+        const blocked = a === 'jump' || a === 'dash' || a === 'parry' || a === 'special' || a === 'ability1' || a === 'ability2' || a === 'swap';
+        if (blocked || (this.carry === 'pull' && a !== 'up')) isDown = false;
+      }
       if (isDown && !this.prevDown[a]) this.pressedAt[a] = now;
       this.prevDown[a] = isDown;
       this.down[a] = isDown;
@@ -72,6 +89,7 @@ export class Input {
   }
 
   reset(): void {
+    this.presses = 0;
     this.touch = blank();
     this.pressedAt = blank(-1e9);
   }

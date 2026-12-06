@@ -42,7 +42,7 @@ export class Companion extends Phaser.GameObjects.Sprite {
   }
 
   private static baseFrame(id: string): number {
-    return id === 'falcon' ? 0 : id === 'wisp' ? 2 : 4;
+    return id === 'falcon' ? 0 : id === 'wisp' ? 2 : id === 'sprite' ? 6 : 4;
   }
 
   get cooldown(): number {
@@ -53,11 +53,11 @@ export class Companion extends Phaser.GameObjects.Sprite {
   }
   /** Sand Scarab: gold within this distance flies to Rakan. */
   get magnetRadius(): number {
-    return this.def.id === 'scarab' ? (this.def.radius ?? 90) + (this.def.perLevelRadius ?? 0) * (this.level - 1) : 0;
+    return this.def.id === 'scarab' || this.def.id === 'sprite' ? (this.def.radius ?? 90) + (this.def.perLevelRadius ?? 0) * (this.level - 1) : 0;
   }
   /** Sand Scarab: chance that a slain foe drops extra gold. */
   get findChance(): number {
-    return this.def.id === 'scarab' ? (this.def.findChance ?? 0) + (this.def.perLevelChance ?? 0) * (this.level - 1) : 0;
+    return this.def.id === 'scarab' || this.def.id === 'sprite' ? (this.def.findChance ?? 0) + (this.def.perLevelChance ?? 0) * (this.level - 1) : 0;
   }
 
   /** Snap next to Rakan (respawn / level start). */
@@ -93,6 +93,7 @@ export class Companion extends Phaser.GameObjects.Sprite {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.setFlipX(p.facing < 0);
+    if (this.def.id === 'sprite') return; // the Palm Sprite only gathers gold (GameScene reads magnetRadius)
     if (now < this.nextAct || p.dead) return;
     const target = this.nearest(this.def.id === 'falcon' ? 150 : (this.def.range ?? 140));
     if (!target) return;

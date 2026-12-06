@@ -440,5 +440,32 @@
     "hitstunMs": 0,
     "knockbackResist": 0.9,
     "coins": 20
+  },
+  "stone_helm_champion": {
+    "name": "The Stone-Helm Champion",
+    "kind": "champion",
+    "hp": 42,
+    "body": {
+      "w": 22,
+      "h": 42
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 44,
+    "sight": 260,
+    "attackRange": 96,
+    "windupMs": 800,
+    "attackMs": 300,
+    "lungeSpeed": 70,
+    "recoverMs": 800,
+    "damage": 30,
+    "hitbox": {
+      "x": 6,
+      "y": -40,
+      "w": 74,
+      "h": 36
+    },
+    "hitstunMs": 0,
+    "knockbackResist": 0.95,
+    "coins": 30
   }
 }

@@ -140,6 +140,38 @@ class ValleyRoute(Route):
         self.x += w
         return x0
 
+    def trial(self, w: int, group: str, label: str = 'trial hall') -> int:
+        """A trial hall: gates close behind Rakan until every foe inside has fallen (the 'lockzone')."""
+        m, x0, f = self.m, self.x, self.f
+        m.room(x0, f - 9, w, 9, B_HALL)
+        m.ledge(x0 + 8, f - 4, 8, ONEWAY)
+        m.ledge(x0 + w - 16, f - 4, 8, ONEWAY)
+        m.ledge(x0 + w // 2 - 4, f - 7, 8, ONEWAY)
+        m.gate(x0 + 1, f - 9, 9, group)
+        m.gate(x0 + w - 2, f - 9, 9, group)
+        m.obj('lockzone', x0 + 3, f - 9, w=w - 6, h=9, group=group)
+        self._mark(label, w)
+        self.x += w
+        return x0
+
+    def trench_gap(self, left: int = 16, span: int = 9, right: int = 18, depth: int = 14, label: str = 'the trench') -> int:
+        """A deep trench too wide to jump (9 columns) with stakes at the bottom. The thrown Great Gate lands across
+        it ('gatebridge'); the solver is told those cells are floor."""
+        m, x0, f = self.m, self.x, self.f
+        w = left + span + right
+        m.room(x0, f - 9, w, 9, B_HALL)
+        gx = x0 + left
+        m.carve(gx, f, span, depth, B_CRYPT)
+        for c in range(gx - 1, gx + span + 1):
+            m.line(c, f + depth, BRICK)
+        m.obj('spikes', gx, f + depth, w=span, h=1)
+        for c in range(gx, gx + span):
+            m.support.add((c, f))
+        m.obj('gatebridge', gx, f, w=span, h=2)
+        self._mark(label, w)
+        self.x += w
+        return x0
+
 
 class ValleyMap(Map):
     def lamp(self, x: int, row: int) -> None:
@@ -390,7 +422,7 @@ def valley3() -> Map:
     x = r.exit_hall(18)
     m.say(r._stand(x + 3, S), S, 'Past the fort stands the tower. Climb it.')
     m.finish_sky(F)
-    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='scorched_sandal')
 
 
 # ============================================================================ 2-4
@@ -570,7 +602,7 @@ def valley6() -> Map:
     x = r.exit_hall(18)
     m.say(r._stand(x + 3, S), S, 'The raid is done. The great gate is near.')
     m.finish_sky(F)
-    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='palm_sling')
 
 
 # ============================================================================ 2-7
@@ -637,7 +669,150 @@ def valley7() -> Map:
     return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
 
 
-ALL = {f.__name__: f for f in (valley1, valley2, valley3, valley4, valley5, valley6, valley7)}
+# ============================================================================ 2-8
+def valley8() -> Map:
+    """2-8 The Shrine of the Oath.
+    A trial of the old order. Pacing: intro -> stalls -> rest -> TRIAL ONE (gates close; raiders and hounds) -> rest ->
+    TRIAL TWO (spear guards and archers on the planks) -> rest -> TRIAL THREE (a brute, a raider, an archer) -> the
+    shrine hall: Sefa, and the pedestal of SAYF AL-AHD (the level's weapon pickup) -> a short road -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('valley8', 560, 56, F, S, 78)
+    x = r.road(20)
+    spawn(m, x + 3, S)
+    m.say(r._stand(x + 9, S), S, 'The Shrine of the Oath lies behind three trials. The gates close until the hall is clear.')
+    r.loot(x, 20, S, 1)
+    x = r.stalls(38, label='pilgrim road')
+    m.enemy(RAIDER, r._stand(x + 12, S), S)
+    m.enemy(SPEAR, r._stand(x + 26, S), S)
+    m.chest(x + 33, S)
+    x = r.shrine(14)
+    x = r.corridor(8, 9, B_HALL, label='first gate', torches=False)
+    x = r.trial(40, 'lock1', 'trial one')
+    for off, k in ((10, RAIDER), (18, RAIDER), (26, HOUND), (30, HOUND)):
+        m.enemy(k, r._stand(x + off, S), S)
+    m.chest(x + 34, S)
+    x = r.shrine(14)
+    x = r.trial(44, 'lock2', 'trial two')
+    m.enemy(SPEAR, r._stand(x + 12, S), S)
+    m.enemy(SPEAR, r._stand(x + 30, S), S)
+    m.enemy(WARCH, x + 8, S - 4)
+    m.enemy(WARCH, x + 44 - 10, S - 4)
+    m.chest(x + 22, S - 7)
+    x = r.shrine(14)
+    x = r.trial(46, 'lock3', 'trial three')
+    m.enemy(BRUTE, r._stand(x + 30, S), S)
+    m.enemy(RAIDER, r._stand(x + 12, S), S)
+    m.enemy(WARCH, x + 10, S - 4)
+    m.chest(x + 24, S - 7)
+    x = r.shrine(14)
+    x = r.corridor(26, 9, B_HALL, label='the shrine', torches=False)
+    m.obj('npc', x + 5, S, talk='valley8_shrine')
+    m.obj('shrine', x + 14, S, weapon='sayf')
+    r.loot(x, 26, S, 1)
+    x = r.road(18, label='the way out')
+    x = r.exit_hall(18)
+    m.say(r._stand(x + 3, S), S, 'The sword of the promise is yours. The Great Gate is next.')
+    m.finish_sky(F)
+    return finish(m, r, F, 9, 5, [(1, 'crack'), (2, 'fake')], memory='mud_note')
+
+
+# ============================================================================ 2-9
+def valley9() -> Map:
+    """2-9 The Great Gate (set piece).
+    Pacing: intro (Sefa) -> stalls -> rampart -> rest -> THE GATE: it will not break (attacks, javelins and the maul
+    bounce off); take hold (UP) and PULL (mash ATTACK) until the chains burst -> rest beyond the gate -> CARRY it through
+    the courtyard (slower, no jump or dash, it blocks arrows and oil from the front) -> at the barricade THROW it
+    (ATTACK): it flattens what stands in its way, smashes the barricade and lands across the deep trench as a bridge ->
+    cross into the citadel -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('valley9', 600, 56, F, S, 79)
+    x = r.road(22)
+    spawn(m, x + 3, S)
+    m.obj('npc', x + 11, S, talk='valley9_gate')
+    r.loot(x, 22, S, 1)
+    x = r.stalls(40, label='siege road')
+    m.enemy(SPEAR, r._stand(x + 12, S), S)
+    m.enemy(RAIDER, r._stand(x + 28, S), S)
+    m.chest(x + 33, S)
+    x = r.rampart(36, label='outer wall')
+    m.enemy(WARCH, r._stand(x + 10 + 16 - 3, S - 4), S - 4)
+    m.chest(x + 10 + 16 - 3, S - 8)
+    x = r.shrine(14)
+    x = r.road(34, label='the gate plaza')
+    gate_col = x + 26
+    m.obj('greatgate', gate_col, S)
+    m.say(r._stand(x + 6, S), S, 'The Great Gate. Nothing will break it. Take hold of it: stand close and press UP.')
+    m.chest(x + 12, S)
+    x = r.road(8, label='beyond the gate')
+    x = r.shrine(14)
+    m.say(r._stand(x + 2, S), S, 'Carry the gate in front of you. Arrows and oil will not pass it. Attack throws it, at the barricade.')
+    x = r.ramroad(112, label='the courtyard')
+    for off, k in ((12, SPEAR), (28, RAIDER), (44, SPEAR), (60, BRUTE), (74, SPEAR), (88, RAIDER), (98, HOUND)):
+        m.enemy(k, r._stand(x + off, S), S)
+    for off, k in ((20, POUR), (30, WARCH), (52, WARCH), (64, POUR), (82, WARCH), (96, WARCH)):
+        px = x + off
+        if m.g[S - 6][px] == ONEWAY:
+            m.enemy(k, px, S - 6)
+    m.chest(x + 56, S - 6)
+    m.obj('throwzone', x + 86, S - 7, w=18, h=8)
+    bar = x + 108
+    m.put(bar, S - 7, 3, 7, CRACK)  # the barricade
+    m.coins(range(x + 8, x + 100, 6), S, 1)
+    x = r.trench_gap(14, 9, 18)
+    m.chest(x + 6, S)
+    x = r.shrine(14)
+    x = r.exit_hall(18)
+    m.say(r._stand(x + 3, S), S, 'Across the bridge, the citadel. The champion waits.')
+    m.finish_sky(F)
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
+
+
+# ============================================================================ 2-10
+def valley10() -> Map:
+    """2-10 The Stone-Helm Champion (inside the citadel, the only level that is).
+    Pacing: the citadel gate -> hall (guards) -> trap corridor -> rest: shrine -> the boss arena (three tiers; gates
+    close; the Champion's boast, three phases: duel, pact, helm split) -> the way out. The level ends with his fall,
+    the ember leaving him, and Azhar's laughter.
+    """
+    F = [16, 36, 52]
+    U, M, L = F
+    m, r = begin('valley10', 300, 58, F, M, 80)
+    r.sky = False
+    m.chest_range = (3, 14)
+    x = r.wake_room(18, 9)
+    spawn(m, x + 3, M)
+    m.say(r._stand(x + 8, M), M, "The citadel. Azhar bound the valley's champion here, and he never lost a fight.")
+    x = r.corridor(14, 9)
+    x = r.hall(30, 9)
+    r.pack(x, 30, M, [SPEAR, RAIDER, WARCH], 3)
+    m.chest(x + 27, M - 6)
+    x = r.corridor(10, 9)
+    x = r.trap_corridor(30, 9, label='gauntlet')
+    for i, off in enumerate((8, 16)):
+        m.obj('spiketrap', x + off, M, w=3, h=1, offset=i * 1000)
+    r.pack(x, 30, M, [SPEAR, HOUND], 2)
+    x = r.corridor(8, 9)
+    x = r.shrine(16)
+    m.say(r._stand(x + 3, M), M, 'Parry his overhead blow. After a charge into stone he is open. The fork cuts both ways.')
+    x = r.corridor(12, 9)
+    ax = r.x
+    m.gate(ax, M - 16, 16, 'arena')
+    x = r.boss_arena(60, 16)
+    m.gate(x + 59, M - 16, 16, 'arena')
+    m.obj('arena', x, M - 16, w=60, h=16)
+    m.enemy('stone_helm_champion', x + 40, M)
+    m.coins(range(x + 8, x + 12, 2), M - 4, 1)
+    m.chest(x + 30, M - 11)
+    x = r.corridor(8, 9)
+    x = r.exit_hall(18, 9)
+    return finish(m, r, F, 9, 1, [(2, 'crack'), (0, 'fake')])
+
+
+ALL = {f.__name__: f for f in (valley1, valley2, valley3, valley4, valley5, valley6, valley7, valley8, valley9, valley10)}
 
 if __name__ == '__main__':
     names = sys.argv[1:] or list(ALL)

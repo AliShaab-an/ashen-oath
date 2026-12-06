@@ -67,6 +67,7 @@ _add('hair', '#7A4A30', '#4E2E22', '#2E1A14', '#140A08')  # Rakan's dark umber h
 _add('leaf', '#A6EA62', '#52A63C', '#2A6A2C', '#0C2A10')
 _add('wood', '#B88050', '#7E5230', '#4A2C18', '#1C0E08')
 _add('plaster', '#F6E6C2', '#DEC6A0', '#A88A60', '#3A2A1A')
+_add('stone', '#C6C2C8', '#908C98', '#5E5A68', '#1E1C26')  # the champion's helm
 _add('cloth', '#FF8E5C', '#D0482E', '#8A2418', '#2E0A08')  # plain banner / wrap cloth (no symbols)
 _add('date', '#FFB05A', '#E27A28', '#9A4A18', '#3A1A08')
 _add('hay', '#FFE890', '#E6C45A', '#A8862E', '#4A3810')

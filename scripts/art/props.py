@@ -144,6 +144,15 @@ def weapon_icons() -> list[Canvas]:
     j.line('bronze', 11, 5, 14, 2, 2)
     j.px('red', 3, 12)
     out.append(j)
+    sw = Canvas(16, 16)  # Sayf al-Ahd: forked twin-tipped blade
+    sw.line('leather', 3, 14, 6, 11, 2)
+    sw.rect('bronze', 4, 10, 4, 2)
+    sw.line('bronze', 6, 10, 12, 4, 2)
+    sw.line('bronze', 8, 10, 14, 7, 1)
+    sw.px('e_org', 9, 8)
+    sw.px('e_org', 11, 6)
+    sw.px('e_core', 13, 5)
+    out.append(sw)
     return out
 
 

@@ -574,5 +574,236 @@
       "anim": "plunge_jav",
       "damage": 2
     }
+  },
+  "sayf": {
+    "name": "Sayf al-Ahd",
+    "icon": 3,
+    "where": "The Shrine of the Oath (2-8)",
+    "special": {
+      "name": "Forked Strike",
+      "desc": "A double arc: hits two foes at once and splits arrows sent at you, sending both back.",
+      "cooldownMs": 3600,
+      "damage": 1.4
+    },
+    "upgrades": {
+      "damage": {
+        "perLevel": 0.25,
+        "costs": [
+          180,
+          340,
+          560,
+          850
+        ]
+      },
+      "speed": {
+        "perLevel": 0.07,
+        "costs": [
+          160,
+          300,
+          520,
+          800
+        ]
+      }
+    },
+    "versions": [
+      {
+        "id": "sayf",
+        "name": "Sayf al-Ahd",
+        "desc": "The sword of the oath: twin tips, ember-red grooves. Every slash is wider than a blade should be.",
+        "effect": "none",
+        "tint": "#FFFFFF",
+        "cost": {
+          "gold": 0
+        }
+      },
+      {
+        "id": "sayf_flame",
+        "name": "Flame Sayf",
+        "desc": "Hits set foes ablaze (1 damage a second for 3 s). Its Forked Strike burns both arcs.",
+        "effect": "burn",
+        "tint": "#FF5A38",
+        "cost": {
+          "gold": 950,
+          "shards": 4
+        }
+      },
+      {
+        "id": "sayf_wind",
+        "name": "Wind Sayf",
+        "desc": "25% faster swings, longer reach. Its Forked Strike pulls foes in.",
+        "effect": "swift",
+        "tint": "#9FE8D8",
+        "cost": {
+          "gold": 1500,
+          "shards": 6
+        }
+      }
+    ],
+    "combo": [
+      {
+        "anim": "attack1",
+        "fx": "slash1",
+        "frames": {
+          "startup": [
+            0,
+            0
+          ],
+          "active": [
+            1,
+            1
+          ],
+          "recovery": [
+            2,
+            3
+          ]
+        },
+        "startup": 61,
+        "active": 70,
+        "recovery": 153,
+        "damage": 1,
+        "knockback": 120,
+        "launch": 0,
+        "lunge": 70,
+        "impact": "light",
+        "hitbox": {
+          "x": 4,
+          "y": -34,
+          "w": 36,
+          "h": 32
+        },
+        "guardBreak": false
+      },
+      {
+        "anim": "attack2",
+        "fx": "slash2",
+        "frames": {
+          "startup": [
+            0,
+            0
+          ],
+          "active": [
+            1,
+            1
+          ],
+          "recovery": [
+            2,
+            3
+          ]
+        },
+        "startup": 57,
+        "active": 70,
+        "recovery": 153,
+        "damage": 1,
+        "knockback": 120,
+        "launch": 60,
+        "lunge": 70,
+        "impact": "light",
+        "hitbox": {
+          "x": 2,
+          "y": -43,
+          "w": 36,
+          "h": 40
+        },
+        "guardBreak": false
+      },
+      {
+        "anim": "attack3",
+        "fx": "slash3",
+        "frames": {
+          "startup": [
+            0,
+            1
+          ],
+          "active": [
+            2,
+            2
+          ],
+          "recovery": [
+            3,
+            4
+          ]
+        },
+        "startup": 149,
+        "active": 90,
+        "recovery": 261,
+        "damage": 2,
+        "knockback": 240,
+        "launch": 130,
+        "lunge": 150,
+        "impact": "heavy",
+        "breaksWalls": true,
+        "hitbox": {
+          "x": 2,
+          "y": -39,
+          "w": 43,
+          "h": 43
+        },
+        "guardBreak": true
+      }
+    ],
+    "air": {
+      "anim": "airattack",
+      "fx": "slashair",
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          1,
+          1
+        ],
+        "recovery": [
+          2,
+          3
+        ]
+      },
+      "startup": 55,
+      "active": 120,
+      "recovery": 150,
+      "damage": 1,
+      "knockback": 100,
+      "launch": 0,
+      "lunge": 0,
+      "impact": "light",
+      "hitbox": {
+        "x": -2,
+        "y": -37,
+        "w": 35,
+        "h": 37
+      }
+    },
+    "plunge": {
+      "fx": "",
+      "frames": {
+        "startup": [
+          0,
+          0
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "recovery": [
+          1,
+          1
+        ]
+      },
+      "startup": 60,
+      "active": 2000,
+      "recovery": 140,
+      "knockback": 60,
+      "launch": 0,
+      "lunge": 0,
+      "impact": "heavy",
+      "hitbox": {
+        "x": -12,
+        "y": -11,
+        "w": 24,
+        "h": 22
+      },
+      "anim": "plunge",
+      "damage": 2
+    }
   }
 }

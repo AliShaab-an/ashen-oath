@@ -35,6 +35,7 @@ export const IMAGES: { key: string; path: string }[] = [
   { key: 'javelin', path: 'ashen/javelin_24x7.png' },
   { key: 'fireball', path: 'fx/proj_fireball.png' },
   { key: 'gate', path: 'props/gate.png' },
+  { key: 'great_gate', path: 'props/great_gate.png' },
   { key: 'heart', path: 'props/heart.png' },
   { key: 'ash_meter_bg', path: 'ashen/ui_ash_meter_bg_64x10.png' },
   { key: 'ash_meter_fill', path: 'ashen/ui_ash_meter_fill_60x6.png' },
@@ -247,6 +248,14 @@ export const ENEMY_ART: Record<string, CharArt> = {
     feetY: 55,
     anims: { idle: [4, 4], move: [6, 6], windup: [3, 5, 0], attack: [3, 9, 0], bashwind: [2, 6, 0], bash: [3, 10, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
   },
+  stone_helm_champion: {
+    prefix: 'champion',
+    fw: 64,
+    fh: 56,
+    pivotX: 26,
+    feetY: 55,
+    anims: { idle: [4, 4], move: [6, 6], windup: [3, 5, 0], attack: [3, 9, 0], chargewind: [2, 6, 0], charge: [2, 12], slam: [3, 6, 0], cast: [3, 5, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
   hollow_warden: {
     prefix: 'warden',
     fw: 101,
@@ -260,8 +269,13 @@ export const ENEMY_ART: Record<string, CharArt> = {
 /** Boss phase 2 uses the same frames with the burning art. */
 export const WARDEN2: CharArt = { ...(ENEMY_ART.hollow_warden as CharArt), prefix: 'warden2' };
 
+/** The Stone-Helm Champion: the same frames with the helm cracked (phase 2) and split (phase 3). */
+export const CHAMPION2: CharArt = { ...(ENEMY_ART.stone_helm_champion as CharArt), prefix: 'champion2' };
+export const CHAMPION3: CharArt = { ...(ENEMY_ART.stone_helm_champion as CharArt), prefix: 'champion3' };
+
 function charSheets(a: CharArt, dir: string): Sheet[] {
   if (a.prefix.startsWith('warden')) dir = 'enemies/hollow_warden';
+  if (a.prefix === 'champion' || a.prefix === 'champion2' || a.prefix === 'champion3') dir = `enemies/${a.prefix}`;
   return Object.keys(a.anims).map((name) => ({
     key: `${a.prefix}_${name}`,
     path: `${dir}/${a.prefix}_${name}.png`,
@@ -310,6 +324,7 @@ export const SHEETS: Sheet[] = [
   { key: 'particles', path: 'fx/fx_particles.png', fw: 8, fh: 8 },
   { key: 'shrine_maul', path: 'props/shrine_maul.png', fw: 24, fh: 32 },
   { key: 'shrine_javelins', path: 'props/shrine_javelins.png', fw: 24, fh: 32 },
+  { key: 'shrine_sayf', path: 'props/shrine_sayf.png', fw: 24, fh: 32 },
   { key: 'lever', path: 'props/lever.png', fw: 16, fh: 16 },
   { key: 'crumble', path: 'props/crumble.png', fw: 16, fh: 16 },
   { key: 'weapon_icons', path: 'props/weapon_icons.png', fw: 16, fh: 16 },
@@ -327,7 +342,7 @@ export const SHEETS: Sheet[] = [
   { key: 'sefa', path: 'props/sefa_idle.png', fw: 40, fh: 48 },
   { key: 'portraits', path: 'props/portraits.png', fw: 48, fh: 48 },
   ...charSheets(RAKAN, 'hero/rakan'),
-  ...[...Object.values(ENEMY_ART), WARDEN2].flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
+  ...[...Object.values(ENEMY_ART), WARDEN2, CHAMPION2, CHAMPION3].flatMap((a) => charSheets(a, `enemies/${a.prefix}`)),
   ...Object.values(FX).map((f) => ({ key: f.key, path: f.path, fw: f.fw, fh: f.fh })),
 ];
 
@@ -337,6 +352,6 @@ export const ANIMS: Anim[] = [
   { key: 'stele_lit', sheet: 'stele', frames: 3, fps: 6 },
   { key: 'sefa_idle', sheet: 'sefa', frames: 6, fps: 6 },
   ...charAnims(RAKAN),
-  ...[...Object.values(ENEMY_ART), WARDEN2].flatMap(charAnims),
+  ...[...Object.values(ENEMY_ART), WARDEN2, CHAMPION2, CHAMPION3].flatMap(charAnims),
   ...Object.values(FX).map((f) => ({ key: f.key, sheet: f.key, frames: f.frames, fps: f.fps, repeat: 0 })),
 ];

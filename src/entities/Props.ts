@@ -272,8 +272,10 @@ export class Shrine extends Phaser.GameObjects.Sprite {
 }
 
 /** The three keepsakes of Nizar hidden in World 1's secret areas (ids = story.json `memories`). */
-export const MEMORY_IDS = ['toy_horse', 'practice_spear', 'carving'] as const;
-export const MEMORY_COUNT = MEMORY_IDS.length;
+export const MEMORY_IDS = ['toy_horse', 'practice_spear', 'carving', 'scorched_sandal', 'palm_sling', 'mud_note'] as const;
+/** Memories per world: World 1 keeps the first three, World 2 the last three. */
+export const WORLD_MEMORIES: (readonly string[])[] = [MEMORY_IDS.slice(0, 3), MEMORY_IDS.slice(3)];
+export const MEMORY_COUNT = 3;
 
 /** A small glowing keepsake: bobs in an ember halo until Rakan picks it up. */
 export class Memory extends Phaser.GameObjects.Sprite {
@@ -596,7 +598,21 @@ export function makeCompanionTextures(scene: Phaser.Scene): void {
     px(0x1a1018, o + 6, 17 - ly, 1, 1);
     px(0x1a1018, o + 8, ly, 1, 1);
   }
-  g.generateTexture('companions', 72, 10);
+  // palm sprite: two leaf wings, a gold body and a sprout
+  for (let f = 0; f < 2; f++) {
+    const o = 72 + f * 12;
+    px(0x34622a, o + 0, 2 + f, 4, 3);
+    px(0x5e9a3c, o + 8, 2 + f, 4, 3);
+    px(0x8ccb5a, o + 1, 3 + f, 2, 1);
+    px(0x8ccb5a, o + 9, 3 + f, 2, 1);
+    px(0xc89a48, o + 4, 3, 4, 5);
+    px(0xf0d488, o + 5, 3, 2, 4);
+    px(0x1a1018, o + 5, 5);
+    px(0x1a1018, o + 7, 5);
+    px(0x8ccb5a, o + 5, 0, 2, 3);
+    px(0x34622a, o + 6, 0, 1, 1);
+  }
+  g.generateTexture('companions', 96, 10);
   g.destroy();
   const t = scene.textures.get('companions');
   for (let i = 0; i < 6; i++) t.add(i, 0, i * 12, 0, 12, 10);

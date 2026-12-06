@@ -35,6 +35,8 @@ export interface World {
   ashStrike(x: number, y: number): void;
   /** Weapon specials. */
   spinSlash(x: number, y: number, damage: number, radius: number, effect: string, hitSet: Set<unknown>): number;
+  /** Sayf al-Ahd: two arcs in front; hits two foes at once and splits incoming arrows. */
+  forkedStrike(x: number, y: number, facing: 1 | -1, damage: number, hitSet: Set<unknown>): void;
   groundSlam(x: number, y: number, damage: number, radius: number, effect: string): void;
   piercingThrow(x: number, y: number, facing: 1 | -1, damage: number, speed: number, effect: string): void;
   /** Abilities. */
@@ -63,7 +65,7 @@ const SLAM_MS = 520;
 const SLAM_HIT_MS = 260;
 const CAST_MS = 220;
 /** Pose sheet suffix per weapon family (rakan_parry, rakan_parry_maul, rakan_parry_jav...). */
-const POSE: Record<string, string> = { khopesh: '', maul: '_maul', javelins: '_jav' };
+const POSE: Record<string, string> = { khopesh: '', maul: '_maul', javelins: '_jav', sayf: '' };
 const CLIMB_MS = 230;
 /** Hanging: the body top sits this far below the ledge top (hands on the edge). */
 const HANG_DROP = 4;
@@ -166,11 +168,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return T.dashIframesMs;
   }
   private get dashCooldown(): number {
-    return T.dashCooldownMs;
+    return T.dashCooldownMs / armorMult('dash');
   }
   /** Sand Wanderer: faster run and dash. */
   private get speedMult(): number {
-    return armorMult('speed');
+    return armorMult('speed') * (this.lvl.controls.carry === 'carry' ? 0.6 : 1);
   }
   get invulnerable(): boolean {
     const now = this.lvl.now;
@@ -742,6 +744,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     } else if (this.weaponId === 'khopesh') {
       b.setVelocity(b.velocity.x * 0.4, Math.min(b.velocity.y, -60));
       sfx('swingHeavy');
+    } else if (this.weaponId === 'sayf') {
+      b.setVelocity(this.facing * 70, Math.min(b.velocity.y, -30));
+      sfx('swingHeavy');
     } else {
       b.setVelocityX(0);
       if (!this.grounded) b.setVelocityY(-80);
@@ -768,6 +773,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.lvl.spinSlash(this.x, b.center.y, dmg, sp.radius ?? 36, fx, this.hitSet);
       }
       if (t >= SPIN_MS) this.mode = 'move';
+      return;
+    }
+    if (this.weaponId === 'sayf') {
+      // Forked Strike: a short lunge, then both arcs at once
+      this.run(dt, 0.35);
+      if (b.velocity.y > 40) b.setVelocityY(40);
+      if (!this.specialFired && t >= 110) {
+        this.specialFired = 1;
+        this.hitSet.clear();
+        this.lvl.forkedStrike(this.x, b.center.y, this.facing, dmg, this.hitSet);
+      }
+      if (t >= 380) this.mode = 'move';
       return;
     }
     if (this.weaponId === 'maul') {
@@ -1016,6 +1033,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
           const flip = Math.floor(t / 65) % 2 === 0;
           this.setFlipX(flip ? this.facing < 0 : this.facing > 0);
           this.showFrame('rakan_attack1', 1);
+        } else if (this.weaponId === 'sayf') {
+          this.setFlipX(this.facing < 0);
+          this.showFrame('rakan_attack1', t < 110 ? 0 : 1);
         } else if (this.weaponId === 'maul') {
           this.showFrame('rakan_maul', t < SLAM_HIT_MS * 0.5 ? 0 : t < SLAM_HIT_MS ? 1 : t < SLAM_HIT_MS + 160 ? 2 : 4);
         } else this.showFrame('rakan_throw', t < 80 ? 1 : 2);

@@ -46,6 +46,8 @@ const POOLS: Pools[] = [
   { big: [D.tallColumn, D.statue, D.obelisk, D.carving, D.tallColumn], small: [D.urns, D.brazier, D.shards, D.bones, D.brazier], ceiling: [D.banner, D.chain, D.lantern, D.banner, D.cobweb], front: [] },
   // 3 the valley (own sheet): palms, wells, tents and banners behind; carts, hay, jars and torch posts on the floor
   { big: [V.palm, V.palm2, V.well, V.tent, V.bannerPole, V.palm], small: [V.reeds, V.cauldron, V.cart, V.hay, V.pottery, V.crates, V.basket, V.torchPost, V.reeds], ceiling: [V.lantern], front: [V.reeds] },
+  // 4 the valley indoors (cisterns, the citadel): banners, jars, crates and torch posts, no palms or tents
+  { big: [V.bannerPole, V.well, V.bannerPole], small: [V.pottery, V.crates, V.basket, V.torchPost, V.cauldron, V.hay, V.pottery, V.torchPost], ceiling: [V.lantern], front: [] },
 ];
 
 export interface DecorInput {
@@ -73,7 +75,7 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
   const W = L.layer.width;
   const H = L.layer.height;
   const rnd = new Phaser.Math.RandomDataGenerator([inp.seed]);
-  const pool = POOLS[inp.theme] ?? POOLS[0]!;
+  const pool = POOLS[inp.theme === 3 && inp.underground ? 4 : inp.theme] ?? POOLS[0]!;
   const val = inp.theme === 3;
   const sheet = val ? 'deco_valley' : 'deco';
   const tall = val ? TALL_V : TALL;

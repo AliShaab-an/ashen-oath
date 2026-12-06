@@ -199,7 +199,7 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
 - World list is now 7 worlds: 2 Valley of Fortresses, 3 Crimson Plain, 4 Mirefen, 5 Frostforge Peaks,
   6 Sky Bazaar, 7 Hollow Throne (all sealed). The World 1 ending points to the Valley of Fortresses.
 
-## Phase 11: World 2, The Valley of Fortresses (planned)
+## Phase 11: World 2, The Valley of Fortresses (done)
 
 - An oasis valley with a chain of fortresses held by pact-bound forces: new tileset theme (oasis stone,
   palms, fortress walls), backdrop and decorations; new enemies at the current scale, each with a
@@ -218,7 +218,13 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
   new enemies (Pact Raider, Spear Guard, Wall Archer, Oil Pourer, Siege Brute, Ember Hound) in `enemies.json` + `Enemy.ts`,
   night lighting, oasis music/ambience, World 2 page on the level select (`ALL_LEVELS`), level **2-1 The Palm Road**
   (`scripts/levels/world2.py`).
-- Stage 2: 2-2..2-7 (Gatekeeper mini-boss). Stage 3: 2-8 (Sayf al-Ahd), 2-9 (Great Gate). Stage 4: 2-10 boss, wrap-up.
+- **Stage 2 (done):** 2-2 Siege Camp (tent defence in waves), 2-3 First Fort (crossfire galleries), 2-4 Cisterns (dark, shallow water),
+  2-5 Tower Fort (Nizar's glimpse, the Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols; plank runs
+  bypass them), 2-7 Rams and Ramparts (escort the battering ram). Art: `scripts/art/valley_stage2.py`.
+- **Stage 3 (done):** 2-8 trial halls and the Sayf al-Ahd shrine, Forked Strike; 2-9 the Great Gate (grip, pull, carry, throw,
+  bridge; `Input.carry`).
+- **Stage 4 (done):** 2-10 the Stone-Helm Champion (boast, 3 phases, ending talk with Azhar), World 2 memories, Valley
+  Scout armor, Palm Sprite companion, level select page, World 2 complete screen. World 3 (the Crimson Plain) is next.
 
 ## Phase 12: World 3, The Crimson Plain (planned)
 

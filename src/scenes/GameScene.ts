@@ -44,6 +44,8 @@ import {
   Npc,
   Memory,
   MEMORY_COUNT,
+  MEMORY_IDS,
+  WORLD_MEMORIES,
   splinters,
 } from '../entities/Props';
 import STORY from '../data/story.json';
@@ -164,6 +166,25 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private ram: { s: Phaser.GameObjects.Sprite; hp: number; max: number; endX: number; done: boolean; heat: number; bar: Phaser.GameObjects.Graphics } | null = null;
   private glimpses: { x: number; y: number; talk: string; done: boolean }[] = [];
   private waters: Phaser.Geom.Rectangle[] = [];
+  private locks: { zone: Phaser.Geom.Rectangle; group: string; state: 'idle' | 'locked' | 'done'; foes: Enemy[] }[] = [];
+  private throwZone: Phaser.Geom.Rectangle | null = null;
+  private bridgeSpan: Phaser.Geom.Rectangle | null = null;
+  private lastGateSpark = 0;
+  private gg: {
+    img: Phaser.GameObjects.Image;
+    x: number;
+    y: number;
+    state: 'sealed' | 'pulling' | 'carried' | 'thrown' | 'bridge';
+    meter: number;
+    dwell: number;
+    bounceAt: number;
+    bounces: number;
+    hinted: boolean;
+    hintAt: number;
+    shakeAt: number;
+    flightX: number;
+    bar: Phaser.GameObjects.Graphics;
+  } | null = null;
   private arrows!: Phaser.Physics.Arcade.Group;
   private javelins!: Phaser.Physics.Arcade.Group;
   private fireballs!: Phaser.Physics.Arcade.Group;
@@ -270,6 +291,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.glimpses = [];
     this.glimpseImg = undefined;
     this.waters = [];
+    this.locks = [];
+    this.throwZone = null;
+    this.bridgeSpan = null;
+    this.gg = null;
     this.coinsPlaced = [];
     this.pots = [];
     this.checkpoints = [];
@@ -420,6 +445,21 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'water':
           this.addWater(x, y, w, h);
           break;
+        case 'lockzone':
+          this.locks.push({ zone: new Phaser.Geom.Rectangle(x, y, w, h), group: String(props.group ?? 'lock'), state: 'idle', foes: [] });
+          break;
+        case 'throwzone':
+          this.throwZone = new Phaser.Geom.Rectangle(x, y, w, h);
+          break;
+        case 'gatebridge':
+          this.bridgeSpan = new Phaser.Geom.Rectangle(x, y, w, h);
+          break;
+        case 'greatgate': {
+          const img = this.add.image(x, y, 'great_gate').setOrigin(0.5, 1).setDepth(DEPTH.props + 1);
+          this.gates.add(img);
+          this.gg = { img, x, y, state: 'sealed', meter: 0, dwell: 0, bounceAt: 0, bounces: 0, hinted: false, hintAt: 0, shakeAt: 0, flightX: x, bar: this.add.graphics().setDepth(DEPTH.fx) };
+          break;
+        }
         case 'ram': {
           const s = this.add.sprite(x, y, 'ram', 0).setOrigin(0.5, 1).setDepth(DEPTH.props + 1);
           this.ram = { s, hp: 10, max: 10, endX: Number(props.to ?? 0) * TILE, done: false, heat: 0, bar: this.add.graphics().setDepth(DEPTH.fx) };
@@ -488,7 +528,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'gate': {
           const g = new Gate(this, x, y, h, String(props.group ?? 'a'));
           this.gates.add(g);
-          if (props.group === 'arena' || props.group === 'camp') g.open(true);
+          if (props.group === 'arena' || props.group === 'camp' || String(props.group).startsWith('lock')) g.open(true);
           break;
         }
         case 'shrine':
@@ -747,6 +787,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.controls.reset();
     for (const n of this.npcs) if (n.talk === id) n.markSeen();
     if (this.glimpses.some((g) => g.talk === id)) this.fadeGlimpse();
+    if (id === 'valley10_end') this.time.delayedCall(500, () => this.complete());
     if (!save.data.story.includes(id)) {
       save.data.story.push(id);
       save.save();
@@ -982,6 +1023,19 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.ram.hp = this.ram.max;
       this.ram.heat = 0;
     }
+    for (const l of this.locks) {
+      if (l.state !== 'locked') continue;
+      l.state = 'idle';
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === l.group) g.open(true);
+      playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
+    }
+    if (this.gg && this.gg.state === 'pulling') {
+      this.gg.state = 'sealed';
+      this.gg.meter = 0;
+      this.gg.bar.clear();
+      this.controls.carry = 'none';
+      this.controls.presses = 0;
+    }
   }
 
   // --- the battering ram (2-7)
@@ -1075,6 +1129,242 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.tweens.add({ targets: img, alpha: 0, duration: 600, onComplete: () => img.destroy() });
   }
 
+
+  // ------------------------------------------------------------------ World 2 finale (stages 3 and 4)
+
+  // --- Sayf al-Ahd: Forked Strike
+
+  forkedStrike(x: number, y: number, facing: 1 | -1, damage: number, hitSet: Set<unknown>): void {
+    const a: AttackDef = { ...WEAPONS.khopesh!.combo[1]!, damage, knockback: 140, launch: 30, impact: 'heavy', guardBreak: true, effect: effectOf('sayf') };
+    const L = 74;
+    const upper = new Phaser.Geom.Rectangle(facing > 0 ? x + 2 : x - 2 - L, y - 32, L, 20);
+    const lower = new Phaser.Geom.Rectangle(facing > 0 ? x + 2 : x - 2 - (L - 18), y - 9, L - 18, 22);
+    const both = Phaser.Geom.Rectangle.Union(upper, lower, new Phaser.Geom.Rectangle());
+    // arrows caught by the fork split in two: both halves fly home
+    for (const s of [...this.arrows.getChildren()] as Arrow[]) {
+      if (!s.active || s.reflected || s.stuck || hitSet.has(s)) continue;
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(both, s.getBounds())) continue;
+      const twin = new Arrow(this, s.x, s.y, s.vx, s.vy, s.damage);
+      this.arrows.add(twin);
+      (twin.body as Phaser.Physics.Arcade.Body).setAllowGravity(false).setVelocity(s.vx, s.vy);
+      hitSet.add(twin);
+      this.deflect(twin, facing);
+      const tb = twin.body as Phaser.Physics.Arcade.Body;
+      const v = tb.velocity.clone().rotate(facing * -0.42);
+      tb.setVelocity(v.x, v.y);
+      twin.setRotation(Math.atan2(v.y, v.x));
+    }
+    this.feel.fx('slash1', x + facing * 10, y - 4, facing);
+    this.feel.fx('slashair', x + facing * 10, y + 8, facing);
+    this.feel.burst('embers', x + facing * 30, y - 8, 10);
+    sfx('swingHeavy');
+    this.playerAttack(upper, a, facing, hitSet);
+    this.playerAttack(lower, a, facing, hitSet);
+  }
+
+  // --- trial halls (2-8): the gates close until every foe of the hall has fallen
+
+  private updateLocks(): void {
+    if (!this.locks.length || this.state !== 'play') return;
+    const p = this.player;
+    for (const l of this.locks) {
+      if (l.state === 'idle') {
+        if (p.dead || !l.zone.contains(p.x, p.y - 8)) continue;
+        l.foes = this.enemies.filter((e) => e.alive && l.zone.contains(e.home.x, e.home.y - 8));
+        if (!l.foes.length) {
+          l.state = 'done';
+          continue;
+        }
+        l.state = 'locked';
+        for (const g of this.gates.getChildren() as Gate[]) if (g.group === l.group) g.close();
+        this.toast('THE TRIAL BEGINS');
+        playMusic('fortress');
+      } else if (l.state === 'locked' && l.foes.every((e) => !e.alive)) {
+        l.state = 'done';
+        for (const g of this.gates.getChildren() as Gate[]) if (g.group === l.group) g.open();
+        sfx('waveClear');
+        this.toast('TRIAL PASSED');
+        playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
+      }
+    }
+  }
+
+  // --- the Great Gate (2-9)
+
+  private gateBounce(rect: Phaser.Geom.Rectangle): void {
+    const g = this.gg;
+    if (!g || g.state !== 'sealed') return;
+    const r = g.img.getBounds();
+    if (!Phaser.Geom.Intersects.RectangleToRectangle(rect, r) || this.now - g.bounceAt < 350) return;
+    g.bounceAt = this.now;
+    g.bounces++;
+    const px = Phaser.Math.Clamp(this.player.x, r.x, r.right);
+    this.feel.fx('spark', px, this.player.y - 18, this.player.facing === 1 ? -1 : 1);
+    this.feel.burst('embers', px, this.player.y - 18, 8);
+    this.feel.shake(T.shakeLight, 120);
+    sfx('block');
+    if (g.bounces % 3 === 1) this.toast('It does not even scratch. The pact holds it shut.');
+  }
+
+  private updateGreatGate(dt: number): void {
+    const g = this.gg;
+    if (!g || this.state !== 'play') return;
+    const p = this.player;
+    const inp = this.controls;
+    if (g.state === 'sealed') {
+      const near = !p.dead && p.grounded && p.x > g.x - 80 && p.x < g.x - 22 && Math.abs(p.y - g.y) < 34;
+      if (near && !g.hinted && !this.talking) {
+        g.hinted = true;
+        this.toast('Press UP (or stand still) to take hold of the gate.');
+      }
+      g.dwell = near && Math.abs(p.arcade.velocity.x) < 8 && !this.talking ? g.dwell + dt : 0;
+      if (near && !this.talking && (inp.consume('up', this.now, 160) || g.dwell > 1.7)) {
+        g.state = 'pulling';
+        g.meter = 18;
+        inp.carry = 'pull';
+        inp.presses = 0;
+        this.toast('PULL! Mash ATTACK: hold the fire steady.');
+        sfx('alert');
+      }
+      return;
+    }
+    if (g.state === 'pulling') {
+      p.arcade.setVelocityX(0);
+      p.facing = 1;
+      g.meter += inp.presses * 11;
+      inp.presses = 0;
+      g.meter = Math.max(0, g.meter - 15 * dt);
+      if (g.meter > 25 && this.now - g.shakeAt > 160) {
+        g.shakeAt = this.now;
+        this.feel.shake(T.shakeLight * (0.6 + g.meter / 90), 110);
+        this.feel.burst('embers', g.x - 26, g.y - 36 - Math.random() * 40, 3);
+      }
+      this.armGlow.setScale(0.5 + g.meter / 120);
+      g.bar.clear();
+      g.bar.fillStyle(0x0e101c, 0.85).fillRect(g.x - 40, g.y - 124, 80, 7);
+      g.bar.fillStyle(g.meter > 70 ? 0xffe0a0 : 0xff6e28, 1).fillRect(g.x - 39, g.y - 123, Math.min(78, (78 * g.meter) / 100), 5);
+      if (g.meter >= 100) this.tearGate();
+      return;
+    }
+    if (g.state === 'carried') {
+      g.img.setPosition(p.x + p.facing * 13, p.y - 22).setFlipX(p.facing < 0);
+      if (inp.presses > 0) {
+        inp.presses = 0;
+        if (this.throwZone && this.throwZone.contains(p.x, p.y - 4)) this.throwGate();
+        else if (this.now - g.hintAt > 1800) {
+          g.hintAt = this.now;
+          this.toast('Not yet. Carry it to the barricade, then throw.');
+        }
+      }
+      return;
+    }
+    if (g.state === 'thrown') this.updateThrown(dt);
+  }
+
+  private tearGate(): void {
+    const g = this.gg!;
+    g.state = 'carried';
+    g.bar.clear();
+    this.gates.remove(g.img);
+    const body = g.img.body as Phaser.Physics.Arcade.StaticBody | null;
+    if (body) body.enable = false;
+    g.img.setOrigin(0.5, 0.5).setScale(0.55).setDepth(DEPTH.player + 1);
+    this.controls.carry = 'carry';
+    this.controls.presses = 0;
+    this.feel.shake(T.shakeHeavy * 1.5, 600);
+    this.feel.burst('embers', g.x, g.y - 50, 40);
+    this.feel.burst('sand', g.x, g.y - 8, 24);
+    this.cameras.main.flash(220, 255, 160, 80);
+    sfx('wallBreak');
+    this.time.delayedCall(150, () => sfx('quake'));
+    services.platform.happytime();
+    this.toast('THE GATE TEARS FREE. Carry it as a shield. ATTACK throws.');
+    this.events.emit('card', 'The Great Gate', 'Slower while carrying. It blocks arrows and oil from the front.');
+  }
+
+  private throwGate(): void {
+    const g = this.gg!;
+    const p = this.player;
+    if (!this.bridgeSpan) return;
+    g.state = 'thrown';
+    this.controls.carry = 'none';
+    g.flightX = g.img.x;
+    sfx('throw');
+    this.feel.shake(T.shakeLight * 2, 160);
+    p.arcade.setVelocityX(-70);
+    this.toast('');
+  }
+
+  private updateThrown(dt: number): void {
+    const g = this.gg!;
+    const span = this.bridgeSpan!;
+    const landX = span.centerX;
+    g.flightX = Math.min(landX, g.flightX + 330 * dt);
+    g.img.setX(g.flightX).setAngle(g.img.angle + 420 * dt);
+    const rect = new Phaser.Geom.Rectangle(g.flightX - 18, g.img.y - 34, 36, 70);
+    for (const e of this.enemies) {
+      if (!e.alive || e.isBoss) continue;
+      const b = e.arcade;
+      if (!Phaser.Geom.Intersects.RectangleToRectangle(rect, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) continue;
+      e.takeHit(99, g.flightX - 20, 0, 0, true);
+      this.feel.burst('ash', e.x, e.y - 12, 10);
+      this.feel.burst('sand', e.x, e.y - 6, 8);
+      this.feel.shake(T.shakeLight * 2, 100);
+    }
+    this.breakWalls(rect, false);
+    this.feel.burst('dust', g.flightX, g.img.y + 26, 1);
+    if (g.flightX >= landX) this.landGate();
+  }
+
+  private landGate(): void {
+    const g = this.gg!;
+    const span = this.bridgeSpan!;
+    g.state = 'bridge';
+    const len = span.width + 20;
+    g.img.setAngle(90).setScale(16 / 64, len / 112).setPosition(span.centerX, span.y + 8).setDepth(DEPTH.props);
+    const plat = this.add.rectangle(span.centerX, span.y + 5, len, 10, 0x000000, 0);
+    this.gates.add(plat);
+    this.feel.shake(T.shakeHeavy, 500);
+    this.feel.burst('sand', span.centerX, span.y, 30);
+    this.feel.burst('embers', span.centerX, span.y - 6, 18);
+    sfx('wallBreak');
+    this.toast('THE GATE SPANS THE TRENCH. Cross into the citadel.');
+  }
+
+  shieldBlocks(e: Enemy): boolean {
+    if (this.controls.carry !== 'carry') return false;
+    const p = this.player;
+    if ((e.x - p.x) * p.facing <= 0 || Math.abs(e.x - p.x) > 110) return false;
+    this.gateSpark();
+    return true;
+  }
+
+  private gateBlocks(bounds: Phaser.Geom.Rectangle, dir: number): boolean {
+    if (this.controls.carry !== 'carry') return false;
+    const p = this.player;
+    if (dir * p.facing >= 0) return false;
+    const r = new Phaser.Geom.Rectangle(p.facing > 0 ? p.x + 2 : p.x - 22, p.y - 50, 20, 54);
+    if (!Phaser.Geom.Intersects.RectangleToRectangle(r, bounds)) return false;
+    this.gateSpark();
+    return true;
+  }
+
+  private gateSpark(): void {
+    if (this.now - this.lastGateSpark < 110) return;
+    this.lastGateSpark = this.now;
+    const p = this.player;
+    this.feel.fx('spark', p.x + p.facing * 16, p.y - 20, p.facing === 1 ? -1 : 1);
+    sfx('block');
+  }
+
+  beginBossTalk(id: string): void {
+    this.beginTalk(id);
+  }
+
+  isTalking(): boolean {
+    return this.talking;
+  }
+
   /** A Siege Brute's charge hits cracked stone: it all collapses. */
   smash(x: number, y: number): void {
     this.breakWalls(new Phaser.Geom.Rectangle(x - 8, y - 12, 16, 24), false);
@@ -1103,6 +1393,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   /** Javelin hits a wall / floor. Ember Javelins explode and reform in the quiver. */
   private javelinStick(j: Javelin): void {
+    this.gateBounce(j.getBounds());
     if (j.special) {
       j.stick();
       return;
@@ -1228,6 +1519,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   }
 
   playerAttack(rect: Phaser.Geom.Rectangle, a: AttackDef, facing: 1 | -1, hitSet: Set<unknown>): number {
+    this.gateBounce(rect);
     let hits = 0;
     let killed = false;
     let crit = false;
@@ -1345,6 +1637,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   }
 
   groundSlam(x: number, y: number, damage: number, radius: number, effect: string): void {
+    this.gateBounce(new Phaser.Geom.Rectangle(x - radius, y - 70, radius * 2, 80));
     this.feel.hitStop(T.hitStopHeavy);
     this.feel.shake(T.shakeHeavy * 1.5, 320);
     sfx('quake');
@@ -1841,6 +2134,25 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private onBossDefeated(e: Enemy): void {
     this.bossActive = false;
+    if (e.def.kind === 'champion') {
+      const first = !save.level(this.level.id).done;
+      const n = first ? ECONOMY.bossShards : ECONOMY.bossReplayShards;
+      this.shards += n;
+      this.time.delayedCall(600, () => this.shardFx(this.player.x, this.player.y - 30, n));
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'arena') g.open();
+      playMusic('oasis');
+      services.platform.happytime();
+      this.feel.burst('embers', e.x, e.y - 24, 50);
+      this.feel.burst('ash', e.x, e.y - 20, 20);
+      this.cameras.main.flash(260, 255, 120, 60);
+      sfx('roar');
+      this.toast('The ember leaves the Champion.');
+      this.time.delayedCall(2200, () => {
+        sfx('alert');
+        this.beginTalk('valley10_end');
+      });
+      return;
+    }
     if (e.def.kind === 'gatekeeper') {
       // a mini-boss: the way on opens, the level goes on
       const first = !save.level(this.level.id).done;
@@ -1992,6 +2304,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.updateProjectiles();
     this.updateCoins();
     this.updateCamp();
+    this.updateLocks();
+    this.updateGreatGate(dt);
     this.updateRam(dt);
     this.updateGlimpse();
     this.updateWater();
@@ -2043,6 +2357,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         if (!this.reflectedHit(a) && (a.x < cam.scrollX - 64 || a.x > cam.scrollX + GAME_W + 64)) a.destroy();
         continue;
       }
+      if (this.gateBlocks(a.getBounds(), a.dir)) {
+        a.destroy();
+        continue;
+      }
       if (this.now < p.veilUntil && Phaser.Geom.Intersects.RectangleToRectangle(guard, a.getBounds())) this.deflect(a, a.dir > 0 ? -1 : 1);
       else if (p.parrying && Phaser.Geom.Intersects.RectangleToRectangle(guard, a.getBounds())) this.parryProjectile(a);
       else if (Phaser.Geom.Intersects.RectangleToRectangle(pr, a.getBounds()) && p.hurt(a.damage, a.x - a.dir * 10)) a.destroy();
@@ -2055,6 +2373,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         continue;
       }
       const fb = new Phaser.Geom.Rectangle(f.x - 4, f.y - 4, 8, 8);
+      if (this.gateBlocks(fb, f.x > p.x ? -1 : 1)) {
+        this.popFireball(f);
+        continue;
+      }
       if (this.now < p.veilUntil && Phaser.Geom.Intersects.RectangleToRectangle(guard, fb)) this.deflect(f, f.x > p.x ? 1 : -1);
       else if (p.parrying && Phaser.Geom.Intersects.RectangleToRectangle(guard, fb)) this.parryProjectile(f);
       else if (Phaser.Geom.Intersects.RectangleToRectangle(pr, fb) && p.hurt(f.damage, f.x)) f.destroy();
@@ -2160,7 +2482,9 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.cameras.main.flash(120, 200, 160, 255);
       sfx('secret');
       const caption = (STORY.memories as Record<string, string>)[m.memory] ?? '';
-      this.events.emit('inscription', `Memory ${save.data.memories.length}/${MEMORY_COUNT}
+      const ids = WORLD_MEMORIES.find((w) => w.includes(m.memory)) ?? MEMORY_IDS;
+      const found = ids.filter((i) => save.data.memories.includes(i)).length;
+      this.events.emit('inscription', `Memory ${found}/${MEMORY_COUNT}
 ${caption}`);
       this.time.delayedCall(5200, () => {
         if (this.shownTablet === null) this.events.emit('inscription', null);
@@ -2258,7 +2582,12 @@ ${caption}`);
         this.cameras.main.flash(150, 255, 200, 140);
         sfx('secret');
         services.platform.happytime();
-        this.events.emit('card', WEAPONS[s.weapon]?.name ?? s.weapon, s.weapon === 'maul' ? 'Smash guards and stone.  Switch weapons: Q' : 'Throw: X.  Walk over thrown javelins to take them back.  Switch: Q');
+        this.events.emit(
+          'card',
+          WEAPONS[s.weapon]?.name ?? s.weapon,
+          s.weapon === 'maul' ? 'Smash guards and stone.  Switch weapons: Q' : s.weapon === 'sayf' ? 'Twin arcs. Special: Forked Strike (R). Switch weapons: Q' : 'Throw: X.  Walk over thrown javelins to take them back.  Switch: Q',
+        );
+        if (s.weapon === 'sayf' && !save.data.story.includes('valley8_taken')) this.time.delayedCall(1400, () => this.beginTalk('valley8_taken'));
       }
     }
     let near: Tablet | null = null;

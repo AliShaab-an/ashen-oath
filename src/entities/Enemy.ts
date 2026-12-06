@@ -3,7 +3,7 @@ import { T } from '../config/tuning';
 import { sfx } from '../core/Sfx';
 import { DEPTH } from '../core/depth';
 import type { Feel } from '../core/Feel';
-import { ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
+import { CHAMPION2, CHAMPION3, ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
 import type { Box, EnemyDef } from '../data';
 import type { Player } from './Player';
 
@@ -33,6 +33,11 @@ export interface EnemyWorld {
   /** The camp defence: the nearest tent a raider can attack, and the blow landing on it. */
   raidTarget?(x: number): { x: number } | null;
   hitTent?(x: number, damage: number): void;
+  /** The Great Gate carried in front of Rakan takes the blow (spears, oil). */
+  shieldBlocks?(e: Enemy): boolean;
+  /** Opens a conversation from a boss (2-10) and tells whether one is still on screen. */
+  beginBossTalk?(id: string): void;
+  isTalking?(): boolean;
 }
 
 export type AiState =
@@ -95,7 +100,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.ai !== 'dead';
   }
   get isBoss(): boolean {
-    return this.def.kind === 'boss' || this.def.kind === 'gatekeeper';
+    return this.def.kind === 'boss' || this.def.kind === 'gatekeeper' || this.def.kind === 'champion';
   }
 
   protected face(dir: 1 | -1, force = false): void {
@@ -247,7 +252,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** The telegraph: blink white, then ember, during the wind-up. */
   protected telegraph(ms: number): void {
     const k = this.def.kind;
-    sfx(k === 'archer' || k === 'wallarcher' ? 'bow' : k === 'brute' ? 'roar' : k === 'hound' ? 'screech' : k === 'swarm' ? 'screech' : 'telegraph');
+    sfx(k === 'archer' || k === 'wallarcher' ? 'bow' : k === 'brute' || k === 'champion' || k === 'gatekeeper' ? 'roar' : k === 'hound' ? 'screech' : k === 'swarm' ? 'screech' : 'telegraph');
     if (!T.enemyFlashBeforeAttack) return;
     const blinks = Math.max(2, Math.floor(ms / 140));
     let i = 0;
@@ -280,7 +285,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
       const pb = p.arcade;
       if (Phaser.Geom.Intersects.RectangleToRectangle(hb, new Phaser.Geom.Rectangle(pb.x, pb.y, pb.width, pb.height))) {
         if (p.parrying) this.lvl.onParry(this);
-        else p.hurt(this.def.damage, this.x);
+        else if (this.lvl.shieldBlocks?.(this)) {
+          // the carried gate takes the blow
+        } else p.hurt(this.def.damage, this.x);
       }
     }
     this.alertMark?.setPosition(this.x, this.arcade.y - 6);
@@ -972,6 +979,255 @@ export class Gatekeeper extends Enemy {
   }
 }
 
+// =========================================================================== The Stone-Helm Champion (boss of 2-10)
+
+/**
+ * Three phases (the helm is his armour and his pact):
+ *  1. the duel: an overhead sword blow and a shield charge, both telegraphed (parry the blow, Forked Strike or
+ *     a counter after the charge hits a wall);
+ *  2. the pact (2/3 health): ember cracks run across the helm; his blows throw fire along the ground, he slams
+ *     the floor and calls ember rain;
+ *  3. the helm splits (1/3 health): faster, desperate, more rain and slams.
+ */
+export class Champion extends Enemy {
+  private started = false;
+  private phase = 1;
+  private nextAttack = 0;
+  private move: 'over' | 'charge' | 'slam' | 'cast' = 'over';
+  private atkStart = 0;
+  private fired = false;
+
+  private get rate(): number {
+    return this.phase === 1 ? 1 : this.phase === 2 ? 1.15 : 1.4;
+  }
+
+  protected think(): void {
+    const d = this.def;
+    const b = this.arcade;
+    const now = this.lvl.now;
+    const p = this.lvl.player;
+    const dist = Math.abs(p.x - this.x);
+    switch (this.ai) {
+      case 'idle':
+      case 'patrol':
+        this.anim('idle');
+        if (!this.started && !p.dead && dist < 240) {
+          this.started = true;
+          this.setAi('intro', 900);
+          this.lvl.onBoss(this, 'start');
+          this.lvl.beginBossTalk?.('valley10_boast');
+          sfx('roar');
+          this.lvl.feel.shake(T.shakeHeavy, 500);
+        } else if (this.started) this.setAi('chase');
+        break;
+      case 'intro':
+      case 'transform':
+        b.setVelocityX(0);
+        this.anim('idle');
+        if (now >= this.until && !this.lvl.isTalking?.()) {
+          this.nextAttack = now + 500;
+          this.setAi('chase');
+        }
+        break;
+      case 'chase': {
+        this.face(this.dirToPlayer());
+        if (p.dead) {
+          b.setVelocityX(0);
+          this.anim('idle');
+          break;
+        }
+        if (now >= this.nextAttack) {
+          this.pick(dist);
+          if (this.ai !== 'chase') break;
+        }
+        const go = dist > 44 && this.floorAhead() && !this.wallAhead();
+        b.setVelocityX(go ? this.facing * d.chaseSpeed * this.rate : 0);
+        this.anim(go ? 'move' : 'idle');
+        break;
+      }
+      case 'windup':
+      case 'attack':
+      case 'recover':
+        this.runMove(now);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private pick(dist: number): void {
+    const r = Math.random();
+    let m: Champion['move'];
+    if (this.phase === 1) m = dist > 120 || r < 0.3 ? 'charge' : dist < 100 ? 'over' : 'charge';
+    else if (this.phase === 2) m = r < 0.3 ? 'cast' : r < 0.5 && dist < 90 ? 'slam' : dist > 130 || r < 0.65 ? 'charge' : 'over';
+    else m = r < 0.35 ? 'cast' : r < 0.6 && dist < 100 ? 'slam' : r < 0.78 ? 'charge' : 'over';
+    if ((m === 'over' || m === 'slam') && dist > 110) m = 'charge';
+    this.move = m;
+    this.atkStart = this.lvl.now;
+    this.fired = false;
+    this.arcade.setVelocityX(0);
+    this.setAi('windup');
+    const ms = this.windupMs();
+    this.telegraph(ms);
+  }
+
+  private windupMs(): number {
+    const base = this.move === 'over' ? 800 : this.move === 'charge' ? 650 : this.move === 'slam' ? 900 : 1000;
+    return base / this.rate;
+  }
+
+  private runMove(now: number): void {
+    const d = this.def;
+    const b = this.arcade;
+    const t = now - this.atkStart;
+    const w = this.windupMs();
+    const m = this.move;
+    if (m === 'over') {
+      if (this.ai === 'windup') {
+        this.anim('windup');
+        this.face(this.dirToPlayer());
+        if (t >= w) {
+          this.setAi('attack', d.attackMs);
+          this.anim('attack', true);
+          b.setVelocityX(this.floorAhead() ? this.facing * d.lungeSpeed : 0);
+          sfx('swingHeavy');
+          this.lvl.feel.shake(T.shakeLight * 2, 120);
+          if (this.phase >= 2) {
+            // fire runs along the ground from the blade
+            this.lvl.spawnFireball(this.x + this.facing * 22, this.arcade.bottom - 7, this.facing * 140, 0, 20, true);
+          }
+        }
+      } else if (this.ai === 'attack') {
+        if (!this.floorAhead()) b.setVelocityX(0);
+        if (now >= this.until) {
+          b.setVelocityX(0);
+          this.setAi('recover', d.recoverMs / this.rate);
+          this.anim('idle', true);
+        }
+      } else if (now >= this.until) this.endMove();
+      return;
+    }
+    if (m === 'charge') {
+      if (this.ai === 'windup') {
+        this.anim('chargewind');
+        this.face(this.dirToPlayer());
+        if (t >= w) {
+          this.setAi('attack', 760);
+          this.anim('charge', true);
+          sfx('swingHeavy');
+        }
+      } else if (this.ai === 'attack') {
+        const wall = this.wallAhead() || !this.floorAhead();
+        if (wall) {
+          // the charge hits a wall (or the edge): he is stunned and open
+          b.setVelocityX(0);
+          this.lvl.feel.shake(T.shakeHeavy, 260);
+          this.lvl.feel.burst('sand', this.x + this.facing * 14, this.arcade.bottom - 10, 14);
+          sfx('wallBreak');
+          this.lvl.smash?.(this.x + this.facing * (d.body.w / 2 + 6), this.arcade.bottom - 10);
+          this.stun(1100);
+          return;
+        }
+        b.setVelocityX(this.facing * 230 * this.rate);
+        if (now >= this.until) {
+          b.setVelocityX(0);
+          this.setAi('recover', d.recoverMs / this.rate);
+          this.anim('idle', true);
+        }
+      } else if (now >= this.until) this.endMove();
+      return;
+    }
+    if (m === 'slam') {
+      const hit = w * 0.7;
+      this.showFrame('slam', t < hit ? 0 : t < hit + 140 ? 1 : 2);
+      if (this.ai === 'windup' && t >= hit) {
+        this.ai = 'attack';
+        this.until = now + 260;
+        sfx('quake');
+        this.lvl.feel.shake(T.shakeHeavy * 1.3, 320);
+        this.lvl.feel.burst('dust', this.x, this.arcade.bottom - 2, 16);
+        this.lvl.spawnFireball(this.x + 14, this.arcade.bottom - 7, 160, 0, 20, true);
+        this.lvl.spawnFireball(this.x - 14, this.arcade.bottom - 7, -160, 0, 20, true);
+      }
+      if (this.ai === 'attack' && now >= this.until) this.setAi('recover', d.recoverMs / this.rate);
+      else if (this.ai === 'recover' && now >= this.until) this.endMove();
+      return;
+    }
+    // cast: ember rain where Rakan stands (marked first)
+    this.showFrame('cast', t < w * 0.4 ? 0 : t < w * 0.7 ? 1 : 2);
+    if (!this.fired && t >= w * 0.7) {
+      this.fired = true;
+      sfx('roar');
+      this.lvl.feel.shake(T.shakeHeavy, 260);
+      this.lvl.feel.burst('embers', this.x, this.arcade.bottom - 24, 24);
+      const p = this.lvl.player;
+      const offs = this.phase === 2 ? [-56, 0, 56] : [-80, -40, 0, 40, 80];
+      for (const off of offs) {
+        const x = p.x + off;
+        this.lvl.markDanger(x, this.home.y, 700);
+        this.scene.time.delayedCall(700, () => {
+          if (this.active && this.alive) this.lvl.spawnFireball(x, this.home.y - 170, 0, 260, 20, false);
+        });
+      }
+    }
+    if (t >= w + 300 / this.rate) this.endMove();
+  }
+
+  private endMove(): void {
+    this.nextAttack = this.lvl.now + (this.phase === 1 ? 650 : this.phase === 2 ? 450 : 250);
+    this.setAi('chase');
+    this.currentAnim = '';
+  }
+
+  override activeHitbox(): Phaser.Geom.Rectangle | null {
+    if (this.ai !== 'attack') return null;
+    if (this.move === 'charge') return this.hitboxRect({ x: 0, y: -34, w: 34, h: 32 });
+    if (this.move === 'slam') return this.hitboxRect({ x: -26, y: -20, w: 52, h: 20 });
+    if (this.move === 'cast') return null;
+    return this.hitboxRect(this.def.hitbox);
+  }
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number): boolean {
+    if (this.ai === 'intro' || this.ai === 'transform' || this.ai === 'dead') return false;
+    const killed = super.takeHit(damage, fromX, knockback, launch);
+    this.lvl.onBoss(this, 'hit');
+    if (killed) return true;
+    const f = this.hp / this.def.hp;
+    if (this.phase === 1 && f <= 2 / 3) this.enterPhase(2);
+    else if (this.phase === 2 && f <= 1 / 3) this.enterPhase(3);
+    return false;
+  }
+
+  private enterPhase(n: 2 | 3): void {
+    this.phase = n;
+    this.art = n === 2 ? CHAMPION2 : CHAMPION3;
+    this.currentAnim = '';
+    this.arcade.setVelocityX(0);
+    this.setAi('transform', n === 2 ? 1500 : 1700);
+    sfx('roar');
+    this.lvl.feel.shake(T.shakeHeavy * 1.5, 700);
+    this.lvl.feel.burst('embers', this.x, this.y - 22, 36);
+    if (n === 3) {
+      this.lvl.feel.burst('sand', this.x, this.y - 28, 22);
+      this.lvl.feel.burst('ash', this.x, this.y - 26, 12);
+    }
+    this.lvl.toast?.(n === 2 ? 'Ember cracks run across the stone helm!' : 'The helm splits apart!');
+  }
+
+  protected override onStunEnd(): void {
+    this.nextAttack = this.lvl.now + 400;
+    this.currentAnim = '';
+  }
+
+  override reset(): void {
+    this.started = false;
+    this.phase = 1;
+    this.art = ENEMY_ART.stone_helm_champion as CharArt;
+    this.currentAnim = '';
+    super.reset();
+  }
+}
+
 // =========================================================================== The Hollow Warden (boss)
 
 interface Step {
@@ -1163,6 +1419,8 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
       return new Archer(w, scene, x, feetY, id, def);
     case 'shield':
       return new Shield(w, scene, x, feetY, id, def);
+    case 'champion':
+      return new Champion(w, scene, x, feetY, id, def);
     case 'gatekeeper':
       return new Gatekeeper(w, scene, x, feetY, id, def);
     case 'raider':
