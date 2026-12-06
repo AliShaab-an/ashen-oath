@@ -79,8 +79,18 @@ def skyline(seed: int, body, rim, win, base_y: int, scale: float) -> Image.Image
 
 
 if __name__ == '__main__':
-    far = skyline(1, body=(46, 40, 62), rim=(74, 64, 92), win=(150, 96, 70), base_y=170, scale=0.8)
-    near = skyline(2, body=(30, 26, 40), rim=(64, 50, 64), win=(255, 140, 70), base_y=196, scale=1.1)
+    far = skyline(1, body=(40, 34, 58), rim=(86, 70, 104), win=(170, 100, 70), base_y=170, scale=0.8)
+    near = skyline(2, body=(22, 18, 34), rim=(110, 76, 92), win=(255, 120, 50), base_y=196, scale=1.1)
+
+    def bold(img):  # a second lit row under the rim: bolder silhouettes
+        a = np.array(img)
+        solid = a[..., 3] > 0
+        top = solid & ~np.vstack([np.zeros((1, a.shape[1]), bool), solid[:-1]])
+        top2 = np.vstack([np.zeros((1, a.shape[1]), bool), top[:-1]]) & solid & ~top
+        a[top2, :3] = (60, 46, 66)
+        return Image.fromarray(a, 'RGBA')
+
+    far, near = bold(far), bold(near)
     OUT.mkdir(parents=True, exist_ok=True)
     far.save(OUT / 'bg_city_far.png')
     near.save(OUT / 'bg_city_near.png')

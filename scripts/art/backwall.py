@@ -15,10 +15,10 @@ from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'tilesets' / 'backwall.png'
 T = 16
-PAL = {  # base, mortar, accent
-    'tomb': ('#4A3A4A', '#2A202E', '#6A5A62'),
-    'desert': ('#5E4A44', '#38282A', '#8A6E5C'),
-    'temple': ('#503642', '#2C1C26', '#8A5A4A'),
+PAL = {  # base, mortar, accent (deep blue-black stone, so the play layer stands out)
+    'tomb': ('#2C2440', '#120E1C', '#5A4870'),
+    'desert': ('#4A3634', '#22161A', '#7E5E4E'),
+    'temple': ('#3E2434', '#1A0E16', '#7A4A42'),
 }
 
 
@@ -151,7 +151,15 @@ def make(pal):
 
 
 if __name__ == '__main__':
-    rows = [make(p) for p in PAL.values()]
+    rows = []
+    for p in PAL.values():
+        tl = []
+        for t in make(p):
+            t = t.copy()
+            dark = t[..., :3].sum(axis=2) < 70  # chunkier mortar: every dark line one pixel thicker
+            t[1:, :, :3][dark[:-1]] = t[:-1, :, :3][dark[:-1]]
+            tl.append(t)
+        rows.append(tl)
     sheet = np.zeros((T * len(rows), T * len(rows[0]), 4), dtype=np.uint8)
     for r, tl in enumerate(rows):
         for c, t in enumerate(tl):

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, Scaled, save, sheet, two_bone  # noqa: E402
+from pixlib import Canvas, Scaled, save, sheet, stride_cycle, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 
@@ -30,9 +30,8 @@ def limb(c, mat, a, b, l1, l2, bend, t):
 
 
 def gait(i, n, stride, lift):
-    th = 2 * math.pi * i / n
-    return ((stride * math.cos(th), max(0.0, -math.sin(th)) * lift),
-            (-stride * math.cos(th), max(0.0, math.sin(th)) * lift), round(abs(math.cos(th))))
+    """Walk cycle (pixlib.stride_cycle): planted foot slides back, the other lifts and steps through."""
+    return stride_cycle(i, n, stride * 1.3, lift * 1.6, contact=0.55)
 
 
 def rusty_blade(c, hand, ang, smear=None):
@@ -90,16 +89,28 @@ def husk(dy=0, lean=3, front=(2, 0), back=(-2, 0), arm_f=(9, 4), arm_b=(7, 6), h
     c.line('wrap', HCX - 4, hipY - 2, HCX - 8 - t % 2, hipY + 2, 1)
     # head pushed forward, below shoulder line
     hx, hy = sx + 4 + head[0], shY + head[1]
-    c.ell('wrap', hx, hy, 4, 4)
-    c.line('sand', hx - 3, hy - 2, hx + 3, hy - 1, 1)
-    c.rect('dark', hx, hy - 1, 4, 2)
-    c.rect(eyes, hx + 1, hy - 1, 2, 1)
-    c.px(eyes, hx + 3, hy - 1)
+    # a mummy's face: wrapped skull, bandage bands, two sunken sockets with ember pupils,
+    # a ridge of nose, a lipless mouth with teeth (gaping in the telegraph and the attack)
+    c.ell('wrap', hx, hy, 4.5, 4.5)
+    c.line('bandage', hx - 4, hy - 3, hx + 4, hy - 2, 1)
+    c.line('bandage', hx - 4, hy + 3, hx + 3, hy + 4, 1)
+    for ex in (hx, hx + 3):
+        c.rect('dark', ex, hy - 1, 2, 2)
+        c.px(eyes, ex + 1, hy - 1)
     if eyes == 'e_core':  # flare during the telegraph
-        c.px('e_org', hx + 2, hy - 1)
+        c.px('e_org', hx + 1, hy)
+        c.px('e_org', hx + 4, hy)
+    c.px('bandage', hx + 2, hy)  # nose ridge
+    c.px('bandage', hx + 5, hy + 1)
     if mouth:
-        c.rect('dark', hx + 1, hy + 2, 3, 2)
+        c.rect('dark', hx + 1, hy + 2, 4, 2)
         c.px('bone', hx + 2, hy + 2)
+        c.px('bone', hx + 4, hy + 2)
+        c.px('bone', hx + 3, hy + 3)
+    else:
+        c.rect('dark', hx + 1, hy + 2, 4, 1)
+        c.px('bone', hx + 2, hy + 2)
+        c.px('bone', hx + 4, hy + 2)
     # front arm reaching
     fs = (sx + 2, shY + 2)
     hand = (fs[0] + arm_f[0], fs[1] + arm_f[1])
@@ -192,15 +203,19 @@ def archer(dy=0, lean=0, front=(2, 0), back=(-2, 0), bow=(8, 6), pull=0, arrow=F
     hx, hy = sx + 1 + head[0], shY - 5 + head[1]
     c.ell('ash', hx, hy, 5, 5)
     c.rect('ash', hx - 5, hy, 6, 6)
-    c.rect('bone', hx, hy - 1, 5, 6)
-    c.rect('dark', hx, hy - 1, 5, 2)
-    c.px(eyes, hx + 1, hy)
-    c.px(eyes, hx + 3, hy)
+    # skull under the hood: shadowed brow, two sockets with ember pupils, nose hole, teeth and jaw
+    c.rect('bone', hx, hy - 1, 6, 7)
+    c.rect('dark', hx, hy - 1, 6, 1)
+    for ex in (hx, hx + 3):
+        c.rect('dark', ex, hy, 2, 2)
+        c.px(eyes, ex + 1, hy)
     if glow:
-        c.px('e_gold', hx + 2, hy)
-        c.px('e_org', hx + 4, hy)
-    c.px('dark', hx + 2, hy + 3)
-    c.px('bone', hx + 4, hy + 5)
+        c.px('e_gold', hx + 1, hy + 1)
+        c.px('e_org', hx + 4, hy + 1)
+    c.px('dark', hx + 3, hy + 2)  # nose
+    for k in range(4):  # teeth
+        c.px('dark' if k % 2 else 'bone', hx + 1 + k, hy + 4)
+    c.rect('bone', hx + 1, hy + 5, 4, 1)  # jaw
     # scarf
     c.rect('red', sx - 2, shY - 1, 7, 2)
     c.line('red', sx - 2, shY, sx - 6 - flutter, shY + 3, 1)

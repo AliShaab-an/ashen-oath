@@ -73,6 +73,29 @@ _add('e_sand', '#B08048', '#B08048', '#B08048', '#B08048', True)
 _add('e_dsand', '#7C5530', '#7C5530', '#7C5530', '#7C5530', True)
 _add('e_ash', '#62626E', '#62626E', '#62626E', '#62626E', True)
 
+# ---- Ashen Oath style (chunky): same palette family, more punch in the accents. Rakan's cloak /
+# scarf / leather ramps are mirrored in src/data/catalog.ts RAKAN_RAMPS (armour recolours).
+_STYLE = {  # hi, base, shade
+    'sand': ('#F0BC6C', '#CC8E40', '#8C5428'),
+    'bone': ('#FFF6DE', '#EADCB8', '#B09670'),
+    'dark': ('#3E4A80', '#262C54', '#161A34'),
+    'red': ('#FF6A44', '#D8301E', '#8E1612'),
+    'bronze': ('#FFD670', '#E29A2E', '#9C5818'),
+    'leather': ('#A2683E', '#744426', '#472616'),
+    'wrap': ('#F6E6B0', '#DCC488', '#A08654'),
+    'iron': ('#8492BC', '#525C86', '#30365A'),
+    'skin': ('#F0B47C', '#C88458', '#8A5032'),
+    'arm': ('#64484C', '#3C2A30', '#22161C'),
+    'cloak': ('#5C9AE8', '#3366B8', '#1E3C7A'),
+    'boot': ('#6A4430', '#46281A', '#2A160E'),
+    'steel': ('#FFFFFF', '#C2D0E8', '#6E7EA0'),
+    'rust': ('#CC7048', '#9A4A2C', '#5E2A1A'),
+    'bandage': ('#EEDCA8', '#CCB27A', '#8E7448'),
+}
+for _n, (_h, _b, _s) in _STYLE.items():
+    _mats[_n].hi, _mats[_n].base, _mats[_n].shade = hx(_h), hx(_b), hx(_s)
+INK = (20, 12, 18)  # the one outline colour, darker than every pixel inside
+
 M = {k: v.id for k, v in _mats.items()}
 _by_id = {v.id: v for v in _mats.values()}
 
@@ -97,6 +120,7 @@ class Canvas:
         self._stamp(mat, lambda d: d.rectangle([x, y, x + w - 1, y + h - 1], fill=255))
 
     def line(self, mat: str, x0, y0, x1, y1, t: int = 1) -> None:
+        t = t + 1 if t <= 2 and not _by_id[M[mat]].emissive else t  # chunky: thin strokes get 1 px thicker
         x0, y0, x1, y1 = (int(round(v)) for v in (x0, y0, x1, y1))
 
         def f(d: ImageDraw.ImageDraw) -> None:
@@ -125,6 +149,9 @@ class Canvas:
 
     # ----- rendering -----
     def render(self, outline: bool = True, shade: bool = True) -> Image.Image:
+        """Chunky cel shading: 1 px light on top/left edges, a 2 px shadow band on bottom/right
+        edges, a dark seam where a wide part sits on another, and one uniform ink outline
+        (4-neighbour) around the whole silhouette. Emissive pixels (eyes, embers) stay flat."""
         h, w = self.h, self.w
         idx = self.idx
         out = np.zeros((h, w, 4), dtype=np.uint8)
@@ -140,50 +167,25 @@ class Canvas:
                 mat = _by_id[m]
                 col = mat.base
                 if shade and not mat.emissive:
-                    up, lf, dn, rt = at(y - 1, x), at(y, x - 1), at(y + 1, x), at(y, x + 1)
-                    lit = up != m or lf != m
-                    dark = dn != m or rt != m
-                    # Only a different *solid* neighbour counts as an edge for the lit side;
-                    # open air above/left gets the highlight too (rim light).
-                    if lit and not dark:
-                        col = mat.hi
-                    elif dark and not lit:
+                    up, lf = at(y - 1, x), at(y, x - 1)
+                    dn1, dn2, rt1 = at(y + 1, x), at(y + 2, x), at(y, x + 1)
+                    if dn1 != m or dn2 != m or rt1 != m:
                         col = mat.shade
+                    if (up != m or lf != m) and dn1 == m and rt1 == m:
+                        col = mat.hi
+                    if up and up != m and not _by_id[up].emissive and dn1 == m and lf == m and rt1 == m:
+                        col = tuple(int(c * 0.6) for c in mat.shade)
                 out[y, x] = (*col, 255)
-        # Hygiene: a shaded pixel with no same-colour 8-neighbour is an orphan; merge it into the
-        # most common colour around it (emissive glints such as eyes/cracks are deliberate).
-        for _ in range(2):
-            fixes = []
-            for y in range(h):
-                for x in range(w):
-                    m = at(y, x)
-                    if not m or _by_id[m].emissive:
-                        continue
-                    here = tuple(out[y, x])
-                    around: dict[tuple, int] = {}
-                    for dy in (-1, 0, 1):
-                        for dx in (-1, 0, 1):
-                            if (dy or dx) and at(y + dy, x + dx):
-                                col = tuple(out[y + dy, x + dx])
-                                around[col] = around.get(col, 0) + 1
-                    if around and around.get(here, 0) == 0:
-                        fixes.append((y, x, max(around, key=around.get)))
-            for y, x, col in fixes:
-                out[y, x] = col
         if outline:
-            solid = idx > 0
             for y in range(h):
                 for x in range(w):
-                    if solid[y, x]:
+                    if idx[y, x]:
                         continue
-                    best = 0
                     for dy, dx in ((1, 0), (0, 1), (0, -1), (-1, 0)):
                         n = at(y + dy, x + dx)
                         if n and not _by_id[n].emissive:
-                            best = n
+                            out[y, x] = (*INK, 255)
                             break
-                    if best:
-                        out[y, x] = (*_by_id[best].line, 255)
         return Image.fromarray(out, 'RGBA')
 
 
@@ -258,6 +260,26 @@ def two_bone(hx_, hy, tx, ty, l1, l2, bend: int = 1):
     # joint offset perpendicular; flip so +bend is "forward" (+x) for downward chains
     jx, jy = px_ + nx * hh * -1, py_ + ny * hh * -1
     return jx, jy
+
+
+def stride_cycle(i: int, n: int, stride: float, lift: float, contact: float = 0.5):
+    """Leg cycle for walks and runs. Returns (front_foot, back_foot, bob): feet as (dx, lift) from
+    the hip. A planted foot slides back along the ground for `contact` of the cycle, then lifts with
+    a heel kick behind and swings forward high (knee up) to land in front. bob = 1 when the body
+    sits low (both feet down)."""
+
+    def foot(p: float):
+        p %= 1.0
+        if p < contact:
+            return (stride - 2 * stride * (p / contact), 0.0)
+        q = (p - contact) / (1 - contact)
+        x = -stride + 2 * stride * (0.5 - 0.5 * math.cos(math.pi * q))
+        y = lift * math.sin(math.pi * q) + (lift * 0.5 * math.sin(2 * math.pi * q) if q < 0.5 else 0.0)
+        return (x, y)
+
+    p = i / n
+    bob = 1 if (p % 0.5) < 0.12 or (p % 0.5) > 0.42 else 0
+    return foot(p), foot(p + 0.5), bob
 
 
 def mat_names() -> list[str]:

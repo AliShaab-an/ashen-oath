@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, Scaled, sheet, save, two_bone  # noqa: E402
+from pixlib import Canvas, Scaled, sheet, save, stride_cycle, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 
@@ -29,11 +29,8 @@ def limb(c: Canvas, mat: str, root, target, l1, l2, bend=1, t=2, joint_mat=None)
 
 
 def walk_phase(i: int, n: int, stride: float, lift: float):
-    th = 2 * math.pi * i / n
-    front = (stride * math.cos(th), max(0.0, -math.sin(th)) * lift)
-    back = (-stride * math.cos(th), max(0.0, math.sin(th)) * lift)
-    bob = round(abs(math.cos(th)) * 1.0)
-    return front, back, bob
+    """A heavy walk (pixlib.stride_cycle): long planted phase, the free foot lifts and steps through."""
+    return stride_cycle(i, n, stride * 1.2, lift * 1.5, contact=0.6)
 
 
 def boot(c: Canvas, mat: str, x: float, ground: float, lift: float, w: int = 4):

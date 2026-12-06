@@ -18,6 +18,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from terrain_chunky import CHUNKY, INK, chunky
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'tilesets' / 'terrain.png'
 T = 16
 
@@ -232,20 +234,26 @@ if __name__ == '__main__':
     def put(row, col, im):
         sheet[row * T:(row + 1) * T, col * T:(col + 1) * T] = im
 
-    for ti, th in enumerate(THEMES.values()):
-        for kind in range(2):  # 0 brick, 1 rock
+    for ti, (name, th) in enumerate(THEMES.items()):
+        ch = CHUNKY[name]  # the chunky style (terrain_chunky.py)
+        for kind in range(2):  # 0 masonry, 1 rock
             row = ti * KINDS + kind
             for mask in range(16):
                 for v in range(3):
-                    put(row, mask * 3 + v, tile(th, mask, v, rock=bool(kind)))
-            for d, dk in enumerate((0.8, 0.62, 0.46)):  # deeper = darker
+                    put(row, mask * 3 + v, chunky(ch, mask, v, bool(kind)))
+            for d, dk in enumerate((0.72, 0.52, 0.36)):  # deeper = darker
                 for v in range(2):
-                    put(row, 48 + d * 2 + v, tile(th, 0, v, deep=True, rock=bool(kind), darkness=dk))
+                    put(row, 48 + d * 2 + v, chunky(ch, 0, v, bool(kind), dk, deep=True))
         row = ti * KINDS + 2
         for st in range(3):
             for half in range(3):
                 for cr in range(2):
-                    put(row, cr * 12 + st * 3 + half, pillar(th, st, half, cr))
+                    p = pillar(th, st, half, cr)
+                    if half in (0, 2):
+                        p[:, 0, :3] = INK
+                    if half in (1, 2):
+                        p[:, T - 1, :3] = INK
+                    put(row, cr * 12 + st * 3 + half, p)
         # mid-pillar variant with the shaft only
     put(len(THEMES) * KINDS, 0, plank(None))
     OUT.parent.mkdir(parents=True, exist_ok=True)

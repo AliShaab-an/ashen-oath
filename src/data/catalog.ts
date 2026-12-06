@@ -19,9 +19,9 @@ export type Ramp = [hi: string, base: string, shade: string];
 
 /** Rakan's original material ramps (scripts/pixlib.py: cloak, red, leather). */
 export const RAKAN_RAMPS: Record<'cloak' | 'scarf' | 'leather', Ramp> = {
-  cloak: ['#5E7FA6', '#3D5A80', '#2A4060'],
-  scarf: ['#E04A34', '#BE281E', '#82180F'],
-  leather: ['#8A5A38', '#64402A', '#442A1C'],
+  cloak: ['#5C9AE8', '#3366B8', '#1E3C7A'],
+  scarf: ['#FF6A44', '#D8301E', '#8E1612'],
+  leather: ['#A2683E', '#744426', '#472616'],
 };
 
 // ------------------------------------------------------------------ armors

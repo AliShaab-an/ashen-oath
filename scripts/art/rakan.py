@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, save, sheet, two_bone  # noqa: E402
+from pixlib import Canvas, save, sheet, stride_cycle, two_bone  # noqa: E402
+
+FACE = 'calm'  # expression for the poses being built: calm / fierce / pain
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'hero' / 'rakan'
 W, H = 80, 68
@@ -227,9 +229,17 @@ def rakan(
     # ear
     c.rect('skin', hx - 3, hy, 2, 3)
     c.px('hair', hx - 3, hy + 1)
-    # eyes (brows 1 px above): back eye normal, near eye = the ember eye
+    # eyes, brows and mouth follow the expression of the pose (FACE)
     for ex, ember in ((hx, False), (hx + 3, True)):
-        c.rect('hair', ex, hy - 2, 3, 1)  # brow
+        if FACE == 'fierce':  # brows slanting down toward the nose
+            c.px('hair', ex, hy - 3)
+            c.rect('hair', ex + 1, hy - 2, 2, 1)
+        else:
+            c.rect('hair', ex, hy - 2, 3, 1)
+        if FACE == 'pain':  # eyes squeezed shut
+            c.rect('hair', ex, hy, 3, 1)
+            c.px('hair', ex + (2 if ember else 0), hy - 1)
+            continue
         c.rect('bone', ex, hy - 1, 3, 3)  # eye white
         if ember:
             c.rect(eyes, ex + 1, hy - 1, 2, 3)
@@ -237,11 +247,20 @@ def rakan(
         else:
             c.rect('dark', ex + 1, hy - 1, 2, 3)
             c.px('bone', ex + 2, hy - 1)  # catch-light
+        c.px('skin', ex, hy + 2)  # lower lid
+    c.px('hair', hx + 5, hy - 1)  # a lock of hair under the band
     c.px('skin', hx + 7, hy + 2)  # nose
     c.px('skin', hx + 6, hy + 3)
     c.px('hair', hx + 7, hy + 3)  # nostril shadow
-    c.rect('hair', hx + 3, hy + 5, 3, 1)  # mouth
-    c.px('skin', hx + 2, hy + 4)  # cheek light
+    if FACE == 'fierce':  # teeth bared
+        c.rect('hair', hx + 2, hy + 4, 4, 2)
+        c.rect('bone', hx + 3, hy + 4, 2, 1)
+    elif FACE == 'pain':
+        c.rect('hair', hx + 3, hy + 4, 2, 2)
+    else:
+        c.rect('hair', hx + 3, hy + 5, 3, 1)  # mouth
+        c.px('skin', hx + 2, hy + 4)  # cheek light
+    c.px('sand', hx + 1, hy + 3)  # cheek shade
 
     # front (cursed) arm + weapon, bronze pauldron on top
     fs = (sx + 2, shY + 2)
@@ -346,13 +365,11 @@ def anims() -> dict[str, list[Canvas]]:
     ]
     run = []
     for i in range(8):
-        th = 2 * math.pi * i / 8
-        f = (5 * math.cos(th), max(0.0, -math.sin(th)) * 4)
-        b = (-5 * math.cos(th), max(0.0, math.sin(th)) * 4)
-        bob = round(abs(math.sin(th)) * -1)  # body rises when legs pass
-        sw = math.cos(th)
-        run.append(rakan(t=i, dy=bob, lean=2, front=f, back=b, cape=(3 + i % 2, 1 + (i % 3 == 0)),
-                         hand=(3 - round(sw * 3), 5), bhand=(-1 + round(sw * 3), 6), blade=40 - sw * 20))
+        # a real run: planted foot slides back, the other kicks up behind and swings through with the knee high
+        f, b, low = stride_cycle(i, 8, 6, 6, contact=0.38)
+        sw = f[0] / 6  # arms swing opposite the legs
+        run.append(rakan(t=i, dy=low - 1, lean=3, front=f, back=b, cape=(3 + i % 2, 1 + (i % 3 == 0)),
+                         hand=(3 - round(sw * 4), 5 - round(abs(sw))), bhand=(-1 + round(sw * 4), 6), blade=40 - sw * 25))
     a['run'] = run
     a['jump'] = [
         rakan(t=0, dy=-1, front=(3, 5), back=(-2, 2), cape=(1, -2), hand=(4, 3), bhand=(-3, 4), blade=10),
@@ -366,6 +383,8 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=0, hip_drop=4, dy=1, front=(4, 0), back=(-4, 0), cape=(0, -2), hand=(5, 7), bhand=(-3, 7), blade=50),
         rakan(t=1, hip_drop=1, front=(3, 0), back=(-3, 0), cape=(1, -1), hand=(4, 6), blade=55),
     ]
+    global FACE
+    FACE = 'fierce'
     # attack 1: fast horizontal cut
     a['attack1'] = [
         rakan(t=0, lean=-1, front=(2, 0), back=(-3, 0), hand=(-2, -3), blade=-150, cape=(1, 0), bhand=(2, 6)),
@@ -394,11 +413,13 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=2, lean=1, front=(3, 4), back=(-2, 3), hand=(6, 6), blade=70, cape=(2, 2)),
         rakan(t=0, front=(3, 4), back=(-2, 2), hand=(4, 4), blade=10, cape=(1, 1)),
     ]
+    FACE = 'calm'
     a['dodge'] = [
         rakan(t=0, lean=3, hip_drop=4, front=(5, 0), back=(-4, 0), hand=(5, 7), blade=60, cape=(3, 0)),
         roll(1, 1), roll(2, 2), roll(3, 0), roll(4, 1),
         rakan(t=1, lean=2, hip_drop=3, front=(4, 0), back=(-3, 0), hand=(5, 6), blade=55, cape=(2, -1)),
     ]
+    FACE = 'pain'
     a['hurt'] = [
         rakan(t=0, lean=-4, dy=1, head=(-3, -1), front=(3, 1), back=(-4, 0), hand=(-2, 2), bhand=(-5, 1), blade=-140,
               cape=(-2, -3), eyes='e_core'),
@@ -410,6 +431,7 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=2, lean=1, hip_drop=7, front=(6, 0), back=(-2, 0), hand=(6, 8), blade=10, eyes='e_red'),
         corpse(0), corpse(1), corpse(1), corpse(2), corpse(2),
     ]
+    FACE = 'fierce'
     # Stone Maul: big wind-up over the shoulder, smash into the floor, heavy recovery
     a['maul'] = [
         rakan(t=0, lean=-2, hip_drop=1, front=(3, 0), back=(-3, 0), hand=(-3, -5), blade=-120, weapon='maul', cape=(0, -1)),
@@ -434,6 +456,7 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=1, lean=3, hip_drop=5, front=(6, 0), back=(-5, 0), hand=(6, 9), weapon='none', fist=2, cape=(3, 1)),
         rakan(t=2, lean=1, hip_drop=1, front=(4, 0), back=(-3, 0), hand=(4, 6), weapon='khopesh', blade=50),
     ]
+    FACE = 'calm'
     # Ledge hang (both hands up on the edge, legs dangling) and the climb over it
     a['hang'] = [
         rakan(t=0, hand=(3, -10), bhand=(5, -9), front=(1, 1), back=(-1, 0), weapon='none', cape=(0, -2), head=(0, 1)),
@@ -444,6 +467,7 @@ def anims() -> dict[str, list[Canvas]]:
         rakan(t=1, lean=3, hip_drop=4, dy=1, hand=(5, 3), bhand=(4, 4), front=(5, 0), back=(-4, 2), weapon='none', cape=(2, 0)),
     ]
     # Phase 1 combat poses, one sheet per weapon (khopesh / maul / javelin)
+    FACE = 'fierce'
     for suffix, wpn in (('', 'khopesh'), ('_maul', 'maul'), ('_jav', 'javelin')):
         # Parry: snap the weapon up across the body (guard), hold, ease back
         a['parry' + suffix] = [
@@ -463,6 +487,7 @@ def anims() -> dict[str, list[Canvas]]:
             rakan(t=1, lean=5, hip_drop=3, front=(7, 2), back=(-8, 3), hand=(-6, 4), blade=170, weapon=wpn, cape=(7, 3)),
             rakan(t=2, lean=2, hip_drop=2, front=(5, 0), back=(-4, 0), hand=(2, 6), blade=90, weapon=wpn, cape=(3, 1)),
         ]
+    FACE = 'calm'
     return a
 
 

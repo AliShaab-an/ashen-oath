@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, Scaled, save, sheet, two_bone  # noqa: E402
+from pixlib import Canvas, Scaled, save, sheet, stride_cycle, two_bone  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 
@@ -32,9 +32,8 @@ def limb(c, mat, a, b, l1, l2, bend, t):
 
 
 def gait(i, n, stride, lift):
-    th = 2 * math.pi * i / n
-    return ((stride * math.cos(th), max(0.0, -math.sin(th)) * lift),
-            (-stride * math.cos(th), max(0.0, math.sin(th)) * lift), round(abs(math.cos(th))))
+    """Walk cycle (pixlib.stride_cycle): planted foot slides back, the other lifts and steps through."""
+    return stride_cycle(i, n, stride * 1.3, lift * 1.6, contact=0.55)
 
 
 # =========================================================================== SHIELDBEARER
@@ -75,9 +74,14 @@ def shield(dy=0, lean=0, front=(2, 0), back=(-2, 0), sh=(9, 5), sh_h=20, sword=N
     c.rect('iron', hx - 3, hy + 1, 2, 5)
     c.rect('bronze', hx - 3, hy, 8, 1)
     c.line('red', hx - 1, hy - 5, hx - 6, hy - 4, 2)
-    c.rect('dark', hx + 1, hy + 1, 4, 2)
-    c.rect(eyes, hx + 3, hy + 1, 2, 1)
-    c.px('dark', hx + 2, hy + 5)
+    # face under the helm: cheek guards, two dark sockets with ember pupils, nose hole, teeth
+    c.rect('dark', hx, hy + 1, 2, 2)
+    c.rect('dark', hx + 3, hy + 1, 2, 2)
+    c.px(eyes, hx + 1, hy + 1)
+    c.px(eyes, hx + 4, hy + 1)
+    c.px('dark', hx + 3, hy + 3)
+    for k in range(3):
+        c.px('dark' if k % 2 else 'bone', hx + 1 + k, hy + 5)
     # big bronze round shield
     shx, shy = sx + sh[0] + 1, shY + sh[1]
     rx, ry = 5, sh_h // 2

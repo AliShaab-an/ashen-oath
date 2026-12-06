@@ -178,6 +178,18 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
 - **Not done**: moving stone platforms; Warden phase 2 only changes the boss, the arena itself does not change.
 - `npm run gen:levels` rebuilds everything (about 2 minutes); overview PNGs are in `docs/overview/`.
 
+## Phase 10d: art style (done)
+
+- The chunky style from the style test is now the game's style everywhere: one uniform dark outline
+  around every character, 2 px shadow bands, thicker limbs, more saturated accents (pixlib.py); chunky
+  bricks / stones with ink edges and a bright crust for all three terrain themes (terrain_chunky.py);
+  darker blue-black back walls; bolder skyline; darker tombs. The F9 style toggle is gone.
+- Faces: Rakan has a real face (eyes, ember eye, brows, nose, mouth) with expressions (calm, fierce
+  when attacking, pain when hurt); husks, archers and shieldbearers have sockets with ember pupils,
+  noses and teeth.
+- Movement: a shared stride cycle (pixlib.stride_cycle): the planted foot slides back, the free one
+  kicks up and swings through with the knee high. Rakan's run and every walking enemy use it.
+
 ## Phase 11: World 2, Mirefen the Drowned Wood (planned)
 
 - New tileset theme (wet wood, moss, roots), backdrop and decorations; rain and fog.
