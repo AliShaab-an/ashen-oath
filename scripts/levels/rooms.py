@@ -274,13 +274,13 @@ class Map:
         seen, edges = self.reach(start)
         if start not in seen or not self.floor(*start):
             errs.append('spawn is not on a floor')
-        need = {'chest', 'checkpoint', 'exit', 'npc', 'shrine', 'lever', 'heart'}
+        need = {'chest', 'checkpoint', 'exit', 'npc', 'shrine', 'lever', 'heart', 'memory'}
         for o in self.objects:
             if o['type'] in need:
                 cell = (o['tx'], o['row'] - 1)
                 if cell not in seen:
                     errs.append(f"{o['type']} at x={o['tx']} row={o['row']} is not reachable")
-            if o['w'] == 0 and o['type'] in ('chest', 'checkpoint', 'exit', 'npc', 'pot', 'inscription', 'enemy', 'shrine', 'lever', 'heart') and not o['props'].get('_fly'):
+            if o['w'] == 0 and o['type'] in ('chest', 'checkpoint', 'exit', 'npc', 'pot', 'inscription', 'enemy', 'shrine', 'lever', 'heart', 'memory') and not o['props'].get('_fly'):
                 if self.g[o['row'] - 1][o['tx']] not in (EMPTY, ONEWAY, CRACK) or self.g[o['row']][o['tx']] in (EMPTY,):
                     errs.append(f"{o['type']} at x={o['tx']} row={o['row']} is buried or floating")
             elif o['w'] == 0 and o['type'] in ('coin', 'torch') and self.g[o['row'] - 1][o['tx']] not in (EMPTY, ONEWAY, CRACK):
@@ -521,7 +521,7 @@ class Map:
         for x, ft, fb in list(self.links):
             self.link(x, ft, fb)
 
-    def secret_pocket(self, story_f: int, x_hint: int, w: int = 9, kind: str = 'crack') -> None:
+    def secret_pocket(self, story_f: int, x_hint: int, w: int = 9, kind: str = 'crack', memory: str | None = None) -> None:
         """A hidden niche (with the secret chest) behind a cracked wall at the end of a story room."""
         cands = sorted((rm for rm in self.rooms if rm['f'] == story_f), key=lambda rm: abs(rm['x'] + rm['w'] / 2 - x_hint))
         for rm in cands:
@@ -540,6 +540,8 @@ class Map:
                 self.obj('secret', px, f - 4, w=w, h=4)
                 self.chest(px + (6 if side > 0 else 2), f, secret=True)
                 self.coins([px + 3, px + 4] if side > 0 else [px + 5, px + 6], f, 1)
+                if memory:  # a keepsake of Nizar (src/data/story.json `memories`)
+                    self.obj('memory', px + (1 if side > 0 else 7), f, memory=memory)
                 return
         raise SystemExit(f'{self.name}: no place for a secret pocket near x={x_hint}')
 

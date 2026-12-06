@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint src && tsc --noEmit",
     "format": "prettier --write src",
-    "gen:art": "python scripts/art/rakan.py && python scripts/art/animals.py && python scripts/art/ui.py && python scripts/art/terrain.py && python scripts/art/deco.py && python scripts/art/backdrop.py && python scripts/art/npc.py && python scripts/art/enemies.py && python scripts/art/enemies2.py && python scripts/art/warden.py && python scripts/art/props.py && python scripts/gen-fx.py",
+    "gen:art": "python scripts/art/rakan.py && python scripts/art/animals.py && python scripts/art/ui.py && python scripts/art/terrain.py && python scripts/art/deco.py && python scripts/art/backdrop.py && python scripts/art/npc.py && python scripts/art/memories.py && python scripts/art/enemies.py && python scripts/art/enemies2.py && python scripts/art/warden.py && python scripts/art/props.py && python scripts/gen-fx.py",
     "check:art": "python scripts/check-sprites.py 80 public/assets/hero/rakan/rakan_idle.png public/assets/hero/rakan/rakan_run.png && python scripts/check-sprites.py 48 public/assets/enemies/sand_husk/sand_husk_windup.png public/assets/enemies/cursed_archer/cursed_archer_windup.png",
     "gen:levels": "python scripts/levels/world1.py && python scripts/levels/trial.py",
     "gen:covers": "python scripts/make-covers.py",

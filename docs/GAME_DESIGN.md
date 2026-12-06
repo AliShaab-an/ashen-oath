@@ -60,8 +60,32 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **The journey.** Azhar walks from world to world through the Ember Gates; Rakan follows him to
   fight the evil in each. Each world = a land Azhar bargained with, 10 levels, a boss on x-10.
   1. The Sunken City (Ur-Saba) - shipped. Boss: the Hollow Warden, Rakan's old commander (freed).
-  2. Mirefen, the Drowned Wood. 3. The Frostforge Peaks. 4. The Sky Bazaar. 5. The Hollow Throne.
+  2. The Valley of Fortresses. 3. The Crimson Plain. 4. Mirefen, the Drowned Wood. 5. The Frostforge
+  Peaks. 6. The Sky Bazaar. 7. The Hollow Throne.
   Unshipped worlds show on the level select as sealed gates (names + one line), never as playable stubs.
+- **Nizar (story update 2026-12-06).** Rakan has a son, **Nizar**, a young Oathguard squire he trained
+  with the spear. When the king offered the Oathguard to Azhar and Rakan resisted, Azhar took Nizar and
+  did NOT eat his name: he keeps it burning inside the Hollow Flame as a hostage against the oath. Nizar
+  is frozen in ember, unaging, carried by Azhar from world to world. Rakan's goal is now: finish the
+  oath AND bring his son back. Where it is told: `tomb1_wake` (Rakan asks for his son), `market2_memory`
+  (Rakan remembers teaching him the spear), `temple1_gates` (Sefa: Azhar keeps some names burning, a
+  chain on those who resist), `warden_gate` (the Warden reveals the truth and where Azhar fled).
+- **Memories (World 1 collectible).** Three keepsakes of Nizar, one glowing item each, in existing
+  secret areas: a worn wooden toy horse (1-1), a child's practice spear with a cloth-blunted tip (1-5), a
+  carving of a warrior and a boy holding one spear (1-7). Picked up once (a 1-2 line caption), saved in
+  `save.memories`, shown as "Memories X/3" on the World 1 level select. Captions live in
+  `src/data/story.json` (`memories`); levels place them with `Map.secret_pocket(..., memory=id)`.
+- **PLANNED, not built - World 2, The Valley of Fortresses.** An oasis valley with a chain of
+  fortresses held by pact-bound forces. In 2-8 Rakan earns **Sayf al-Ahd**, a twin-tipped (forked) bronze
+  sword with the "Forked Strike" special. In 2-9, the Great Gate: Rakan tears the unbreakable gate from
+  its hinges, carries it as a shield against arrows, throws it, and it lands as a bridge over the trench.
+  2-10 is the boss inside the citadel (only 2-10 is inside it): the **Stone-Helm Champion** (a boast
+  intro, 3 phases, the helm cracks and then breaks, no gore).
+- **PLANNED, not built - World 3, The Crimson Plain.** Rakan finds Nizar and frees his name from the
+  fire. Final boss: a giant three-headed infernal red camel (no rider) that summons soldiers. In 3-9
+  Rakan is badly wounded; in 3-10 the player controls **NIZAR** with a new weapon, the **Spear of Dawn**
+  (long reach, a charging thrust, and the charged throw "Dawn Pierce"), who brings the beast down by
+  driving the spear into its ember heart.
 
 ## Design decisions (added after the spec above, same authority)
 - **D1 · Forged weapon versions are weapons in their own right (2026-12-04).** Each weapon

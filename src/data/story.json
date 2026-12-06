@@ -1,5 +1,5 @@
 {
-  "_doc": "Conversations with Sefa, the Lantern Keeper. Placed in levels with L.npc(x, id) (scripts/levels). Each line: [speaker, text]. Speakers: sefa, rakan, warden. Heard once (save.story); afterwards she says one of her barks.",
+  "_doc": "Conversations with Sefa, the Lantern Keeper (and Rakan's thread: his son Nizar, kept burning inside the Hollow Flame). Placed in levels with L.npc(x, id) (scripts/levels). Each line: [speaker, text]. Speakers: sefa, rakan, warden. Heard once (save.story); afterwards she says one of her barks.",
   "speakers": {
     "sefa": {
       "name": "Sefa, the Lantern Keeper",
@@ -25,11 +25,15 @@
       ],
       [
         "rakan",
-        "Who are you? Where are the others?"
+        "Who are you? Where are the others... where is my son? Nizar?"
       ],
       [
         "sefa",
         "Sefa. I keep the Last Lantern. The others... the drought took some. Azhar took the rest."
+      ],
+      [
+        "sefa",
+        "A boy? I do not know, Oathguard. The sand did not give me every name."
       ],
       [
         "sefa",
@@ -105,6 +109,14 @@
       ],
       [
         "sefa",
+        "He does not eat every name, Rakan. Some he keeps burning, uneaten. A chain on those who resist him."
+      ],
+      [
+        "rakan",
+        "...Those who resist. Like the Oathguard."
+      ],
+      [
+        "sefa",
         "Ur-Saba was only his first meal of this age."
       ],
       [
@@ -129,11 +141,15 @@
     "warden_gate": [
       [
         "warden",
-        "Rakan... The fire is gone. I can hear my own name again."
+        "Rakan... your son. Nizar. Azhar did not eat his name. He keeps the boy in the fire, alive, to chain your oath."
       ],
       [
         "warden",
-        "Azhar fled through the gate, to Mirefen, the drowned wood. Follow him. Finish what we swore."
+        "He fled through the gate to the Valley of Fortresses, and he took the boy with him."
+      ],
+      [
+        "rakan",
+        "Then I will tear down every fortress in that valley."
       ],
       [
         "sefa",
@@ -145,7 +161,21 @@
       ],
       [
         "rakan",
-        "Then on to the next world. Until the Hollow Flame is ash."
+        "Hold on, Nizar. I am coming."
+      ]
+    ],
+    "market2_memory": [
+      [
+        "rakan",
+        "These sands. I taught Nizar to throw a spear here. He missed the target forty times."
+      ],
+      [
+        "sefa",
+        "And the forty-first?"
+      ],
+      [
+        "rakan",
+        "He hit it, and laughed so loud the whole guard turned around."
       ]
     ]
   },
@@ -157,5 +187,10 @@
     "Gold and shards. My camp is always open.",
     "The city goes deep. A hole in the floor is a door.",
     "Treasure likes high places, Rakan. Look up."
-  ]
+  ],
+  "memories": {
+    "toy_horse": "A wooden toy horse, worn smooth by small hands.",
+    "practice_spear": "A child's practice spear, its tip blunted with cloth.",
+    "carving": "A carving: a warrior and a boy, holding the same spear."
+  }
 }

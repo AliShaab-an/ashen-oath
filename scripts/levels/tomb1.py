@@ -207,7 +207,7 @@ def build() -> Map:
 
     # ------------------------------------------------------------ everything else: annex rooms
     m.auto_fill(FLOORS, chests=4, reserve=((3, 205, 220),))
-    m.secret_pocket(D, 200)
+    m.secret_pocket(D, 200, memory='toy_horse')  # secret A also holds the first memory of Nizar
     return m
 
 

@@ -42,6 +42,8 @@ import {
   makeChestTexture,
   makeCompanionTextures,
   Npc,
+  Memory,
+  MEMORY_COUNT,
   splinters,
 } from '../entities/Props';
 import STORY from '../data/story.json';
@@ -170,6 +172,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private levers: Lever[] = [];
   private shrines: Shrine[] = [];
   private hearts: HeartPickup[] = [];
+  private memories: Memory[] = [];
   private traps: SpikeTrap[] = [];
   private trapHits = new Map<unknown, Map<Enemy, number>>();
   private stones: FallingStone[] = [];
@@ -261,6 +264,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.levers = [];
     this.shrines = [];
     this.hearts = [];
+    this.memories = [];
     this.traps = [];
     this.trapHits = new Map();
     this.stones = [];
@@ -454,6 +458,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'heart':
           this.hearts.push(new HeartPickup(this, x, y - 8));
           break;
+        case 'memory':
+          // a keepsake of Nizar: only while it has not been found yet
+          if (!save.data.memories.includes(String(props.memory))) this.memories.push(new Memory(this, x, y - 12, String(props.memory)));
+          break;
         case 'enemy': {
           const id = String(props.enemy);
           const e = createEnemy(this, this, id, x, y, enemyDef(id));
@@ -551,7 +559,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.scene.launch('Hud');
     const busy = new Set<number>();
     for (const o of map.getObjectLayer('objects')?.objects ?? []) {
-      if (['chest', 'exit', 'checkpoint', 'inscription', 'shrine', 'lever', 'player_spawn', 'heart', 'npc', 'fakewall'].includes(o.type)) {
+      if (['chest', 'exit', 'checkpoint', 'inscription', 'shrine', 'lever', 'player_spawn', 'heart', 'npc', 'fakewall', 'memory'].includes(o.type)) {
         const c0 = Math.floor((o.x ?? 0) / TILE);
         const c1 = Math.floor(((o.x ?? 0) + (o.width ?? 0)) / TILE);
         for (let c = c0; c <= c1; c++) busy.add(c);
@@ -1619,7 +1627,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
    *  Trial: the run goes on from the room's start (once per run). */
   async riseAgain(): Promise<void> {
     if (this.reviveUsed) return;
-    let ok = false;
+    let ok: boolean;
     try {
       ok = await services.ads.showRewarded();
     } catch {
@@ -1835,6 +1843,23 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         this.gold++;
         this.collectFx(c.x, c.y);
       }
+    }
+    for (const m of this.memories) {
+      if (!m.active || Math.abs(m.x - px) > 14 || Math.abs(m.y - py) > 24) continue;
+      m.destroy();
+      if (!save.data.memories.includes(m.memory)) {
+        save.data.memories.push(m.memory);
+        save.save();
+      }
+      this.feel.burst('embers', m.x, m.y, 14);
+      this.cameras.main.flash(120, 200, 160, 255);
+      sfx('secret');
+      const caption = (STORY.memories as Record<string, string>)[m.memory] ?? '';
+      this.events.emit('inscription', `Memory ${save.data.memories.length}/${MEMORY_COUNT}
+${caption}`);
+      this.time.delayedCall(5200, () => {
+        if (this.shownTablet === null) this.events.emit('inscription', null);
+      });
     }
     for (const h of this.hearts) {
       if (h.active && Math.abs(h.x - px) < 11 && Math.abs(h.y - py) < 18 && p.heal(T.heartHeal)) {

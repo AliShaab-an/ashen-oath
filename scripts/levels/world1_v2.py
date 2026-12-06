@@ -28,7 +28,7 @@ def begin(name, w, h, floors, f, seed, sky=False, foes=None):
     return m, r
 
 
-def finish(m, r, floors, story_h, chests, pockets, reserve_w=17):
+def finish(m, r, floors, story_h, chests, pockets, reserve_w=17, memory=None):
     """Crop, fill the unused stories, add the two secrets (a cracked wall and a false wall)."""
     m.crop(r.x + 2)
     xs = []
@@ -36,8 +36,8 @@ def finish(m, r, floors, story_h, chests, pockets, reserve_w=17):
         xs.append(free_gap(m, floors[si], story_h, int(m.w * want), reserve_w, avoid=xs))
     reserve = tuple((si, x, x + reserve_w) for (si, _kind), x in zip(pockets, xs))
     m.auto_fill(floors, h=story_h, chests=chests, reserve=reserve)
-    for (si, kind), x in zip(pockets, xs):
-        m.secret_pocket(floors[si], x + reserve_w // 2, kind=kind)
+    for n, ((si, kind), x) in enumerate(zip(pockets, xs)):
+        m.secret_pocket(floors[si], x + reserve_w // 2, kind=kind, memory=memory if n == 0 else None)
     return m
 
 
@@ -286,6 +286,7 @@ def market2() -> Map:
     x = r.corridor(16)
     m.obj('shrine', x + 8, S, weapon='javelins')
     m.say(x + 4, S, 'Oath Javelins. Throw true, then walk over them to take them back.')
+    m.obj('npc', x + 12, S, talk='market2_memory')  # Rakan remembers teaching Nizar to throw here
     x = r.pit_run(40, [(8, 6), (20, 6), (30, 5)], label='rooftops')
     m.enemy(ARCH, x + 37, S)
     x = r.stalls(48)
@@ -317,7 +318,7 @@ def market2() -> Map:
     m.chest(x + 17, S - 7)
     x = r.exit_hall(16)
     m.say(x + 3, S, 'Past the market lies the temple of the king.')
-    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='practice_spear')
 
 
 # ============================================================================ 1-6
@@ -415,7 +416,7 @@ def temple2() -> Map:
     r.pack(x, 36, M, [SHIELD, SHIELD, ARCH, HUSK], 4, [SWARM, SWARM])
     x = r.exit_hall(16, 12)
     m.say(x + 3, M, 'Beyond the sanctum: the king\'s road, and the gate.')
-    return finish(m, r, F, 12, 3, [(2, 'crack'), (0, 'fake')])
+    return finish(m, r, F, 12, 3, [(2, 'crack'), (0, 'fake')], memory='carving')
 
 
 # ============================================================================ 1-8

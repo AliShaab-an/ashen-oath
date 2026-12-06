@@ -271,6 +271,23 @@ export class Shrine extends Phaser.GameObjects.Sprite {
   }
 }
 
+/** The three keepsakes of Nizar hidden in World 1's secret areas (ids = story.json `memories`). */
+export const MEMORY_IDS = ['toy_horse', 'practice_spear', 'carving'] as const;
+export const MEMORY_COUNT = MEMORY_IDS.length;
+
+/** A small glowing keepsake: bobs in an ember halo until Rakan picks it up. */
+export class Memory extends Phaser.GameObjects.Sprite {
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly memory: string) {
+    super(scene, x, y, 'memories', Math.max(0, MEMORY_IDS.indexOf(memory as (typeof MEMORY_IDS)[number])));
+    scene.add.existing(this);
+    this.setDepth(DEPTH.props + 1);
+    const halo = scene.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xc8a0ff).setAlpha(0.5).setScale(0.9).setDepth(DEPTH.props);
+    scene.tweens.add({ targets: [this, halo], y: y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    scene.tweens.add({ targets: halo, alpha: 0.25, duration: 500, yoyo: true, repeat: -1 });
+    this.once(Phaser.GameObjects.Events.DESTROY, () => halo.destroy());
+  }
+}
+
 export class HeartPickup extends Phaser.GameObjects.Image {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'heart');

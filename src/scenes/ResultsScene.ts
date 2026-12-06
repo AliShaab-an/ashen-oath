@@ -47,7 +47,7 @@ export class ResultsScene extends Phaser.Scene {
       tr
         ? `Trial of the Sands  -  ${tr.streak} room${tr.streak === 1 ? '' : 's'} cleared  (best ${Math.max(tr.best, tr.streak)})`
         : last
-          ? 'World 1 complete. The Ember Gate to Mirefen stirs...'
+          ? 'World 1 complete. The Ember Gate to the Valley of Fortresses stirs...'
           : `${L!.num}  ${L!.name}`,
       last ? '#C8A0FF' : '#B08048',
     );
@@ -105,7 +105,7 @@ export class ResultsScene extends Phaser.Scene {
     shardIcon(this, x1 + 3, y, DEPTH.hud + 2);
     t(x1 + 10, y, `+${r.shards * mult}`, '#FF9EC0', '8px', 0);
     y += 14;
-    if (last) t(GAME_W / 2, y, 'Azhar still burns beyond the gate... World 2 is coming.', '#B08048');
+    if (last) t(GAME_W / 2, y, 'Nizar burns somewhere beyond the gate... World 2 is coming.', '#B08048');
     if (r.sealed) this.add.sprite(GAME_W / 2 + 140, 70, 'chest', 3).setDepth(DEPTH.hud + 2).setScale(2);
     this.buildMenu(last, y + 14);
   }
@@ -129,7 +129,7 @@ export class ResultsScene extends Phaser.Scene {
   private async double(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    let ok = false;
+    let ok: boolean;
     try {
       ok = await this.waiting(() => services.ads.showRewarded());
     } finally {
@@ -146,7 +146,7 @@ export class ResultsScene extends Phaser.Scene {
   private async sealed(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    let ok = false;
+    let ok: boolean;
     try {
       ok = await this.waiting(() => services.ads.showRewarded());
     } finally {

@@ -5,6 +5,7 @@ import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
 import { LEVELS, WORLDS } from '../data';
 import { ECONOMY } from '../data/catalog';
+import { MEMORY_COUNT } from '../entities/Props';
 import { Menu } from '../ui/Menu';
 import { shardIcon } from './HudScene';
 import { LEVEL_COUNTS, completion, menuBackdrop } from './MenuScene';
@@ -29,6 +30,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.journey();
     this.add.text(GAME_W / 2, 27, 'WORLD 1  -  THE SUNKEN CITY', { ...FONT, fontSize: '10px', color: '#FF6E28' }).setOrigin(0.5);
     this.add.text(8, 26, `${completion()}% complete`, { ...FONT, color: '#B08048' }).setOrigin(0, 0.5);
+    this.add.text(GAME_W / 2, 118, `Memories ${save.data.memories.length}/${MEMORY_COUNT}`, { ...FONT, color: save.data.memories.length >= MEMORY_COUNT ? '#FFC060' : '#8E78B8' }).setOrigin(0.5);
     this.add.sprite(GAME_W - 92, 26, 'coin', 0);
     this.add.text(GAME_W - 83, 26, `${save.data.gold}`, { ...FONT, color: '#FFC060' }).setOrigin(0, 0.5);
     shardIcon(this, GAME_W - 38, 26);
@@ -44,8 +46,8 @@ export class LevelSelectScene extends Phaser.Scene {
   private journey(): void {
     const g = this.add.graphics();
     const y = 10;
-    const step = 40;
-    const x0 = GAME_W / 2 - step * 2;
+    const step = 34;
+    const x0 = GAME_W / 2 - (step * (WORLDS.length - 1)) / 2;
     for (let i = 0; i < WORLDS.length - 1; i++) {
       for (let x = x0 + i * step + 9; x < x0 + (i + 1) * step - 8; x += 4) g.fillStyle(0xb08048, i === 0 && save.data.levels.warden?.done ? 1 : 0.4).fillRect(x, y, 2, 1);
     }
@@ -123,7 +125,7 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
   }
 
   private async bless(): Promise<void> {
-    let ok = false;
+    let ok: boolean;
     try {
       ok = await services.ads.showRewarded();
     } catch {

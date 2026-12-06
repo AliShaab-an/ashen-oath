@@ -54,6 +54,8 @@ export interface SaveData {
   seenIntro: boolean;
   /** Story conversations already heard (src/data/story.json ids). */
   story: string[];
+  /** Memories of Nizar found in World 1's secret areas (ids in story.json `memories`). */
+  memories: string[];
 }
 
 const DEFAULT: SaveData = {
@@ -80,6 +82,7 @@ const DEFAULT: SaveData = {
   sfx: true,
   seenIntro: false,
   story: [],
+  memories: [],
 };
 
 /** In-memory fallback (private mode, blocked storage). */
@@ -306,6 +309,7 @@ function sanitize(d: Partial<SaveData>): SaveData {
   if (typeof d.sfx === 'boolean') s.sfx = d.sfx;
   if (typeof d.seenIntro === 'boolean') s.seenIntro = d.seenIntro;
   if (Array.isArray(d.story)) s.story = d.story.filter((a): a is string => typeof a === 'string');
+  if (Array.isArray(d.memories)) s.memories = d.memories.filter((a): a is string => typeof a === 'string');
   return s;
 }
 

@@ -139,8 +139,8 @@ From the first iPhone play-test:
 - Easier touch controls with icons and a slide-friendly move pad (D8); a new HUD panel.
 - Bigger, more detailed Rakan and enemies; enemies with weapons and health bars (D7).
 - A more detailed world: auto-tiled terrain, decorations, buried-city skyline, light shafts (D9).
-- Story: Sefa the Lantern Keeper, Azhar and the Ember Gates; the five-world journey on the level
-  select; the World 1 ending points to Mirefen.
+- Story: Sefa the Lantern Keeper, Azhar and the Ember Gates; the world journey on the level
+  select; the World 1 ending points to the Valley of Fortresses (Mirefen moved to World 4).
 - Hit combos (D10).
 
 ## Phase 10b: exploration and fit pass (done 2026-12-05)
@@ -190,11 +190,36 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
 - Movement: a shared stride cycle (pixlib.stride_cycle): the planted foot slides back, the free one
   kicks up and swings through with the knee high. Rakan's run and every walking enemy use it.
 
-## Phase 11: World 2, Mirefen the Drowned Wood (planned)
+## Phase 10e: story update, World 1 (done 2026-12-06)
 
-- New tileset theme (wet wood, moss, roots), backdrop and decorations; rain and fog.
-- 4-5 new enemies drawn at the new scale, each with a weapon or natural attack and a telegraph.
-- 10 levels (2-1 ... 2-10), each with 2 secrets, chests, checkpoints; boss on 2-10.
-- Sefa's conversations for World 2; Azhar's trail continues.
+- Rakan's son **Nizar** (kept burning inside the Hollow Flame by Azhar) joins the story: new and changed
+  lines in `tomb1_wake`, `market2_memory` (new, 1-5), `temple1_gates`, `warden_gate`.
+- **Memories**: 3 glowing keepsakes in existing secret areas (1-1, 1-5, 1-7), saved in `save.memories`,
+  "Memories X/3" on the level select. Chunky-style icons in `scripts/art/memories.py`.
+- World list is now 7 worlds: 2 Valley of Fortresses, 3 Crimson Plain, 4 Mirefen, 5 Frostforge Peaks,
+  6 Sky Bazaar, 7 Hollow Throne (all sealed). The World 1 ending points to the Valley of Fortresses.
+
+## Phase 11: World 2, The Valley of Fortresses (planned)
+
+- An oasis valley with a chain of fortresses held by pact-bound forces: new tileset theme (oasis stone,
+  palms, fortress walls), backdrop and decorations; new enemies at the current scale, each with a
+  weapon and a telegraph.
+- 10 levels (2-1 ... 2-10), each with 2 secrets, chests, checkpoints.
+- 2-8: Rakan earns **Sayf al-Ahd**, a twin-tipped (forked) bronze sword with the "Forked Strike" special.
+- 2-9, the Great Gate: Rakan tears the unbreakable gate from its hinges, carries it as a shield against
+  arrows, throws it, and it lands as a bridge over the trench.
+- 2-10: boss inside the citadel (only 2-10 is inside it): the **Stone-Helm Champion**, boast intro,
+  3 phases, the helm cracks and then breaks, no gore.
+- Sefa's conversations for World 2; Nizar's trail continues. Ship it only when all 10 levels are done.
+
+## Phase 12: World 3, The Crimson Plain (planned)
+
+- Rakan finds Nizar and frees his name from the fire.
+- Final boss: a giant three-headed infernal red camel (no rider) that summons soldiers.
+- 3-9: Rakan is badly wounded. 3-10: the player controls **NIZAR** with a new weapon, the **Spear of
+  Dawn** (long reach, a charging thrust, the charged throw "Dawn Pierce"); he brings the beast down by
+  driving the spear into its ember heart.
 - Ship it only when all 10 levels are done.
+
+(Worlds 4-7, Mirefen, the Frostforge Peaks, the Sky Bazaar and the Hollow Throne, stay unplanned.)
 
