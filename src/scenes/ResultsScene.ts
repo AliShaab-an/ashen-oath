@@ -129,8 +129,12 @@ export class ResultsScene extends Phaser.Scene {
   private async double(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    const ok = await services.ads.showRewarded();
-    this.busy = false;
+    let ok = false;
+    try {
+      ok = await this.waiting(() => services.ads.showRewarded());
+    } finally {
+      this.busy = false;
+    }
     if (!ok) return;
     save.data.gold += this.r.gold;
     save.data.shards += this.r.shards;
@@ -142,8 +146,12 @@ export class ResultsScene extends Phaser.Scene {
   private async sealed(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    const ok = await services.ads.showRewarded();
-    this.busy = false;
+    let ok = false;
+    try {
+      ok = await this.waiting(() => services.ads.showRewarded());
+    } finally {
+      this.busy = false;
+    }
     if (!ok) return;
     const [lo, hi] = ADS.sealedChestGold;
     const gold = Phaser.Math.Between(lo, hi);
@@ -170,8 +178,27 @@ export class ResultsScene extends Phaser.Scene {
   private async next(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    await betweenLevels();
+    try {
+      await this.waiting(() => betweenLevels());
+    } catch {
+      /* the ad never blocks the way on */
+    } finally {
+      this.busy = false;
+    }
     this.go(this.r.levelIndex + 1);
+  }
+
+  /** Shows "One moment..." while an ad request runs, and always takes it away again. */
+  private async waiting<T>(fn: () => Promise<T>): Promise<T> {
+    const t = this.add
+      .text(GAME_W / 2, GAME_H - 8, 'One moment...', { ...FONT, color: '#E8DEC4', stroke: '#0E101C', strokeThickness: 3 })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.hud + 20);
+    try {
+      return await fn();
+    } finally {
+      t.destroy();
+    }
   }
 
   private go(levelIndex: number): void {
@@ -184,7 +211,13 @@ export class ResultsScene extends Phaser.Scene {
   private async toMap(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    await betweenLevels();
+    try {
+      await this.waiting(() => betweenLevels());
+    } catch {
+      /* the ad never blocks the way on */
+    } finally {
+      this.busy = false;
+    }
     this.scene.stop('Hud');
     this.scene.stop('Game');
     this.scene.start('LevelSelect');

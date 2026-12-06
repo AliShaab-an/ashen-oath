@@ -123,7 +123,12 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
   }
 
   private async bless(): Promise<void> {
-    const ok = await services.ads.showRewarded();
+    let ok = false;
+    try {
+      ok = await services.ads.showRewarded();
+    } catch {
+      ok = false;
+    }
     if (ok) {
       this.blessing = true;
       sfx('ashReady');

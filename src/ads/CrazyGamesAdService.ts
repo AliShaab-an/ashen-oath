@@ -33,6 +33,10 @@ declare global {
   }
 }
 
+/** An ad that has not started after this long never will (blocker, cooldown, no fill). */
+const START_TIMEOUT_MS = 5000;
+/** Hard cap on an ad that did start. */
+const PLAY_CAP_MS = 90000;
 const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
 function loadScript(src: string): Promise<void> {
@@ -101,32 +105,58 @@ export class CrazyGamesAdService implements AdService, PlatformExtras {
     this.sdk?.game.happytime();
   }
 
+  /**
+   * Asks the SDK for an ad. Never hangs: if the ad has not started within START_TIMEOUT_MS (ad blocker,
+   * cooldown, no fill, local environment) or has not finished within PLAY_CAP_MS, it resolves false.
+   */
   private request(type: 'midgame' | 'rewarded'): Promise<boolean> {
     const sdk = this.sdk;
     if (!sdk) return Promise.resolve(type === 'rewarded' ? false : true);
     return new Promise((resolve) => {
       let started = false;
+      let done = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const end = (ok: boolean): void => {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
         if (started) this.adListeners.forEach((f) => f(false));
         resolve(ok);
       };
-      sdk.ad.requestAd(type, {
-        adStarted: () => {
-          started = true;
-          this.adListeners.forEach((f) => f(true));
-        },
-        adFinished: () => end(true),
-        adError: () => end(false),
-      });
+      timer = setTimeout(() => end(false), START_TIMEOUT_MS);
+      try {
+        sdk.ad.requestAd(type, {
+          adStarted: () => {
+            if (done) return;
+            started = true;
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => end(false), PLAY_CAP_MS);
+            this.adListeners.forEach((f) => f(true));
+          },
+          adFinished: () => end(true),
+          adError: () => end(false),
+        });
+      } catch (e) {
+        console.warn('[crazygames] requestAd threw', e);
+        end(false);
+      }
     });
   }
 
   async showInterstitial(): Promise<void> {
-    await this.request('midgame');
+    try {
+      await this.request('midgame');
+    } catch {
+      /* an interstitial never blocks the game */
+    }
   }
 
-  showRewarded(): Promise<boolean> {
-    return this.request('rewarded');
+  async showRewarded(): Promise<boolean> {
+    try {
+      return await this.request('rewarded');
+    } catch {
+      return false;
+    }
   }
 
   platformMuted(): boolean {

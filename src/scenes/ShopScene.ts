@@ -451,8 +451,12 @@ export class ShopScene extends Phaser.Scene {
   private async offering(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    const ok = await services.ads.showRewarded();
-    this.busy = false;
+    let ok = false;
+    try {
+      ok = await services.ads.showRewarded();
+    } finally {
+      this.busy = false;
+    }
     if (ok) {
       ShopScene.lastAdAt = performance.now();
       save.data.gold += ADS.offeringGold;

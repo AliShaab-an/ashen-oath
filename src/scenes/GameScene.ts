@@ -1619,7 +1619,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
    *  Trial: the run goes on from the room's start (once per run). */
   async riseAgain(): Promise<void> {
     if (this.reviveUsed) return;
-    const ok = await services.ads.showRewarded();
+    let ok = false;
+    try {
+      ok = await services.ads.showRewarded();
+    } catch {
+      ok = false;
+    }
     if (!ok) {
       this.toast('No ad available.');
       this.returnToStele();
