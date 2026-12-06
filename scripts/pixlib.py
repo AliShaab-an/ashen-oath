@@ -62,6 +62,7 @@ _add('bandage', '#E2D2A4', '#C4B07E', '#8E7C54', '#3E3222')  # mummy wraps (a to
 _add('gem', '#8EF0FF', '#38B8E0', '#1E6E9A', '#0A2A40')
 _add('robe', '#8A6CB8', '#5E4690', '#3E2C66', '#1A1030')  # the Lantern Keeper
 _add('moss', '#9CC860', '#6E9A3C', '#4A6C28', '#1C2A10')
+_add('hair', '#7A4A30', '#4E2E22', '#2E1A14', '#140A08')  # Rakan's dark umber hair and brows
 # emissive (no shading, no outline): glow core, orange, red
 _add('e_core', '#FFE6A8', '#FFE6A8', '#FFE6A8', '#FFE6A8', True)
 _add('e_org', '#FF6E28', '#FF6E28', '#FF6E28', '#FF6E28', True)

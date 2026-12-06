@@ -45,6 +45,7 @@ import {
   splinters,
 } from '../entities/Props';
 import STORY from '../data/story.json';
+import { styleTestOn, toggleStyleTest } from '../core/StyleTest';
 
 export type TalkLine = [speaker: string, text: string];
 
@@ -563,6 +564,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
     kb?.on('keydown-BACKTICK', () => this.debug.toggle());
+    // art style test: swap the chunky test art in and out (scripts/art/styletest.py)
+    const styleKey = (): void => void toggleStyleTest(this.game).then((v) => this.toast(v ? 'Style test: ON' : 'Style test: OFF'));
+    kb?.on('keydown-F9', styleKey);
+    kb?.on('keydown-ZERO', styleKey); // laptops where F9 needs Fn
+    // ?styletest in the address starts a level with the test art (phones have no F9)
+    if (new URLSearchParams(location.search).has('styletest') && !styleTestOn()) this.time.delayedCall(300, styleKey);
     kb?.on('keydown-P', () => this.pauseGame(false));
     kb?.on('keydown-ESC', () => this.pauseGame(false));
     const onBlur = (): void => this.pauseGame(true);
@@ -2163,7 +2170,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const cam = this.cameras.main;
     const depth = Phaser.Math.Clamp(this.player.y / (this.mapH * TILE), 0, 1);
     rt.clear();
-    rt.fill(0x07050e, 0.4 + depth * 0.32);
+    // the style test is darker in the tombs (light pools read stronger)
+    rt.fill(0x07050e, (styleTestOn() ? 0.5 : 0.4) + depth * 0.32);
     const flick = 1 + Math.sin(this.now / 140) * 0.03;
     const carve = (wx: number, wy: number, r: number): void => {
       const sx = wx - cam.scrollX;

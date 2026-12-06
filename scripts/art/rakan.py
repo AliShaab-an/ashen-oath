@@ -206,19 +206,42 @@ def rakan(
     limb(c, 'sand', (CX + 1, hipY + 1), ff, 7.3, 7.3, knee_bend, 3)
     boot(c, ff[0], ff[1] + 1)
 
-    # head: sand head-wrap, face, ember eye, cloth mask, knot + tails
-    hx, hy = sx + 1 + head[0] * K, shY - 5 + head[1] * K
-    c.ell('wrap', hx - 1, hy - 1, 4, 4)
-    c.rect('skin', hx + 1, hy - 2, 3, 3)
-    c.px('skin', hx + 4, hy - 1)  # nose
-    c.line('red', hx - 1, hy - 3, hx + 3, hy - 3, 1)  # red band over the brow
-    c.px(eyes, hx + 2, hy - 1)
-    c.px(eyes, hx + 3, hy - 1)
-    c.rect('sand', hx + 1, hy + 1, 4, 2)  # mask over mouth and chin
-    c.ell('wrap', hx - 4, hy, 1.5, 1.5)  # knot
+    # head: a big, readable face (13 px). Sand head-wrap with a red brow band, dark umber hair at the
+    # nape, brows, white eyes with dark pupils (the near one is the ember eye), nose, mouth, ear.
+    hx, hy = sx + 1 + head[0] * K, shY - 7 + head[1] * K
+    hx, hy = round(hx), round(hy)
+    c.ell('skin', hx, hy, 6, 6)  # head
+    c.rect('skin', hx - 1, hy + 6, 4, 2)  # neck
+    c.rect('hair', hx - 7, hy - 1, 3, 5)  # hair at the back of the head
+    c.ell('hair', hx - 5, hy + 2, 2, 3)
+    # the wrap hugs the crown and wraps down the back; the face stays clear below the band
+    c.ell('wrap', hx - 1, hy - 3, 6, 5)
+    c.rect('wrap', hx - 7, hy - 3, 4, 5)
+    c.rect('skin', hx - 3, hy - 1, 10, 4)  # forehead and cheeks over the wrap
+    c.ell('skin', hx + 1, hy + 3, 5, 4)
+    c.line('red', hx - 7, hy - 3, hx + 6, hy - 3, 2)  # brow band (a scarf-ramp colour)
+    c.ell('wrap', hx - 8, hy - 1, 2, 2)  # knot
     tail = 3 + cl * 0.5
-    c.line('wrap', hx - 5, hy + 1, hx - 8 - tail, hy + 3 - lift * 0.4 + wave * 0.5, 2)
-    c.line('wrap', hx - 5, hy + 2, hx - 7 - tail * 0.6, hy + 5 - lift * 0.3, 1)
+    c.line('wrap', hx - 8, hy, hx - 11 - tail, hy + 2 - lift * 0.4 + wave * 0.5, 2)
+    c.line('wrap', hx - 8, hy + 1, hx - 10 - tail * 0.6, hy + 4 - lift * 0.3, 1)
+    # ear
+    c.rect('skin', hx - 3, hy, 2, 3)
+    c.px('hair', hx - 3, hy + 1)
+    # eyes (brows 1 px above): back eye normal, near eye = the ember eye
+    for ex, ember in ((hx, False), (hx + 3, True)):
+        c.rect('hair', ex, hy - 2, 3, 1)  # brow
+        c.rect('bone', ex, hy - 1, 3, 3)  # eye white
+        if ember:
+            c.rect(eyes, ex + 1, hy - 1, 2, 3)
+            c.px('e_core', ex + 2, hy)
+        else:
+            c.rect('dark', ex + 1, hy - 1, 2, 3)
+            c.px('bone', ex + 2, hy - 1)  # catch-light
+    c.px('skin', hx + 7, hy + 2)  # nose
+    c.px('skin', hx + 6, hy + 3)
+    c.px('hair', hx + 7, hy + 3)  # nostril shadow
+    c.rect('hair', hx + 3, hy + 5, 3, 1)  # mouth
+    c.px('skin', hx + 2, hy + 4)  # cheek light
 
     # front (cursed) arm + weapon, bronze pauldron on top
     fs = (sx + 2, shY + 2)
@@ -275,11 +298,13 @@ def roll(step: int, t: int) -> Canvas:
 
 
 def head_profile(c: KC, hx, hy, eye='e_dsand'):
-    """Wrapped head seen from the side (used by the fallen poses)."""
-    c.ell('sand', hx, hy, 3.5, 3.5)
-    c.rect('skin', hx + 1, hy - 1, 2, 2)
+    """Head seen from the side (used by the fallen poses): wrap, face, eye."""
+    c.ell('skin', hx, hy, 4, 4)
+    c.poly('wrap', [(hx - 4, hy + 1), (hx - 4, hy - 3), (hx, hy - 5), (hx + 3, hy - 3), (hx, hy - 1)])
+    c.line('red', hx - 4, hy - 2, hx + 4, hy - 2, 1)
+    c.rect('bone', hx + 1, hy - 1, 2, 2)
     c.px(eye, hx + 2, hy - 1)
-    c.rect('wrap', hx, hy + 1, 3, 2)
+    c.px(eye, hx + 2, hy)
 
 
 def corpse(step: int) -> Canvas:
@@ -441,8 +466,33 @@ def anims() -> dict[str, list[Canvas]]:
     return a
 
 
+INK = (20, 12, 18)
+
+
+def inked(canvas: Canvas):
+    """Render with one uniform dark outline around the whole silhouette (readable on every background)."""
+    from pixlib import _by_id
+    import numpy as np
+    from PIL import Image
+
+    img = canvas.render(outline=False)
+    a = np.array(img)
+    idx = canvas.idx
+    h, w = idx.shape
+    for y in range(h):
+        for x in range(w):
+            if idx[y, x]:
+                continue
+            for dy, dx in ((1, 0), (0, 1), (0, -1), (-1, 0)):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < h and 0 <= xx < w and idx[yy, xx] and not _by_id[int(idx[yy, xx])].emissive:
+                    a[y, x] = (*INK, 255)
+                    break
+    return Image.fromarray(a, 'RGBA')
+
+
 if __name__ == '__main__':
     for name, frames in anims().items():
-        img = sheet([f.render() for f in frames])
+        img = sheet([inked(f) for f in frames])
         save(img, OUT / f'rakan_{name}.png')
         print(f'rakan_{name}.png {len(frames)} frames')
