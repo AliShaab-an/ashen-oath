@@ -65,6 +65,7 @@ const K_WOOD = 3;
 const EXTRA_ROW = 12;
 const BACK_COLS = 17;
 function terrainTheme(l: LevelDef): number {
+  if (l.theme !== undefined) return l.theme;
   if (l.bg === 'valley') return 3;
   if (l.id.startsWith('temple') || l.id === 'sands4' || l.id === 'warden') return 2;
   return l.bg === 'desert' ? 1 : 0;
@@ -157,6 +158,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private ground!: Phaser.Tilemaps.TilemapLayer;
   private enemies: Enemy[] = [];
+  private tents: { sprite: Phaser.GameObjects.Image; hp: number; max: number; x: number }[] = [];
+  private raidSpawns: { x: number; y: number }[] = [];
+  private camp: { zone: Phaser.Geom.Rectangle; waves: number; wave: number; state: 'idle' | 'fight' | 'won'; pending: number; nextAt: number } | null = null;
+  private ram: { s: Phaser.GameObjects.Sprite; hp: number; max: number; endX: number; done: boolean; heat: number; bar: Phaser.GameObjects.Graphics } | null = null;
+  private glimpses: { x: number; y: number; talk: string; done: boolean }[] = [];
+  private waters: Phaser.Geom.Rectangle[] = [];
   private arrows!: Phaser.Physics.Arcade.Group;
   private javelins!: Phaser.Physics.Arcade.Group;
   private fireballs!: Phaser.Physics.Arcade.Group;
@@ -256,6 +263,13 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.spawners = [];
     this.now = 0;
     this.enemies = [];
+    this.tents = [];
+    this.raidSpawns = [];
+    this.camp = null;
+    this.ram = null;
+    this.glimpses = [];
+    this.glimpseImg = undefined;
+    this.waters = [];
     this.coinsPlaced = [];
     this.pots = [];
     this.checkpoints = [];
@@ -392,6 +406,28 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'spawner':
           this.spawners.push({ x, y });
           break;
+        case 'raidspawn':
+          this.raidSpawns.push({ x, y });
+          break;
+        case 'tent': {
+          const img = this.add.image(x, y, 'deco_valley', 4).setOrigin(0.5, 1).setDepth(DEPTH.props - 1);
+          this.tents.push({ sprite: img, hp: 6, max: 6, x });
+          break;
+        }
+        case 'defend':
+          this.camp = { zone: new Phaser.Geom.Rectangle(x, y, w, h), waves: Number(props.waves ?? 3), wave: 0, state: 'idle', pending: 0, nextAt: 0 };
+          break;
+        case 'water':
+          this.addWater(x, y, w, h);
+          break;
+        case 'ram': {
+          const s = this.add.sprite(x, y, 'ram', 0).setOrigin(0.5, 1).setDepth(DEPTH.props + 1);
+          this.ram = { s, hp: 10, max: 10, endX: Number(props.to ?? 0) * TILE, done: false, heat: 0, bar: this.add.graphics().setDepth(DEPTH.fx) };
+          break;
+        }
+        case 'glimpse':
+          this.glimpses.push({ x, y, talk: String(props.talk ?? ''), done: save.data.story.includes(String(props.talk ?? '')) });
+          break;
         case 'coin':
           this.coinsPlaced.push(new Coin(this, x, y - 8));
           break;
@@ -452,7 +488,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'gate': {
           const g = new Gate(this, x, y, h, String(props.group ?? 'a'));
           this.gates.add(g);
-          if (props.group === 'arena') g.open(true);
+          if (props.group === 'arena' || props.group === 'camp') g.open(true);
           break;
         }
         case 'shrine':
@@ -527,6 +563,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       if (body.bottom > t.pixelY + 9) return false; // already through it
       return !(who === this.player && this.controls.down.down); // down drops through
     };
+    this.plankFn = plank;
     ph.add.collider(this.player, this.ground, undefined, plank);
     ph.add.collider(this.player, this.gates);
     ph.add.collider(this.player, this.crumbles, (_p, c) => this.stepOnCrumble(c as Crumble));
@@ -688,16 +725,20 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   /** Opens a conversation (HudScene draws it and calls endTalk when the last line is read). */
   private startTalk(n: Npc): void {
-    const lines = (STORY.talks as unknown as Record<string, TalkLine[]>)[n.talk];
+    this.beginTalk(n.talk, n);
+  }
+
+  private beginTalk(id: string, n?: Npc): void {
+    const lines = (STORY.talks as unknown as Record<string, TalkLine[]>)[id];
     if (!lines) {
-      n.markSeen();
+      n?.markSeen();
       return;
     }
     this.talking = true;
     this.controls.reset();
     this.controls.locked = true;
     this.player.arcade.setVelocityX(0);
-    this.events.emit('talk', lines, n.talk);
+    this.events.emit('talk', lines, id);
   }
 
   endTalk(id: string): void {
@@ -705,6 +746,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.controls.locked = false;
     this.controls.reset();
     for (const n of this.npcs) if (n.talk === id) n.markSeen();
+    if (this.glimpses.some((g) => g.talk === id)) this.fadeGlimpse();
     if (!save.data.story.includes(id)) {
       save.data.story.push(id);
       save.save();
@@ -803,6 +845,234 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     b.setAllowGravity(false);
     b.setVelocity(vx, vy);
     this.time.delayedCall(3500, () => f.active && f.destroy());
+  }
+
+
+  // ------------------------------------------------------------------ World 2 set pieces (stage 2)
+
+  /** One-way plank rule shared by every enemy collider (set in create). */
+  private plankFn?: (a: unknown, b: unknown) => boolean;
+
+  spawnEnemy(id: string, x: number, feetY: number, sight?: number): Enemy {
+    const def = sight ? { ...enemyDef(id), sight } : enemyDef(id);
+    const e = createEnemy(this, this, id, x, feetY, def);
+    const ph = this.physics;
+    ph.add.collider(e, this.ground, undefined, this.plankFn);
+    ph.add.collider(e, this.gates);
+    ph.add.collider(e, this.crumbles);
+    this.enemies.push(e);
+    return e;
+  }
+
+  /** Slow wading in shallow water (the cisterns) and a gentle shimmer. */
+  private addWater(x: number, y: number, w: number, h: number): void {
+    this.add.rectangle(x, y, w, h, 0x2a6aa8, 0.38).setOrigin(0).setDepth(DEPTH.player + 1);
+    const top = this.add.rectangle(x, y, w, 2, 0xa8e4ff, 0.75).setOrigin(0).setDepth(DEPTH.player + 1);
+    this.tweens.add({ targets: top, alpha: { from: 0.45, to: 0.9 }, duration: 700 + (x % 5) * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.waters.push(new Phaser.Geom.Rectangle(x, y, w, h));
+  }
+
+  // --- the camp defence (2-2): waves of raiders go for the tents first, then for Rakan
+
+  raidTarget(x: number): { x: number } | null {
+    if (this.camp?.state !== 'fight') return null;
+    let best: { x: number } | null = null;
+    for (const t of this.tents) if (t.hp > 0 && (!best || Math.abs(t.x - x) < Math.abs(best.x - x))) best = { x: t.x };
+    return best;
+  }
+
+  hitTent(x: number, _damage: number): void {
+    const t = this.tents.filter((q) => q.hp > 0).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+    if (!t || Math.abs(t.x - x) > 48) return;
+    t.hp--;
+    this.feel.burst('embers', t.x, t.sprite.y - 24, 8);
+    this.tweens.add({ targets: t.sprite, scaleY: { from: 0.94, to: 1 }, duration: 120 });
+    if (t.hp <= 0) {
+      t.sprite.setTint(0x2a1a18).setAlpha(0.7);
+      this.feel.burst('ash', t.x, t.sprite.y - 20, 12);
+      this.toast('A tent burns!');
+      sfx('wallBreak');
+    } else if (t.hp <= 3) t.sprite.setTint(0xff9e70);
+  }
+
+  private nextCampWave(): void {
+    const c = this.camp;
+    if (!c) return;
+    c.wave++;
+    c.nextAt = 0;
+    const R = 'pact_raider';
+    const H = 'ember_hound';
+    const S = 'spear_guard';
+    const rosters: string[][] = [[R, R, R], [R, R, H, H], [R, S, H, H, R], [S, R, R, H, H, R], [S, S, R, H, H, H, R]];
+    const roster = rosters[Math.min(c.wave - 1, rosters.length - 1)]!;
+    this.events.emit('card', `WAVE ${c.wave}/${c.waves}`, `${roster.length} raiders come out of the dark`);
+    sfx('waveClear');
+    const sp = this.raidSpawns;
+    if (!sp.length) return;
+    c.pending += roster.length;
+    roster.forEach((id, i) =>
+      this.time.delayedCall(700 + i * 650, () => {
+        c.pending--;
+        if (this.camp?.state !== 'fight' || this.state === 'done') return;
+        const at = sp[i % sp.length]!;
+        const e = this.spawnEnemy(id, at.x, at.y, 2000);
+        e.raid = true;
+        this.feel.burst('embers', at.x, at.y - 10, 8);
+      }),
+    );
+  }
+
+  private updateCamp(): void {
+    const c = this.camp;
+    if (!c || this.state !== 'play') return;
+    const p = this.player;
+    if (c.state === 'idle') {
+      if (!p.dead && c.zone.contains(p.x, p.y - 8)) {
+        c.state = 'fight';
+        c.wave = 0;
+        for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'camp') g.close();
+        this.toast('DEFEND THE CAMP');
+        playMusic('fortress');
+        this.nextCampWave();
+      }
+      return;
+    }
+    if (c.state !== 'fight') return;
+    if (c.pending > 0 || this.enemies.some((e) => e.raid && e.alive)) return;
+    if (c.wave >= c.waves) {
+      c.state = 'won';
+      const alive = this.tents.filter((t) => t.hp > 0).length;
+      const bonus = 12 * alive + 10;
+      this.gold += bonus;
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'camp') g.open();
+      sfx('waveClear');
+      this.time.delayedCall(250, () => sfx('gold'));
+      this.toast(`THE CAMP HOLDS  ${alive}/${this.tents.length} tents   +${bonus} gold`);
+      playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
+      this.emitHud(true);
+      return;
+    }
+    if (c.nextAt === 0) c.nextAt = this.now + 1800;
+    else if (this.now >= c.nextAt) this.nextCampWave();
+  }
+
+  /** A fresh attempt after a respawn: the camp, the ram and any boss fight start again. */
+  private onRespawnWorld2(): void {
+    const c = this.camp;
+    if (c && c.state === 'fight') {
+      for (const e of this.enemies) {
+        if (!e.raid) continue;
+        e.ai = 'dead';
+        e.setActive(false).setVisible(false);
+        e.arcade.enable = false;
+      }
+      this.enemies = this.enemies.filter((e) => !e.raid);
+      for (const t of this.tents) {
+        t.hp = t.max;
+        t.sprite.clearTint().setAlpha(1);
+      }
+      c.state = 'idle';
+      c.wave = 0;
+      c.pending = 0;
+      c.nextAt = 0;
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'camp') g.open(true);
+      playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
+    }
+    if (this.ram && !this.ram.done) {
+      this.ram.hp = this.ram.max;
+      this.ram.heat = 0;
+    }
+  }
+
+  // --- the battering ram (2-7)
+
+  private updateRam(dt: number): void {
+    const r = this.ram;
+    if (!r || r.done || this.state !== 'play') return;
+    const p = this.player;
+    const x = r.s.x;
+    let blocked = false;
+    let heat = 0;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const k = e.def.kind;
+      const dx = e.x - x;
+      if (k === 'pourer' && Math.abs(dx) < 150) heat += 0.3;
+      else if (k === 'wallarcher' && Math.abs(dx) < 210) heat += 0.12;
+      else if (k !== 'pourer' && k !== 'wallarcher' && dx > -10 && dx < 110 && Math.abs(e.y - r.s.y) < 44) blocked = true;
+    }
+    r.heat += heat * dt;
+    if (r.heat >= 1) {
+      r.heat = 0;
+      r.hp--;
+      this.feel.burst('embers', x + 20, r.s.y - 30, 10);
+      this.feel.shake(T.shakeLight, 120);
+      sfx('wallBreak');
+      if (r.hp === 3) this.toast('The ram is burning! Silence the walls!');
+      if (r.hp <= 0) {
+        this.toast('The ram is lost.');
+        this.onPlayerDeath();
+        return;
+      }
+    }
+    const near = Math.abs(p.x - x) < 130 && !p.dead;
+    const go = near && !blocked;
+    if (go) {
+      r.s.x += 30 * dt;
+      r.s.setFrame(Math.floor(this.now / 170) % 2);
+    }
+    if (heat > 0) r.s.setTint(0xff9e70);
+    else r.s.clearTint();
+    // health bar over the ram
+    r.bar.clear();
+    r.bar.fillStyle(0x0e101c, 0.8).fillRect(r.s.x - 22, r.s.y - 50, 44, 5);
+    r.bar.fillStyle(r.hp <= 3 ? 0xff6e28 : 0xffc060, 1).fillRect(r.s.x - 21, r.s.y - 49, Math.max(0, (42 * r.hp) / r.max), 3);
+    if (r.s.x >= r.endX) {
+      r.done = true;
+      r.bar.clear();
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'ram') g.open();
+      this.feel.shake(T.shakeHeavy, 500);
+      this.feel.burst('sand', r.s.x + 40, r.s.y - 20, 30);
+      this.feel.burst('embers', r.s.x + 40, r.s.y - 24, 20);
+      sfx('wallBreak');
+      this.toast('THE GATE BREAKS');
+    }
+  }
+
+  // --- Nizar's glimpse (2-5)
+
+  private glimpseImg?: Phaser.GameObjects.Image;
+
+  private updateGlimpse(): void {
+    const p = this.player;
+    for (const g of this.glimpses) {
+      if (g.done || p.dead || this.talking || this.state !== 'play') continue;
+      if (Math.abs(p.x - g.x) > 150 || Math.abs(p.y - g.y) > 140) continue;
+      g.done = true;
+      const img = this.add.image(g.x, g.y, 'nizar_glimpse').setOrigin(0.5, 1).setDepth(DEPTH.props + 2).setAlpha(0);
+      const halo = this.add.image(g.x, g.y - 16, 'glow').setTint(0xff6e28).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setScale(0.8).setDepth(DEPTH.props + 1);
+      this.tweens.add({ targets: [img, halo], alpha: { from: 0, to: 1 }, duration: 700 });
+      this.lamps.push({ x: g.x, y: g.y - 16, r: 60 });
+      this.glimpseImg = img;
+      sfx('alert');
+      this.time.delayedCall(900, () => this.beginTalk(g.talk));
+    }
+  }
+
+  /** Wading: shallow water slows Rakan a little. */
+  private updateWater(): void {
+    if (!this.waters.length) return;
+    const p = this.player;
+    if (!p.grounded || p.dead) return;
+    if (this.waters.some((w) => w.contains(p.x, p.y - 4))) p.arcade.setVelocityX(p.arcade.velocity.x * 0.94);
+  }
+
+  private fadeGlimpse(): void {
+    const img = this.glimpseImg;
+    if (!img) return;
+    this.glimpseImg = undefined;
+    this.feel.burst('embers', img.x, img.y - 16, 20);
+    this.tweens.add({ targets: img, alpha: 0, duration: 600, onComplete: () => img.destroy() });
   }
 
   /** A Siege Brute's charge hits cracked stone: it all collapses. */
@@ -1151,6 +1421,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   }
 
   // ------------------------------------------------------------------ companions
+
+  /** Night raid: patrols see far only where Rakan is lit or noisy (attacking, dashing). */
+  sightMult(): number {
+    if (!this.level.stealth) return 1;
+    const p = this.player;
+    if (p.mode === 'attack' || p.mode === 'dash' || p.mode === 'special' || p.mode === 'plunge' || p.mode === 'ash') return 1;
+    for (const l of this.lamps) if (Math.hypot(l.x - p.x, l.y - 16 - p.y) < l.r * 0.75) return 1;
+    return 0.42;
+  }
 
   liveEnemies(): Enemy[] {
     return this.enemies.filter((e) => e.alive);
@@ -1544,7 +1823,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.addAsh(T.ashPerKill * (obsidian ? 2 : 1));
     this.kills++;
     if (e.lastHitByTrap) achieve(this, 'lure');
-    if (e.isBoss) this.onBossDefeated();
+    if (e.isBoss) this.onBossDefeated(e);
   }
 
   onBoss(e: Enemy, event: 'start' | 'phase2' | 'hit'): void {
@@ -1560,8 +1839,20 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.emitHud(true);
   }
 
-  private onBossDefeated(): void {
+  private onBossDefeated(e: Enemy): void {
     this.bossActive = false;
+    if (e.def.kind === 'gatekeeper') {
+      // a mini-boss: the way on opens, the level goes on
+      const first = !save.level(this.level.id).done;
+      const n = first ? 1 : 0;
+      this.shards += n;
+      if (n) this.time.delayedCall(600, () => this.shardFx(this.player.x, this.player.y - 30, n));
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'arena') g.open();
+      playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
+      services.platform.happytime();
+      this.toast('The Gatekeeper falls. The way on is open.');
+      return;
+    }
     const first = !save.level(this.level.id).done;
     const n = first ? ECONOMY.bossShards : ECONOMY.bossReplayShards;
     this.shards += n;
@@ -1619,8 +1910,9 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         this.boss.reset();
         this.bossActive = false;
         for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'arena') g.open(true);
-        playMusic('tomb');
+        playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
       }
+      this.onRespawnWorld2();
       for (const a of [...this.arrows.getChildren(), ...this.fireballs.getChildren()]) a.destroy();
       this.lastSafe = { ...this.respawnPoint };
       this.companion?.home();
@@ -1659,6 +1951,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       return;
     }
     this.player.respawn(this.respawnPoint.x, this.respawnPoint.y);
+    this.onRespawnWorld2();
     this.companion?.home();
     this.feel.burst('embers', this.player.x, this.player.y - 14, 30);
     this.cameras.main.flash(160, 255, 110, 40);
@@ -1698,6 +1991,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (this.wavesToClear) this.updateTrial();
     this.updateProjectiles();
     this.updateCoins();
+    this.updateCamp();
+    this.updateRam(dt);
+    this.updateGlimpse();
+    this.updateWater();
     this.updateCrumbles();
     if (this.state === 'play') this.updateWorldChecks(dt);
     this.updateCamera(dt);
@@ -2197,7 +2494,8 @@ ${caption}`);
     const cam = this.cameras.main;
     const depth = Phaser.Math.Clamp(this.player.y / (this.mapH * TILE), 0, 1);
     rt.clear();
-    if (this.level.night) rt.fill(0x080c26, 0.46);
+    if (this.level.veil !== undefined) rt.fill(0x060a1e, this.level.veil);
+    else if (this.level.night) rt.fill(0x080c26, 0.46);
     else rt.fill(0x07050e, 0.5 + depth * 0.32);
     const flick = 1 + Math.sin(this.now / 140) * 0.03;
     const carve = (wx: number, wy: number, r: number): void => {

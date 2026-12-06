@@ -71,7 +71,7 @@ export interface WeaponDef {
   plunge: AttackDef;
 }
 
-export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound';
+export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper';
 
 export interface EnemyDef {
   name: string;
@@ -125,6 +125,12 @@ export interface LevelDef {
   intro: string;
   /** An outdoor night: a blue veil over the level, lit by lamps and torches. */
   night?: boolean;
+  /** Darkness of the night veil (0..1); lamps and torches carve light out of it. */
+  veil?: number;
+  /** Patrols see far only where Rakan is lit or noisy (2-6, Night Raid). */
+  stealth?: boolean;
+  /** Terrain theme override (a cistern uses the valley stone under the underground look). */
+  theme?: number;
 }
 
 /** World 1, The Sunken City: levels 1-1 to 1-10 (boss on 1-10). Maps: public/assets/maps (scripts/levels/*). */
@@ -147,6 +153,12 @@ export const LEVELS: LevelDef[] = [
  */
 export const WORLD2: LevelDef[] = [
   { id: 'valley1', num: '2-1', name: 'The Palm Road', map: 'valley1.json', bg: 'valley', tint: 0x9aa8e0, music: 'oasis', night: true, intro: 'Past the Ember Gate, a green valley, and a chain of fortresses that will not open.' },
+  { id: 'valley2', num: '2-2', name: 'The Siege Camp', map: 'valley2.json', bg: 'valley', tint: 0x8e9ad8, music: 'fortress', night: true, intro: 'Tents burn at the foot of the first fort. Hold the camp.' },
+  { id: 'valley3', num: '2-3', name: 'The First Fort', map: 'valley3.json', bg: 'valley', tint: 0xa0a8e0, music: 'fortress', night: true, intro: 'Archers on every wall. Use the cover and send the arrows home.' },
+  { id: 'valley4', num: '2-4', name: 'The Cisterns', map: 'valley4.json', bg: 'underground', theme: 3, tint: 0x9ab0d8, music: 'tomb', night: true, veil: 0.6, intro: 'Under the fort the old water runs. It is dark down here.' },
+  { id: 'valley5', num: '2-5', name: 'The Tower Fort', map: 'valley5.json', bg: 'valley', tint: 0xb0a0d0, music: 'fortress', night: true, intro: 'Climb the tower. The Gatekeeper holds the top.' },
+  { id: 'valley6', num: '2-6', name: 'Night Raid', map: 'valley6.json', bg: 'valley', tint: 0x7c88c8, music: 'oasis', night: true, veil: 0.68, stealth: true, intro: 'The patrols see by torchlight. Stay in the dark, or be quick.' },
+  { id: 'valley7', num: '2-7', name: 'Rams and Ramparts', map: 'valley7.json', bg: 'valley', tint: 0xe0b898, music: 'fortress', intro: 'Bring the ram to the gate. Silence the walls that burn it.' },
 ];
 
 /** Every playable level in order: World 1 then World 2 (a level index is a position in this list). */

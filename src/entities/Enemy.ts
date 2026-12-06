@@ -25,6 +25,14 @@ export interface EnemyWorld {
   liveEnemies?(): Enemy[];
   /** A heavy charge hits cracked stone at this spot (Siege Brute). */
   smash?(x: number, y: number): void;
+  /** Spawn another enemy at a feet position (summons, raids). */
+  spawnEnemy?(id: string, x: number, feetY: number): Enemy;
+  toast?(text: string): void;
+  /** Sight multiplier of the night raid: patrols see far only when Rakan is lit or noisy. */
+  sightMult?(): number;
+  /** The camp defence: the nearest tent a raider can attack, and the blow landing on it. */
+  raidTarget?(x: number): { x: number } | null;
+  hitTent?(x: number, damage: number): void;
 }
 
 export type AiState =
@@ -87,7 +95,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.ai !== 'dead';
   }
   get isBoss(): boolean {
-    return this.def.kind === 'boss';
+    return this.def.kind === 'boss' || this.def.kind === 'gatekeeper';
   }
 
   protected face(dir: 1 | -1, force = false): void {
@@ -124,7 +132,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   protected sees(): boolean {
     const p = this.lvl.player;
-    return !p.dead && Math.abs(p.x - this.x) < this.def.sight && Math.abs(p.y - this.y) < 56;
+    const mult = this.lvl.sightMult?.() ?? 1;
+    return !p.dead && Math.abs(p.x - this.x) < this.def.sight * mult && Math.abs(p.y - this.y) < 56;
   }
 
   // ------------------------------------------------------------------ awareness
@@ -177,6 +186,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     return false;
   }
+
+  /** Sent by the camp defence: it goes for the tents first. */
+  raid = false;
 
   /** Called by a pack mate: alert to Rakan without a sighting. */
   rouse(): void {
@@ -492,6 +504,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 // =========================================================================== melee chaser (Husk, Scorpion)
 
 export class Husk extends Enemy {
+  private raidGoal: { x: number } | null = null;
+
   protected think(): void {
     const d = this.def;
     const b = this.arcade;
@@ -502,7 +516,7 @@ export class Husk extends Enemy {
     switch (this.ai) {
       case 'idle':
       case 'patrol': {
-        if (this.aware()) {
+        if (this.aware() || (this.raid && this.lvl.raidTarget?.(this.x))) {
           this.setAi('chase');
           break;
         }
@@ -515,6 +529,22 @@ export class Husk extends Enemy {
         break;
       }
       case 'chase': {
+        const tent = this.raid ? (this.lvl.raidTarget?.(this.x) ?? null) : null;
+        if (tent && Math.abs(dx) > 70) {
+          // far from Rakan: the raid goes for the nearest tent
+          this.face(tent.x >= this.x ? 1 : -1);
+          if (Math.abs(tent.x - this.x) < d.attackRange - 4) {
+            b.setVelocityX(0);
+            this.raidGoal = tent;
+            this.setAi('windup', d.windupMs);
+            this.anim('windup', true);
+            this.telegraph(d.windupMs);
+          } else {
+            b.setVelocityX(this.facing * d.chaseSpeed);
+            this.anim('move');
+          }
+          break;
+        }
         if (!this.aware()) {
           this.setAi('patrol');
           break;
@@ -541,6 +571,10 @@ export class Husk extends Enemy {
           this.anim('attack', true);
           b.setVelocityX(this.floorAhead() ? this.facing * d.lungeSpeed : 0);
           sfx('swing');
+          if (this.raidGoal) {
+            this.lvl.hitTent?.(this.raidGoal.x, d.damage);
+            this.raidGoal = null;
+          }
         }
         break;
       case 'attack':
@@ -812,6 +846,132 @@ export class Hound extends Husk {
   }
 }
 
+// =========================================================================== The Gatekeeper (mini-boss of 2-5)
+
+/**
+ * Heavy halberd (long overhead slam, telegraphed) and a shield bash (short and fast). At half health he calls
+ * two Spear Guards. Super armour, but a parry stuns him like anything else.
+ */
+export class Gatekeeper extends Enemy {
+  private started = false;
+  private summoned = false;
+  private nextAttack = 0;
+  private move: 'slam' | 'bash' = 'slam';
+
+  protected think(): void {
+    const d = this.def;
+    const b = this.arcade;
+    const now = this.lvl.now;
+    const p = this.lvl.player;
+    const dist = Math.abs(p.x - this.x);
+    switch (this.ai) {
+      case 'idle':
+      case 'patrol':
+        this.anim('idle');
+        if (!this.started && !p.dead && dist < 220) {
+          this.started = true;
+          this.setAi('intro', 1100);
+          this.lvl.onBoss(this, 'start');
+          sfx('roar');
+          this.lvl.feel.shake(T.shakeHeavy, 400);
+        } else if (this.started) this.setAi('chase');
+        break;
+      case 'intro':
+      case 'transform':
+        b.setVelocityX(0);
+        this.anim('idle');
+        if (now >= this.until) {
+          this.nextAttack = now + 400;
+          this.setAi('chase');
+        }
+        break;
+      case 'chase': {
+        this.face(this.dirToPlayer());
+        if (p.dead) {
+          b.setVelocityX(0);
+          this.anim('idle');
+          break;
+        }
+        if (now >= this.nextAttack && dist < d.attackRange) {
+          this.move = dist < 44 ? 'bash' : 'slam';
+          b.setVelocityX(0);
+          const ms = this.move === 'slam' ? d.windupMs : 520;
+          this.setAi('windup', ms);
+          this.anim(this.move === 'slam' ? 'windup' : 'bashwind', true);
+          this.telegraph(ms);
+          break;
+        }
+        const go = dist > 40 && this.floorAhead() && !this.wallAhead();
+        b.setVelocityX(go ? this.facing * d.chaseSpeed : 0);
+        this.anim(go ? 'move' : 'idle');
+        break;
+      }
+      case 'windup':
+        b.setVelocityX(0);
+        this.face(this.dirToPlayer());
+        if (now >= this.until) {
+          const slam = this.move === 'slam';
+          this.setAi('attack', slam ? d.attackMs : 220);
+          this.anim(slam ? 'attack' : 'bash', true);
+          b.setVelocityX(this.floorAhead() ? this.facing * (slam ? d.lungeSpeed : 120) : 0);
+          sfx('swingHeavy');
+          this.lvl.feel.shake(T.shakeLight * 2, 120);
+        }
+        break;
+      case 'attack':
+        if (!this.floorAhead()) b.setVelocityX(0);
+        if (now >= this.until) {
+          b.setVelocityX(0);
+          this.setAi('recover', d.recoverMs);
+          this.anim('idle', true);
+        }
+        break;
+      case 'recover':
+        b.setVelocityX(approach0(b.velocity.x, 20));
+        if (now >= this.until) {
+          this.nextAttack = now + 450;
+          this.setAi('chase');
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
+  override activeHitbox(): Phaser.Geom.Rectangle | null {
+    if (this.ai !== 'attack') return null;
+    return this.hitboxRect(this.move === 'bash' ? { x: 0, y: -32, w: 36, h: 30 } : this.def.hitbox);
+  }
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number): boolean {
+    if (this.ai === 'intro' || this.ai === 'transform' || this.ai === 'dead') return false;
+    const killed = super.takeHit(damage, fromX, knockback, launch);
+    this.lvl.onBoss(this, 'hit');
+    if (!killed && !this.summoned && this.hp <= this.def.hp / 2) {
+      this.summoned = true;
+      this.setAi('transform', 1300);
+      this.arcade.setVelocityX(0);
+      this.anim('idle', true);
+      sfx('roar');
+      this.lvl.feel.shake(T.shakeHeavy, 500);
+      this.lvl.feel.burst('embers', this.x, this.y - 20, 24);
+      this.lvl.toast?.('The Gatekeeper calls the guard!');
+      for (const off of [-70, 70]) this.lvl.spawnEnemy?.('spear_guard', this.x + off, this.home.y);
+    }
+    return killed;
+  }
+
+  protected override onStunEnd(): void {
+    this.nextAttack = this.lvl.now + 500;
+  }
+
+  override reset(): void {
+    this.started = false;
+    this.summoned = false;
+    super.reset();
+  }
+}
+
 // =========================================================================== The Hollow Warden (boss)
 
 interface Step {
@@ -1003,6 +1163,8 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
       return new Archer(w, scene, x, feetY, id, def);
     case 'shield':
       return new Shield(w, scene, x, feetY, id, def);
+    case 'gatekeeper':
+      return new Gatekeeper(w, scene, x, feetY, id, def);
     case 'raider':
       return new Raider(w, scene, x, feetY, id, def);
     case 'spear':

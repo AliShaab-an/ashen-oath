@@ -239,6 +239,14 @@ export const ENEMY_ART: Record<string, CharArt> = {
     feetY: 55,
     anims: { idle: [4, 4], move: [6, 6], windup: [3, 4, 0], attack: [3, 14, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
   },
+  gatekeeper: {
+    prefix: 'gatekeeper',
+    fw: 64,
+    fh: 56,
+    pivotX: 26,
+    feetY: 55,
+    anims: { idle: [4, 4], move: [6, 6], windup: [3, 5, 0], attack: [3, 9, 0], bashwind: [2, 6, 0], bash: [3, 10, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
   hollow_warden: {
     prefix: 'warden',
     fw: 101,
@@ -311,6 +319,9 @@ export const SHEETS: Sheet[] = [
   /** World decoration (scripts/art/deco.py): 32x56 cells, see GameScene.decorate(). */
   { key: 'deco', path: 'props/deco.png', fw: 32, fh: 56 },
   /** World 2 decoration (scripts/art/valley.py): 40x64 cells, bottom-anchored. */
+  /** Stage 2 props: the battering ram (2 frames, 80x44) and Nizar's ember silhouette (scripts/art/valley_stage2.py). */
+  { key: 'ram', path: 'props/ram.png', fw: 80, fh: 44 },
+  { key: 'nizar_glimpse', path: 'props/nizar_glimpse.png', fw: 20, fh: 34 },
   { key: 'deco_valley', path: 'props/deco_valley.png', fw: 40, fh: 64 },
   /** Sefa, the Lantern Keeper (scripts/art/npc.py) and the dialogue portraits. */
   { key: 'sefa', path: 'props/sefa_idle.png', fw: 40, fh: 48 },

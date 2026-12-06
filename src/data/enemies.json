@@ -413,5 +413,32 @@
     "hitstunMs": 240,
     "knockbackResist": 0,
     "coins": 2
+  },
+  "gatekeeper": {
+    "name": "The Gatekeeper",
+    "kind": "gatekeeper",
+    "hp": 24,
+    "body": {
+      "w": 22,
+      "h": 42
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 34,
+    "sight": 240,
+    "attackRange": 92,
+    "windupMs": 850,
+    "attackMs": 280,
+    "lungeSpeed": 60,
+    "recoverMs": 900,
+    "damage": 30,
+    "hitbox": {
+      "x": 6,
+      "y": -40,
+      "w": 72,
+      "h": 34
+    },
+    "hitstunMs": 0,
+    "knockbackResist": 0.9,
+    "coins": 20
   }
 }
