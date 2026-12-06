@@ -10,7 +10,7 @@ import { achieve } from '../core/Achievements';
 import { save } from '../core/Save';
 import { playAmbience, playMusic, sfx } from '../core/Sfx';
 import { decorate } from './Decor';
-import { enemyDef, LEVELS, TRIAL_ROOMS, WEAPONS, type AttackDef, type LevelDef } from '../data';
+import { enemyDef, ALL_LEVELS, LEVELS, TRIAL_ROOMS, WEAPONS, type AttackDef, type LevelDef } from '../data';
 import { ABILITY_BY_ID, ECONOMY } from '../data/catalog';
 import { Companion, type CompanionWorld } from '../entities/Companion';
 import { BACKGROUNDS } from '../data/assets';
@@ -61,10 +61,11 @@ const K_BRICK = 0;
 const K_ROCK = 1;
 const K_PILLAR = 2;
 const K_WOOD = 3;
-/** Row of the extras (plank) in terrain.png, after 3 themes x 3 kinds. */
-const EXTRA_ROW = 9;
+/** Row of the extras (plank) in terrain.png, after 4 themes x 3 kinds. */
+const EXTRA_ROW = 12;
 const BACK_COLS = 17;
 function terrainTheme(l: LevelDef): number {
+  if (l.bg === 'valley') return 3;
   if (l.id.startsWith('temple') || l.id === 'sands4' || l.id === 'warden') return 2;
   return l.bg === 'desert' ? 1 : 0;
 }
@@ -230,13 +231,13 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   init(data: { levelIndex?: number; blessing?: boolean; trial?: TrialRun }): void {
     this.run = data.trial ? { ...data.trial } : null;
-    this.levelIndex = this.run ? -1 : Phaser.Math.Clamp(data.levelIndex ?? 0, 0, LEVELS.length - 1);
+    this.levelIndex = this.run ? -1 : Phaser.Math.Clamp(data.levelIndex ?? 0, 0, ALL_LEVELS.length - 1);
     if (this.run) {
       // a random room, never the same one twice in a row
       const pool = TRIAL_ROOMS.filter((r) => r.id !== this.run!.last);
       this.level = pool[Math.floor(Math.random() * pool.length)]!;
       this.run.last = this.level.id;
-    } else this.level = LEVELS[this.levelIndex]!;
+    } else this.level = ALL_LEVELS[this.levelIndex]!;
     this.wavesToClear = 0;
     this.exitLocked = false;
     this.chests = [];
@@ -301,8 +302,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const baseY = this.level.bg === 'desert' ? 250 : 170;
     void baseY;
     const layers: { key: string; f: number }[] = BACKGROUNDS[this.level.bg].map((l) => ({ key: l.key, f: l.f }));
-    layers.splice(2, 0, { key: 'bg_city_far', f: 0.12 });
-    layers.splice(4, 0, { key: 'bg_city_near', f: 0.24 });
+    if (this.level.bg !== 'valley') {
+      layers.splice(2, 0, { key: 'bg_city_far', f: 0.12 });
+      layers.splice(4, 0, { key: 'bg_city_near', f: 0.24 });
+    }
     for (const l of layers) {
       const s = this.add.tileSprite(0, 0, GAME_W, GAME_H, l.key).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.bg);
       s.setTint(this.level.tint);
@@ -552,7 +555,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
     this.startAmbient();
     playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
-    playAmbience(this.level.bg === 'desert' ? 'desert' : 'tomb');
+    playAmbience(this.level.bg === 'valley' ? 'oasis' : this.level.bg === 'desert' ? 'desert' : 'tomb');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => playAmbience('none'));
     if (this.wavesToClear) this.time.delayedCall(2200, () => this.nextWave());
 
@@ -800,6 +803,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     b.setAllowGravity(false);
     b.setVelocity(vx, vy);
     this.time.delayedCall(3500, () => f.active && f.destroy());
+  }
+
+  /** A Siege Brute's charge hits cracked stone: it all collapses. */
+  smash(x: number, y: number): void {
+    this.breakWalls(new Phaser.Geom.Rectangle(x - 8, y - 12, 16, 24), false);
   }
 
   markDanger(x: number, y: number, ms: number): void {
@@ -2128,7 +2136,7 @@ ${caption}`);
 
   /** Underground levels are dark; Rakan, torches and braziers carry pools of light. Plus dark foreground silhouettes. */
   private setupLighting(): void {
-    if (this.level.bg !== 'underground') return;
+    if (this.level.bg !== 'underground' && !this.level.night) return;
     if (!this.textures.exists('lightmask')) {
       const c = this.textures.createCanvas('lightmask', 128, 128);
       if (c) {
@@ -2144,6 +2152,7 @@ ${caption}`);
     }
     this.dark = this.add.renderTexture(0, 0, GAME_W, GAME_H).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.fx + 3);
     this.lightImg = this.make.image({ key: 'lightmask', add: false }).setOrigin(0.5);
+    if (this.level.bg !== 'underground') return; // a night outdoors: a blue veil and lamp light, no cave silhouettes
     // foreground: dark silhouettes in front of the play field, moving a little faster than the camera
     const makeFg = (key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void): void => {
       if (this.textures.exists(key)) return;
@@ -2188,7 +2197,8 @@ ${caption}`);
     const cam = this.cameras.main;
     const depth = Phaser.Math.Clamp(this.player.y / (this.mapH * TILE), 0, 1);
     rt.clear();
-    rt.fill(0x07050e, 0.5 + depth * 0.32);
+    if (this.level.night) rt.fill(0x080c26, 0.46);
+    else rt.fill(0x07050e, 0.5 + depth * 0.32);
     const flick = 1 + Math.sin(this.now / 140) * 0.03;
     const carve = (wx: number, wy: number, r: number): void => {
       const sx = wx - cam.scrollX;
@@ -2197,7 +2207,7 @@ ${caption}`);
       img.setScale((r * 2) / 128);
       rt.erase(img, sx, sy);
     };
-    carve(this.player.x, this.player.y - 18, 118 * flick);
+    carve(this.player.x, this.player.y - 18, (this.level.night ? 96 : 118) * flick);
     for (const l of this.lamps) carve(l.x, l.y, l.r * flick);
   }
 
@@ -2277,7 +2287,7 @@ ${caption}`);
     prog.chests = [...new Set([...prog.chests, ...chestsRun])];
     prog.secrets = [...new Set([...prog.secrets, ...secretsRun])];
     prog.bestTime = Math.min(prog.bestTime ?? Infinity, Math.floor(this.now));
-    save.data.unlocked = Math.max(save.data.unlocked, Math.min(LEVELS.length - 1, this.levelIndex + 1));
+    save.data.unlocked = Math.max(save.data.unlocked, Math.min(ALL_LEVELS.length - 1, this.levelIndex + 1));
     save.data.gold += this.gold;
     save.data.shards += this.shards;
     if (this.damageTaken === 0) achieve(this, 'flawless');

@@ -254,7 +254,7 @@ const BANK: Record<SfxName, () => void> = {
 
 // ===================================================================== ambience
 
-export type Ambience = 'none' | 'tomb' | 'desert';
+export type Ambience = 'none' | 'tomb' | 'desert' | 'oasis';
 let ambTimer: number | null = null;
 
 /** Background atmosphere under the music: water drips + distant rumbles (tombs), wind gusts (desert). */
@@ -272,6 +272,12 @@ export function playAmbience(a: Ambience): void {
         tone(f, f * 0.55, 0.09, 'sine', 0.05);
         if (Math.random() < 0.5) tone(f * 1.2, f * 0.7, 0.07, 'sine', 0.025, 0.22);
       } else if (r < 0.36) swell(2.5, 0.1, 120, 30);
+    } else if (a === 'oasis') {
+      // crickets and a little night wind over the valley
+      if (r < 0.55) {
+        const f = 3900 + Math.random() * 500;
+        for (let i = 0; i < 3; i++) tone(f, f * 1.02, 0.025, 'sine', 0.014, i * 0.07);
+      } else if (r < 0.62) swell(2.4, 0.05, 420, 180);
     } else if (r < 0.45) swell(2 + Math.random() * 2, 0.07 + Math.random() * 0.06, 500 + Math.random() * 700, 200);
   }, 900);
 }
@@ -282,7 +288,7 @@ export function sfx(name: SfxName): void {
 
 // ===================================================================== procedural music
 
-export type Track = 'none' | 'tomb' | 'battle' | 'boss' | 'menu' | 'trial';
+export type Track = 'none' | 'tomb' | 'battle' | 'boss' | 'menu' | 'trial' | 'oasis' | 'fortress';
 
 // D Hijaz: D Eb F# G A Bb C
 const SCALE = [0, 1, 4, 5, 7, 8, 10];
@@ -315,7 +321,7 @@ function pluck(freq: number, at: number, vol: number): void {
 function schedule(): void {
   const c = ac();
   if (!c || c.state !== 'running' || track === 'none') return;
-  const bpm = track === 'boss' ? 128 : track === 'trial' ? 116 : track === 'battle' ? 104 : 84;
+  const bpm = track === 'boss' ? 128 : track === 'trial' ? 116 : track === 'fortress' ? 112 : track === 'battle' ? 104 : track === 'oasis' ? 78 : 84;
   const stepDur = 60 / bpm / 4;
   while (nextTime < c.currentTime + 0.25) {
     const at = nextTime;
@@ -326,18 +332,18 @@ function schedule(): void {
       tone((ROOT / 2) * 1.5, (ROOT / 2) * 1.5, stepDur * 16, 'triangle', 0.035, 0, musicBus, at);
     }
     // frame drum: dum (low) / tek (noise)
-    if (track !== 'menu' || bar % 2 === 1) {
-      const hard = track === 'boss' || track === 'trial';
+    if ((track !== 'menu' && track !== 'oasis') || bar % 2 === 1) {
+      const hard = track === 'boss' || track === 'trial' || track === 'fortress';
       const dum = hard ? [0, 3, 6, 8, 10, 12] : [0, 6, 8];
       const tek = hard ? [2, 4, 7, 11, 14, 15] : [4, 12, 14];
       if (dum.includes(s)) tone(95, 45, 0.22, 'sine', 0.45, 0, musicBus, at);
       if (tek.includes(s)) noise(0.05, 0.16, 2500, 0, musicBus, at);
     }
     // melody (tomb/battle/boss), sparse in menu
-    const phrase = PHRASES[(bar + (track === 'boss' ? 2 : track === 'trial' ? 1 : 0)) % PHRASES.length]!;
+    const phrase = PHRASES[(bar + (track === 'boss' ? 2 : track === 'trial' ? 1 : track === 'oasis' ? 3 : track === 'fortress' ? 1 : 0)) % PHRASES.length]!;
     const deg = phrase[s]!;
-    if (deg >= 0 && (track !== 'menu' || s % 4 === 0) && (track !== 'tomb' || bar % 4 !== 3)) {
-      pluck(note(deg, track === 'boss' ? 1 : 0), at, track === 'menu' ? 0.06 : 0.09);
+    if (deg >= 0 && (track !== 'menu' || s % 4 === 0) && (track !== 'oasis' || s % 2 === 0) && (track !== 'tomb' || bar % 4 !== 3)) {
+      pluck(note(deg, track === 'boss' || track === 'oasis' ? 1 : 0), at, track === 'menu' ? 0.06 : track === 'oasis' ? 0.07 : 0.09);
     }
     nextTime += stepDur;
     step++;

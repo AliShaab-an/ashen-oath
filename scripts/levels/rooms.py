@@ -47,6 +47,8 @@ class Map:
         self.reserved: set[tuple[int, int]] = set()  # annex space already used
         self.foes = ['sand_husk', 'sand_husk', 'cursed_archer', 'desert_jackal', 'sand_cobra']
         self.chest_range = (8, 14)
+        self.guard_kind = 'sand_husk'
+        self.fly_kind: str | None = 'tomb_bat'
 
     # ------------------------------------------------------------------ cells
     def line(self, c: int, r: int, mat: int) -> None:
@@ -96,6 +98,10 @@ class Map:
 
     def flyer(self, kind: str, x: int, row: int) -> None:
         self.obj('enemy', x, row, enemy=kind, _fly=1)
+
+    def bat(self, x: int, row: int) -> None:
+        if self.fly_kind:
+            self.flyer(self.fly_kind, x, row)
 
     def coin(self, x: int, f: int, lift: int = 1) -> None:
         self.obj('coin', x, f - lift)
@@ -565,7 +571,7 @@ class Map:
                 self.put(px, f - 3, 2, 3, PILLAR)
             self.put(mid - 1, f - h, 2, 3, PILLAR)
             self.coins(range(lo + 4, hi - 4, 2), f, 5)
-            self.flyer('tomb_bat', mid, f - 5)
+            self.bat(mid, f - 5)
         elif kind == 'shelf':
             self.ledge(lo, f - 3, 5, ONEWAY)
             self.ledge(mid - 1, f - 6, 6, ONEWAY)
@@ -577,7 +583,7 @@ class Map:
             self.carve(gx, f, 4, 2, B_CRYPT)
             self.obj('spikes', gx, f + 2, w=4, h=1)
             self.arc(gx - 1, 6, f - 4)
-            self.enemy('sand_husk', self.stand(hi - 1, f), f)
+            self.enemy(self.guard_kind, self.stand(hi - 1, f), f)
         elif kind == 'sandy':
             gx = mid - 1
             self.carve(gx, f, 5, 2, B_CRYPT)
@@ -591,7 +597,7 @@ class Map:
             self.obj('heart', mid, f - 2)
             self.pot(self.stand(lo + 1, f), f)
             self.pot(self.stand(hi - 1, f), f)
-            self.flyer('tomb_bat', lo + 3, f - 6)
+            self.bat(lo + 3, f - 6)
         elif kind == 'chest':
             self.put(mid - 2, f - 1, 5, 1, BRICK)
             self.chest(mid, f - 1)
@@ -604,7 +610,7 @@ class Map:
             if rnd.random() < 0.7:
                 self.enemy(rnd.choice(foes), rnd.randint(mid + 2, hi), f)
             if rnd.random() < 0.3:
-                self.flyer('tomb_bat', mid, f - 6)
+                self.bat(mid, f - 6)
 
     def _link_all(self, floors: list[int]) -> None:
         spawn = next(o for o in self.objects if o['type'] == 'player_spawn')

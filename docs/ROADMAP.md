@@ -212,6 +212,14 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
   3 phases, the helm cracks and then breaks, no gore.
 - Sefa's conversations for World 2; Nizar's trail continues. Ship it only when all 10 levels are done.
 
+### Phase 11 progress (built in 4 stages)
+
+- **Stage 1 (done):** valley terrain/back-wall theme (row 3, extras row 12), 4-layer parallax backdrop, `deco_valley.png`, six
+  new enemies (Pact Raider, Spear Guard, Wall Archer, Oil Pourer, Siege Brute, Ember Hound) in `enemies.json` + `Enemy.ts`,
+  night lighting, oasis music/ambience, World 2 page on the level select (`ALL_LEVELS`), level **2-1 The Palm Road**
+  (`scripts/levels/world2.py`).
+- Stage 2: 2-2..2-7 (Gatekeeper mini-boss). Stage 3: 2-8 (Sayf al-Ahd), 2-9 (Great Gate). Stage 4: 2-10 boss, wrap-up.
+
 ## Phase 12: World 3, The Crimson Plain (planned)
 
 - Rakan finds Nizar and frees his name from the fire.

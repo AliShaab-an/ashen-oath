@@ -5,7 +5,7 @@ import { RAKAN } from '../data/assets';
 import { abilityLevel, armorValue, ensureSkin, rakanKey } from '../core/Loadout';
 import { save } from '../core/Save';
 import { sfx } from '../core/Sfx';
-import { LEVELS, WEAPONS, WEAPON_ORDER } from '../data';
+import { ALL_LEVELS, WEAPONS, WEAPON_ORDER } from '../data';
 import {
   ABILITIES,
   ABILITY_RULES,
@@ -133,8 +133,8 @@ export class ShopScene extends Phaser.Scene {
     if (services.platform.rewardedAvailable() && cooled) {
       bottom.push({ label: `Offering  +${ADS.offeringGold} gold`, sub: 'watch an ad', accent: true, width: 130, onPick: () => void this.offering() });
     }
-    const next = Math.min(save.data.unlocked, LEVELS.length - 1);
-    bottom.push({ label: 'PLAY', sub: `${LEVELS[next]!.num}  ${LEVELS[next]!.name}`, width: 140, onPick: () => this.play(next) });
+    const next = Math.min(save.data.unlocked, ALL_LEVELS.length - 1);
+    bottom.push({ label: 'PLAY', sub: `${ALL_LEVELS[next]!.num}  ${ALL_LEVELS[next]!.name}`, width: 140, onPick: () => this.play(next) });
     new Menu(this, GAME_W / 2, GAME_H - 13, bottom, { horizontal: true, gap: 6, keyboard: false });
 
     const onKey = (e: KeyboardEvent): void => {

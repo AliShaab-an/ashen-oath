@@ -42,6 +42,10 @@ THEMES = {
         brick=['#946052', '#8A5648', '#9E6A5A', '#80503F'], hi='#BC8670', shade='#5E382E', mortar='#2E1814',
         line='#140A08', crust=['#E8B850', '#C89434', '#7A4E2A'], crest='#FFE89A', speck='#5E3A20', grass=None,
     ),
+    'valley': dict(
+        brick=['#D6A872', '#CC9E68', '#E0B47E'], hi='#F0CC96', shade='#8A5E38', mortar='#3A2416',
+        line='#1C120C', crest='#FFF2C0', speck='#9A7448', grass=None,
+    ),
 }
 
 

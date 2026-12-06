@@ -42,7 +42,7 @@ export const IMAGES: { key: string; path: string }[] = [
 
 /** Parallax sets, back -> front. f = horizontal parallax factor. */
 const FACTORS = [0, 0.08, 0.18, 0.3, 0.45];
-export const BACKGROUNDS: Record<'underground' | 'desert', { key: string; path: string; f: number }[]> = {
+export const BACKGROUNDS: Record<'underground' | 'desert' | 'valley', { key: string; path: string; f: number }[]> = {
   underground: [5, 4, 3, 2, 1].map((n, i) => ({
     key: `bg_ug${n}`,
     path: `${FOOZLE}Backgrounds/Underground/PNGs/Desert Background Underground Layer ${n}.png`,
@@ -53,8 +53,15 @@ export const BACKGROUNDS: Record<'underground' | 'desert', { key: string; path: 
     path: `${FOOZLE}Backgrounds/Desert/PNGs/Desert Background Desert Layer ${n}.png`,
     f: FACTORS[i]!,
   })),
+  /** World 2 (scripts/art/valley.py): sky, hills with fortress silhouettes, palms, near palms. */
+  valley: [
+    { key: 'bg_valley_sky', path: 'tilesets/bg_valley_sky.png', f: 0 },
+    { key: 'bg_valley_hills', path: 'tilesets/bg_valley_hills.png', f: 0.1 },
+    { key: 'bg_valley_palms', path: 'tilesets/bg_valley_palms.png', f: 0.24 },
+    { key: 'bg_valley_near', path: 'tilesets/bg_valley_near.png', f: 0.42 },
+  ],
 };
-export const BACKGROUND = BACKGROUNDS.underground;
+
 
 // ------------------------------------------------------------------------ characters
 /** Character art: frames drawn facing right, feet on row `feetY - 1`, pivot = feet centre. */
@@ -184,6 +191,54 @@ export const ENEMY_ART: Record<string, CharArt> = {
     feetY: 43,
     anims: { idle: [4, 5], move: [6, 8], windup: [4, 6, 0], attack: [2, 10, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
   },
+  pact_raider: {
+    prefix: 'pact_raider',
+    fw: 53,
+    fh: 44,
+    pivotX: 22,
+    feetY: 43,
+    anims: { idle: [4, 5], move: [6, 13], windup: [3, 10, 0], attack: [3, 14, 0], dodge: [2, 12, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  spear_guard: {
+    prefix: 'spear_guard',
+    fw: 53,
+    fh: 44,
+    pivotX: 22,
+    feetY: 43,
+    anims: { idle: [4, 5], move: [6, 7], windup: [3, 6, 0], attack: [3, 14, 0], block: [2, 12, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  wall_archer: {
+    prefix: 'wall_archer',
+    fw: 53,
+    fh: 44,
+    pivotX: 22,
+    feetY: 43,
+    anims: { idle: [4, 5], move: [6, 8], windup: [3, 5, 0], attack: [2, 10, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  oil_pourer: {
+    prefix: 'oil_pourer',
+    fw: 53,
+    fh: 44,
+    pivotX: 22,
+    feetY: 43,
+    anims: { idle: [4, 5], move: [6, 6], windup: [3, 4, 0], attack: [3, 8], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  ember_hound: {
+    prefix: 'ember_hound',
+    fw: 53,
+    fh: 44,
+    pivotX: 24,
+    feetY: 43,
+    anims: { idle: [4, 5], move: [6, 16], windup: [3, 10, 0], attack: [3, 14, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
+  siege_brute: {
+    prefix: 'siege_brute',
+    fw: 64,
+    fh: 56,
+    pivotX: 26,
+    feetY: 55,
+    anims: { idle: [4, 4], move: [6, 6], windup: [3, 4, 0], attack: [3, 14, 0], hurt: [2, 10, 0], death: [6, 10, 0] },
+  },
   hollow_warden: {
     prefix: 'warden',
     fw: 101,
@@ -255,6 +310,8 @@ export const SHEETS: Sheet[] = [
   { key: 'memories', path: 'props/memories.png', fw: 20, fh: 20 },
   /** World decoration (scripts/art/deco.py): 32x56 cells, see GameScene.decorate(). */
   { key: 'deco', path: 'props/deco.png', fw: 32, fh: 56 },
+  /** World 2 decoration (scripts/art/valley.py): 40x64 cells, bottom-anchored. */
+  { key: 'deco_valley', path: 'props/deco_valley.png', fw: 40, fh: 64 },
   /** Sefa, the Lantern Keeper (scripts/art/npc.py) and the dialogue portraits. */
   { key: 'sefa', path: 'props/sefa_idle.png', fw: 40, fh: 48 },
   { key: 'portraits', path: 'props/portraits.png', fw: 48, fh: 48 },

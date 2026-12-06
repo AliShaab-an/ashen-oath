@@ -3,7 +3,7 @@ import { services } from '../ads/services';
 import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
-import { LEVELS, WORLDS } from '../data';
+import { ALL_LEVELS, LEVELS, WORLDS } from '../data';
 import { ECONOMY } from '../data/catalog';
 import { MEMORY_COUNT } from '../entities/Props';
 import { Menu } from '../ui/Menu';
@@ -18,9 +18,16 @@ import type { TrialRun } from './GameScene';
 export class LevelSelectScene extends Phaser.Scene {
   private blessing = false;
   private info!: Phaser.GameObjects.Text;
+  /** Index into WORLDS of the page shown (the world of the furthest level reached by default). */
+  private world = 0;
 
   constructor() {
     super('LevelSelect');
+  }
+
+  init(data: { world?: number; blessing?: boolean }): void {
+    this.blessing = data.blessing ?? this.blessing;
+    this.world = data.world ?? (save.data.unlocked >= LEVELS.length ? 1 : 0);
   }
 
   create(): void {
@@ -28,9 +35,11 @@ export class LevelSelectScene extends Phaser.Scene {
     playMusic('menu');
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.4).setDepth(DEPTH.bg + 1);
     this.journey();
-    this.add.text(GAME_W / 2, 27, 'WORLD 1  -  THE SUNKEN CITY', { ...FONT, fontSize: '10px', color: '#FF6E28' }).setOrigin(0.5);
-    this.add.text(8, 26, `${completion()}% complete`, { ...FONT, color: '#B08048' }).setOrigin(0, 0.5);
-    this.add.text(GAME_W / 2, 118, `Memories ${save.data.memories.length}/${MEMORY_COUNT}`, { ...FONT, color: save.data.memories.length >= MEMORY_COUNT ? '#FFC060' : '#8E78B8' }).setOrigin(0.5);
+    const W = WORLDS[this.world]!;
+    this.add.text(GAME_W / 2, 27, `WORLD ${W.num}  -  ${W.name.toUpperCase()}`, { ...FONT, fontSize: W.name.length > 16 ? '8px' : '10px', color: '#FF6E28' }).setOrigin(0.5);
+    this.add.text(8, 26, `${completion(W.levels)}% complete`, { ...FONT, color: '#B08048' }).setOrigin(0, 0.5);
+    if (this.world === 0) this.add.text(GAME_W / 2, 118, `Memories ${save.data.memories.length}/${MEMORY_COUNT}`, { ...FONT, color: save.data.memories.length >= MEMORY_COUNT ? '#FFC060' : '#8E78B8' }).setOrigin(0.5);
+    else this.add.text(GAME_W / 2, 118, 'More levels of the valley open soon.', { ...FONT, color: '#8E78B8' }).setOrigin(0.5);
     this.add.sprite(GAME_W - 92, 26, 'coin', 0);
     this.add.text(GAME_W - 83, 26, `${save.data.gold}`, { ...FONT, color: '#FFC060' }).setOrigin(0, 0.5);
     shardIcon(this, GAME_W - 38, 26);
@@ -54,24 +63,32 @@ export class LevelSelectScene extends Phaser.Scene {
     WORLDS.forEach((w, i) => {
       const x = x0 + i * step;
       const open = !w.sealed;
+      const here = i === this.world;
       const c = this.add.circle(x, y, 7, open ? 0xbe281e : 0x1c1a2c).setStrokeStyle(1, open ? 0xffc060 : 0x6e6a7a);
       this.add.text(x, y, open ? String(w.num) : '?', { ...FONT, color: open ? '#FFE6A8' : '#6e6a7a' }).setOrigin(0.5);
       if (open) this.tweens.add({ targets: c, scale: 1.12, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       c.setInteractive(new Phaser.Geom.Circle(7, 7, 12), Phaser.Geom.Circle.Contains);
-      c.on('pointerup', () =>
+      c.on('pointerup', () => {
+        if (open && !here && (i === 0 || save.data.unlocked >= LEVELS.length)) {
+          this.scene.restart({ world: i, blessing: this.blessing });
+          return;
+        }
         this.info.setText(
           open
             ? `World ${w.num}  ${w.name}
 ${w.blurb}`
             : `World ${w.num}  ${w.name}
 ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
-        ),
-      );
+        );
+      });
     });
   }
 
   private build(): void {
-    const specs = LEVELS.map((l, i) => {
+    const lv = WORLDS[this.world]!.levels;
+    const base = WORLDS.slice(0, this.world).reduce((n, w) => n + w.levels.length, 0);
+    const specs = lv.map((l, j) => {
+      const i = base + j;
       const p = save.data.levels[l.id];
       const n = LEVEL_COUNTS[l.id] ?? { chests: 0, secrets: 2 };
       const locked = i > save.data.unlocked;
@@ -88,8 +105,8 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
         onFocus: () =>
           this.info.setText(
             locked
-              ? `${l.num}  ???\nClear ${LEVELS[i - 1]?.num ?? ''} to open it.`
-              : `${l.num}  ${l.name}${i === LEVELS.length - 1 ? '  (boss)' : ''}\n${p?.done ? 'cleared' : 'not cleared'}   chests ${chests}/${n.chests}   secrets ${secrets}/${n.secrets}${best}`,
+              ? `${l.num}  ???\nClear ${ALL_LEVELS[i - 1]?.num ?? ''} to open it.`
+              : `${l.num}  ${l.name}${l.id === 'warden' ? '  (boss)' : ''}\n${p?.done ? 'cleared' : 'not cleared'}   chests ${chests}/${n.chests}   secrets ${secrets}/${n.secrets}${best}`,
           ),
         onPick: () => this.start(i),
       };

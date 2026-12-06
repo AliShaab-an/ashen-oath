@@ -4,7 +4,7 @@ import { services } from '../ads/services';
 import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
-import { LEVELS } from '../data';
+import { ALL_LEVELS } from '../data';
 import { ADS } from '../data/catalog';
 import { makeChestTexture } from '../entities/Props';
 import { Menu, panel, type ButtonSpec } from '../ui/Menu';
@@ -34,12 +34,12 @@ export class ResultsScene extends Phaser.Scene {
     makeChestTexture(this);
     const r = this.r;
     const tr = r.trial;
-    const last = !tr && r.levelIndex >= LEVELS.length - 1;
+    const last = !tr && r.levelIndex === 9; // the end of World 1 (World 2 follows level by level)
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.78).setDepth(DEPTH.hud);
     panel(this, GAME_W / 2, GAME_H / 2, 320, 200);
     const t = (x: number, y: number, s: string, color = '#E8DEC4', size = '8px', ox = 0.5): Phaser.GameObjects.Text =>
       this.add.text(x, y, s, { ...FONT, fontSize: size, color }).setOrigin(ox, 0.5).setDepth(DEPTH.hud + 2);
-    const L = LEVELS[r.levelIndex];
+    const L = ALL_LEVELS[r.levelIndex];
     t(GAME_W / 2, 20, tr ? (tr.newBest ? 'NEW BEST STREAK!' : 'THE RUN ENDS') : last ? 'THE OATH IS KEPT' : 'LEVEL COMPLETE', '#FF6E28', '14px');
     t(
       GAME_W / 2,
@@ -47,7 +47,7 @@ export class ResultsScene extends Phaser.Scene {
       tr
         ? `Trial of the Sands  -  ${tr.streak} room${tr.streak === 1 ? '' : 's'} cleared  (best ${Math.max(tr.best, tr.streak)})`
         : last
-          ? 'World 1 complete. The Ember Gate to the Valley of Fortresses stirs...'
+          ? 'World 1 complete. The Ember Gate opens on the Valley of Fortresses.'
           : `${L!.num}  ${L!.name}`,
       last ? '#C8A0FF' : '#B08048',
     );
@@ -105,16 +105,16 @@ export class ResultsScene extends Phaser.Scene {
     shardIcon(this, x1 + 3, y, DEPTH.hud + 2);
     t(x1 + 10, y, `+${r.shards * mult}`, '#FF9EC0', '8px', 0);
     y += 14;
-    if (last) t(GAME_W / 2, y, 'Nizar burns somewhere beyond the gate... World 2 is coming.', '#B08048');
+    if (last) t(GAME_W / 2, y, 'Nizar burns somewhere beyond the gate. Follow Azhar into the valley.', '#B08048');
     if (r.sealed) this.add.sprite(GAME_W / 2 + 140, 70, 'chest', 3).setDepth(DEPTH.hud + 2).setScale(2);
-    this.buildMenu(last, y + 14);
+    this.buildMenu(y + 14);
   }
 
-  private buildMenu(last: boolean, top: number): void {
+  private buildMenu(top: number): void {
     const r = this.r;
     const specs: ButtonSpec[] = [];
     const ads = services.platform.rewardedAvailable();
-    if (!last && !r.trial) specs.push({ label: 'Next level', onPick: () => void this.next(), width: 132 });
+    if (!r.trial && r.levelIndex + 1 < ALL_LEVELS.length) specs.push({ label: 'Next level', onPick: () => void this.next(), width: 132 });
     if (ADS.doubleRewards && !r.doubled && (r.gold > 0 || r.shards > 0) && ads) {
       specs.push({ label: 'Double rewards', sub: `ad: +${r.gold} gold${r.shards ? ` +${r.shards} shards` : ''}`, accent: true, width: 132, onPick: () => void this.double() });
     }

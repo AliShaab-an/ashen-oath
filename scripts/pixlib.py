@@ -63,6 +63,17 @@ _add('gem', '#8EF0FF', '#38B8E0', '#1E6E9A', '#0A2A40')
 _add('robe', '#8A6CB8', '#5E4690', '#3E2C66', '#1A1030')  # the Lantern Keeper
 _add('moss', '#9CC860', '#6E9A3C', '#4A6C28', '#1C2A10')
 _add('hair', '#7A4A30', '#4E2E22', '#2E1A14', '#140A08')  # Rakan's dark umber hair and brows
+# World 2 (the Valley of Fortresses): palms, cloth, plaster, hay, the pact-bound's grey skin, oil
+_add('leaf', '#A6EA62', '#52A63C', '#2A6A2C', '#0C2A10')
+_add('wood', '#B88050', '#7E5230', '#4A2C18', '#1C0E08')
+_add('plaster', '#F6E6C2', '#DEC6A0', '#A88A60', '#3A2A1A')
+_add('cloth', '#FF8E5C', '#D0482E', '#8A2418', '#2E0A08')  # plain banner / wrap cloth (no symbols)
+_add('date', '#FFB05A', '#E27A28', '#9A4A18', '#3A1A08')
+_add('hay', '#FFE890', '#E6C45A', '#A8862E', '#4A3810')
+_add('plume', '#FF9A60', '#D8482C', '#8A2418', '#2E0A08')
+_add('ashskin', '#CFC2B4', '#A39488', '#6E6058', '#201814')
+_add('hide', '#7A5C5A', '#4E3C3C', '#2C2022', '#0C0808')
+_add('oil', '#FFB05A', '#E27A28', '#9A4A18', '#3A1A08')
 # emissive (no shading, no outline): glow core, orange, red
 _add('e_core', '#FFE6A8', '#FFE6A8', '#FFE6A8', '#FFE6A8', True)
 _add('e_org', '#FF6E28', '#FF6E28', '#FF6E28', '#FF6E28', True)

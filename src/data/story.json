@@ -177,6 +177,32 @@
         "rakan",
         "He hit it, and laughed so loud the whole guard turned around."
       ]
+    ],
+    "valley1_arrival": [
+      [
+        "sefa",
+        "The Ember Gate has closed behind us. Look, Oathguard: green. Water. A whole valley."
+      ],
+      [
+        "sefa",
+        "And on every hill a fortress. Azhar bound this valley's warlord and its champion, and the gates were shut against their own people."
+      ],
+      [
+        "rakan",
+        "The people?"
+      ],
+      [
+        "sefa",
+        "Outside the walls, starving. The soldiers up there are not men any more. Look at their eyes."
+      ],
+      [
+        "rakan",
+        "Then they are Azhar's, and not the valley's. Nizar is somewhere in these walls."
+      ],
+      [
+        "sefa",
+        "Stay low, keep to the road. Raiders hunt by night and hounds hunt in packs. Go."
+      ]
     ]
   },
   "barks": [

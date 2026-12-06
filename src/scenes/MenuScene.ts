@@ -4,7 +4,7 @@ import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
 import { ensureSkin, rakanKey } from '../core/Loadout';
 import { save } from '../core/Save';
 import { playMusic, setAudioFlags } from '../core/Sfx';
-import { LEVELS } from '../data';
+import { ALL_LEVELS, LEVELS, type LevelDef } from '../data';
 import { BACKGROUNDS, RAKAN } from '../data/assets';
 import { Menu } from '../ui/Menu';
 import { wantsTouch } from '../ui/Touch';
@@ -53,11 +53,11 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: glow, alpha: 0.2, duration: 300, yoyo: true, repeat: -1 });
 
     const fresh = save.data.unlocked === 0 && !Object.values(save.data.levels).some((l) => l.done);
-    const next = Math.min(save.data.unlocked, LEVELS.length - 1);
+    const next = Math.min(save.data.unlocked, ALL_LEVELS.length - 1);
     const play = (): void => this.go('Game', { levelIndex: next });
     const build = (): void => {
       new Menu(this, GAME_W / 2 + 40, 92, [
-        { label: fresh ? 'Begin' : 'Continue', sub: fresh ? undefined : `${LEVELS[next]!.num}  ${LEVELS[next]!.name}`, onPick: play, width: 150 },
+        { label: fresh ? 'Begin' : 'Continue', sub: fresh ? undefined : `${ALL_LEVELS[next]!.num}  ${ALL_LEVELS[next]!.name}`, onPick: play, width: 150 },
         { label: 'Levels', onPick: () => this.go('LevelSelect'), width: 150 },
         { label: 'Loadout', sub: `${save.data.gold} gold  ${save.data.shards} shards`, onPick: () => this.go('Shop'), width: 150 },
         {
@@ -92,10 +92,10 @@ export class MenuScene extends Phaser.Scene {
 }
 
 /** World completion: every level cleared, every chest opened and every secret found. */
-export function completion(): number {
+export function completion(levels: LevelDef[] = LEVELS): number {
   let got = 0;
   let total = 0;
-  for (const l of LEVELS) {
+  for (const l of levels) {
     const p = save.data.levels[l.id];
     const counts = LEVEL_COUNTS[l.id] ?? { chests: 0, secrets: 2 };
     total += 1 + counts.chests + counts.secrets;

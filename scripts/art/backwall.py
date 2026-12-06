@@ -19,6 +19,7 @@ PAL = {  # base, mortar, accent (deep blue-black stone, so the play layer stands
     'tomb': ('#2C2440', '#120E1C', '#5A4870'),
     'desert': ('#4A3634', '#22161A', '#7E5E4E'),
     'temple': ('#3E2434', '#1A0E16', '#7A4A42'),
+    'valley': ('#5A4452', '#241A26', '#B2704A'),  # plastered fortress interior, warm ember glow on the accents
 }
 
 

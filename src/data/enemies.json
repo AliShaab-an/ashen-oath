@@ -247,5 +247,171 @@
     "coins": 2,
     "shootY": 15,
     "shotTint": "#8CE060"
+  },
+  "pact_raider": {
+    "name": "Pact Raider",
+    "kind": "raider",
+    "hp": 3,
+    "body": {
+      "w": 14,
+      "h": 28
+    },
+    "patrolSpeed": 28,
+    "chaseSpeed": 74,
+    "sight": 150,
+    "attackRange": 30,
+    "windupMs": 360,
+    "attackMs": 200,
+    "lungeSpeed": 175,
+    "recoverMs": 480,
+    "damage": 20,
+    "hitbox": {
+      "x": 2,
+      "y": -26,
+      "w": 26,
+      "h": 22
+    },
+    "hitstunMs": 250,
+    "knockbackResist": 0,
+    "coins": 3
+  },
+  "spear_guard": {
+    "name": "Spear Guard",
+    "kind": "spear",
+    "hp": 5,
+    "body": {
+      "w": 16,
+      "h": 29
+    },
+    "patrolSpeed": 16,
+    "chaseSpeed": 36,
+    "sight": 130,
+    "attackRange": 54,
+    "windupMs": 620,
+    "attackMs": 240,
+    "lungeSpeed": 110,
+    "recoverMs": 700,
+    "damage": 20,
+    "hitbox": {
+      "x": 4,
+      "y": -22,
+      "w": 50,
+      "h": 9
+    },
+    "hitstunMs": 240,
+    "knockbackResist": 0.4,
+    "coins": 4
+  },
+  "wall_archer": {
+    "name": "Wall Archer",
+    "kind": "wallarcher",
+    "hp": 2,
+    "body": {
+      "w": 13,
+      "h": 29
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 0,
+    "sight": 230,
+    "attackRange": 0,
+    "windupMs": 800,
+    "attackMs": 480,
+    "lungeSpeed": 0,
+    "recoverMs": 1500,
+    "damage": 15,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "hitstunMs": 320,
+    "knockbackResist": 0.2,
+    "coins": 4,
+    "arrowSpeed": 150,
+    "shootY": 19,
+    "volley": 3,
+    "volleyGapMs": 170
+  },
+  "oil_pourer": {
+    "name": "Oil Pourer",
+    "kind": "pourer",
+    "hp": 4,
+    "body": {
+      "w": 16,
+      "h": 28
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 0,
+    "sight": 150,
+    "attackRange": 80,
+    "windupMs": 950,
+    "attackMs": 900,
+    "lungeSpeed": 0,
+    "recoverMs": 1300,
+    "damage": 20,
+    "hitbox": {
+      "x": 10,
+      "y": -20,
+      "w": 22,
+      "h": 90
+    },
+    "hitstunMs": 200,
+    "knockbackResist": 0.6,
+    "coins": 5
+  },
+  "siege_brute": {
+    "name": "Siege Brute",
+    "kind": "brute",
+    "hp": 10,
+    "body": {
+      "w": 22,
+      "h": 40
+    },
+    "patrolSpeed": 14,
+    "chaseSpeed": 40,
+    "sight": 160,
+    "attackRange": 120,
+    "windupMs": 780,
+    "attackMs": 640,
+    "lungeSpeed": 215,
+    "recoverMs": 1000,
+    "damage": 30,
+    "hitbox": {
+      "x": 0,
+      "y": -38,
+      "w": 36,
+      "h": 34
+    },
+    "hitstunMs": 120,
+    "knockbackResist": 0.85,
+    "coins": 8
+  },
+  "ember_hound": {
+    "name": "Ember Hound",
+    "kind": "hound",
+    "hp": 2,
+    "body": {
+      "w": 22,
+      "h": 15
+    },
+    "patrolSpeed": 34,
+    "chaseSpeed": 96,
+    "sight": 170,
+    "attackRange": 34,
+    "windupMs": 340,
+    "attackMs": 220,
+    "lungeSpeed": 230,
+    "recoverMs": 480,
+    "damage": 15,
+    "hitbox": {
+      "x": 4,
+      "y": -15,
+      "w": 24,
+      "h": 13
+    },
+    "hitstunMs": 240,
+    "knockbackResist": 0,
+    "coins": 2
   }
 }

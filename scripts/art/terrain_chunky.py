@@ -23,6 +23,10 @@ CHUNKY = {
                    crust=['#FFF2BC', '#F6D486', '#D6AA5E'], rock='#A87A4C', rock_hi='#CC9C6A', rock_dk='#6E4A2C', tuft='#B8B44E'),
     'temple': dict(brick=['#9C5E50', '#925446', '#A86A58'], hi='#CC8E74', shade='#5A3028', mortar='#20100E',
                    crust=['#FFE27E', '#F0B83C', '#B47A2A'], rock='#6A4038', rock_hi='#8E5A4C', rock_dk='#3A2220', tuft='#7EB04A'),
+    # the valley: pale mudbrick and plaster for the fortresses, dark wet earth under green grass
+    'valley': dict(brick=['#D6A872', '#CC9E68', '#E0B47E'], hi='#F6D8A4', shade='#96683E', mortar='#3A2416',
+                   crust=['#FFF2C0', '#EEC98A', '#C79A5A'], rock='#6A4C34', rock_hi='#8E6A48', rock_dk='#3A281C', tuft='#8CCB5A',
+                   crust_rock=['#B6E86E', '#6EB04A', '#3E7A34']),
 }
 
 
@@ -74,7 +78,7 @@ def chunky(th: dict, mask: int, v: int, rock: bool, dark: float = 1.0, deep: boo
         for x in range(2, T - 2, 5):
             img[T - 3, x:x + 2, :3] = np.clip(img[T - 3, x:x + 2, :3] * 0.5, 0, 255)
     if n:
-        crust = [hx(c) for c in th['crust']]
+        crust = [hx(c) for c in (th.get('crust_rock') if rock and th.get('crust_rock') else th['crust'])]
         img[0, :, :3] = INK
         for x in range(T):
             d = 4 + (1 if (x + v) % 7 in (2, 3) else 0)

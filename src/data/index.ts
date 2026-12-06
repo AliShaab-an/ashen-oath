@@ -71,7 +71,7 @@ export interface WeaponDef {
   plunge: AttackDef;
 }
 
-export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss';
+export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound';
 
 export interface EnemyDef {
   name: string;
@@ -92,6 +92,9 @@ export interface EnemyDef {
   /** Ranged: launch height above the feet (px) and an optional tint (the cobra's venom is green). */
   shootY?: number;
   shotTint?: string;
+  /** Archers: arrows per volley and the gap between them. */
+  volley?: number;
+  volleyGapMs?: number;
   hitbox: Box;
   hitstunMs: number;
   knockbackResist: number;
@@ -115,11 +118,13 @@ export interface LevelDef {
   name: string;
   map: string;
   /** Background set + tint. */
-  bg: 'underground' | 'desert';
+  bg: 'underground' | 'desert' | 'valley';
   tint: number;
-  music: 'tomb' | 'battle' | 'boss' | 'trial';
+  music: 'tomb' | 'battle' | 'boss' | 'trial' | 'oasis' | 'fortress';
   /** Short line shown on the level card. */
   intro: string;
+  /** An outdoor night: a blue veil over the level, lit by lamps and torches. */
+  night?: boolean;
 }
 
 /** World 1, The Sunken City: levels 1-1 to 1-10 (boss on 1-10). Maps: public/assets/maps (scripts/levels/*). */
@@ -135,6 +140,17 @@ export const LEVELS: LevelDef[] = [
   { id: 'road', num: '1-9', name: "The King's Road", map: 'road.json', bg: 'desert', tint: 0xff8a60, music: 'battle', intro: 'Every soldier of Ur-Saba stands between you and the gate.' },
   { id: 'warden', num: '1-10', name: 'The Hollow Warden', map: 'warden.json', bg: 'underground', tint: 0xff7050, music: 'boss', intro: 'Your old commander. Bound to Azhar. Set him free.' },
 ];
+
+/**
+ * World 2, The Valley of Fortresses: levels 2-1 ... 2-10 (2-10 is the only one inside the citadel).
+ * Only built levels are listed; the rest arrive stage by stage (docs/ROADMAP.md, Phase 11).
+ */
+export const WORLD2: LevelDef[] = [
+  { id: 'valley1', num: '2-1', name: 'The Palm Road', map: 'valley1.json', bg: 'valley', tint: 0x9aa8e0, music: 'oasis', night: true, intro: 'Past the Ember Gate, a green valley, and a chain of fortresses that will not open.' },
+];
+
+/** Every playable level in order: World 1 then World 2 (a level index is a position in this list). */
+export const ALL_LEVELS: LevelDef[] = [...LEVELS, ...WORLD2];
 
 /** World 1's name (shown on the level select). */
 export const WORLD_NAME = 'World 1  -  The Sunken City';
@@ -153,7 +169,7 @@ export interface WorldDef {
 }
 export const WORLDS: WorldDef[] = [
   { num: 1, name: 'The Sunken City', blurb: 'Ur-Saba, buried in a single night.', levels: LEVELS },
-  { num: 2, name: 'The Valley of Fortresses', blurb: 'Where Azhar fled with the boy. The gates never open.', levels: [], sealed: true },
+  { num: 2, name: 'The Valley of Fortresses', blurb: 'Where Azhar fled with the boy. The gates never open.', levels: WORLD2 },
   { num: 3, name: 'The Crimson Plain', blurb: 'A beast with three heads guards the fire.', levels: [], sealed: true },
   { num: 4, name: 'Mirefen, the Drowned Wood', blurb: 'Where Azhar fled. The rain there never stops.', levels: [], sealed: true },
   { num: 5, name: 'The Frostforge Peaks', blurb: 'A forge-city that sold its winter for fire.', levels: [], sealed: true },

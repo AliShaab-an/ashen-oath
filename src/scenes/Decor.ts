@@ -28,6 +28,10 @@ const D = {
 /** Tiles of headroom each tall piece needs. */
 const TALL: Record<number, number> = { [D.tallColumn]: 4, [D.obelisk]: 4, [D.deadTree]: 4, [D.statue]: 3, [D.brokenColumn]: 3, [D.carving]: 2 };
 
+/** Frames in the valley sheet (scripts/art/valley.py, 40x64 cells). */
+const V = { palm: 0, palm2: 1, reeds: 2, well: 3, tent: 4, bannerPole: 5, cauldron: 6, cart: 7, hay: 8, pottery: 9, lantern: 11, torchPost: 13, crates: 14, basket: 16 } as const;
+const TALL_V: Record<number, number> = { [V.palm]: 5, [V.palm2]: 4, [V.tent]: 3, [V.bannerPole]: 4, [V.well]: 2 };
+
 interface Pools {
   big: number[];
   small: number[];
@@ -40,6 +44,8 @@ const POOLS: Pools[] = [
   { big: [D.brokenColumn, D.tallColumn, D.statue, D.carving, D.obelisk], small: [D.urns, D.bones, D.rocks, D.shards, D.fallenBlock, D.brazier], ceiling: [D.roots, D.roots, D.chain, D.cobweb, D.lantern, D.banner], front: [] },
   { big: [D.brokenColumn, D.tallColumn, D.deadTree, D.obelisk, D.deadTree], small: [D.shrub, D.desertGrass, D.rocks, D.bones, D.shards, D.fallenBlock, D.urns], ceiling: [D.roots, D.cobweb], front: [D.desertGrass, D.shrub] },
   { big: [D.tallColumn, D.statue, D.obelisk, D.carving, D.tallColumn], small: [D.urns, D.brazier, D.shards, D.bones, D.brazier], ceiling: [D.banner, D.chain, D.lantern, D.banner, D.cobweb], front: [] },
+  // 3 the valley (own sheet): palms, wells, tents and banners behind; carts, hay, jars and torch posts on the floor
+  { big: [V.palm, V.palm2, V.well, V.tent, V.bannerPole, V.palm], small: [V.reeds, V.cauldron, V.cart, V.hay, V.pottery, V.crates, V.basket, V.torchPost, V.reeds], ceiling: [V.lantern], front: [V.reeds] },
 ];
 
 export interface DecorInput {
@@ -68,6 +74,13 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
   const H = L.layer.height;
   const rnd = new Phaser.Math.RandomDataGenerator([inp.seed]);
   const pool = POOLS[inp.theme] ?? POOLS[0]!;
+  const val = inp.theme === 3;
+  const sheet = val ? 'deco_valley' : 'deco';
+  const tall = val ? TALL_V : TALL;
+  const fBrazier = val ? V.torchPost : D.brazier;
+  const fLantern = val ? V.lantern : D.lantern;
+  const fCobweb = val ? -1 : D.cobweb;
+  const fBanner = val ? -1 : D.banner;
   const solid = (x: number, y: number): boolean => {
     if (x < 0 || x >= W || y >= H) return true;
     if (y < 0) return false;
@@ -98,22 +111,22 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
         const fy = y * TILE;
         if (flat && !busy && x - lastBig >= 8 && rnd.frac() < 0.3) {
           const f = rnd.pick(pool.big);
-          if (room >= (TALL[f] ?? 2)) {
+          if (room >= (tall[f] ?? 2)) {
             // background pieces: a little darker, so they read as "behind"
-            scene.add.image(fx, fy, 'deco', f).setOrigin(0.5, 1).setDepth(DEPTH.deco - 2).setTint(0xb4a49a).setFlipX(rnd.frac() < 0.5);
+            scene.add.image(fx, fy, sheet, f).setOrigin(0.5, 1).setDepth(DEPTH.deco - 2).setTint(0xb4a49a).setFlipX(rnd.frac() < 0.5);
             lastBig = x;
             continue;
           }
         }
         if (!busy && room >= 2 && x - lastSmall >= 2 && rnd.frac() < 0.22) {
           const f = rnd.pick(pool.small);
-          scene.add.image(fx + rnd.between(-3, 3), fy, 'deco', f).setOrigin(0.5, 1).setDepth(DEPTH.deco).setFlipX(rnd.frac() < 0.5);
-          if (f === D.brazier) glow(fx, fy - 18, 0xff6e28, 0.9);
+          scene.add.image(fx + rnd.between(-3, 3), fy, sheet, f).setOrigin(0.5, 1).setDepth(DEPTH.deco).setFlipX(rnd.frac() < 0.5);
+          if (f === fBrazier) glow(fx, fy - (val ? 30 : 18), 0xff6e28, 0.9);
           lastSmall = x;
           continue;
         }
         if (pool.front.length && room >= 2 && rnd.frac() < 0.1) {
-          scene.add.image(fx, fy + 1, 'deco', rnd.pick(pool.front)).setOrigin(0.5, 1).setDepth(DEPTH.player + 2).setAlpha(0.95);
+          scene.add.image(fx, fy + 1, sheet, rnd.pick(pool.front)).setOrigin(0.5, 1).setDepth(DEPTH.player + 2).setAlpha(0.95);
         }
       }
       if (under) {
@@ -125,7 +138,7 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
         // cobwebs hug a corner (a wall right below the ceiling on one side)
         const wallL = solid(x - 1, y + 1);
         const wallR = solid(x + 1, y + 1);
-        if ((wallL || wallR) && rnd.frac() < 0.5) {
+        if (!val && (wallL || wallR) && rnd.frac() < 0.5) {
           scene.add
             .image(wallL ? x * TILE : (x + 1) * TILE, cy, 'deco', D.cobweb)
             .setOrigin(wallL ? 0 : 1, 0)
@@ -136,10 +149,10 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
           continue;
         }
         if (rnd.frac() < 0.2) {
-          const f = rnd.pick(pool.ceiling.filter((k) => k !== D.cobweb));
-          if (f === undefined || (f === D.banner && drop < 4)) continue;
-          scene.add.image(cx, cy, 'deco', f).setOrigin(0.5, 0).setDepth(DEPTH.deco - 1);
-          if (f === D.lantern) glow(cx, cy + 17, 0xffc060, 0.7);
+          const f = rnd.pick(pool.ceiling.filter((k) => k !== fCobweb));
+          if (f === undefined || (f === fBanner && drop < 4)) continue;
+          scene.add.image(cx, cy, sheet, f).setOrigin(0.5, 0).setDepth(DEPTH.deco - 1);
+          if (f === fLantern) glow(cx, cy + 17, 0xffc060, 0.7);
           lastCeil = x;
         }
       }

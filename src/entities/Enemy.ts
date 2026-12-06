@@ -21,6 +21,10 @@ export interface EnemyWorld {
   onParry(e: Enemy): void;
   /** Any damage dealt to an enemy (feeds the combo counter). */
   onEnemyHit?(e: Enemy): void;
+  /** Every enemy in the level (pack calls). */
+  liveEnemies?(): Enemy[];
+  /** A heavy charge hits cracked stone at this spot (Siege Brute). */
+  smash?(x: number, y: number): void;
 }
 
 export type AiState =
@@ -174,6 +178,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /** Called by a pack mate: alert to Rakan without a sighting. */
+  rouse(): void {
+    if (this.ai === 'dead') return;
+    this.alarm();
+  }
+
   /** Being hit always alerts. */
   protected alarm(): void {
     if (!this.alert) this.showAlert('!');
@@ -225,7 +235,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** The telegraph: blink white, then ember, during the wind-up. */
   protected telegraph(ms: number): void {
     const k = this.def.kind;
-    sfx(k === 'archer' ? 'bow' : k === 'swarm' ? 'screech' : 'telegraph');
+    sfx(k === 'archer' || k === 'wallarcher' ? 'bow' : k === 'brute' ? 'roar' : k === 'hound' ? 'screech' : k === 'swarm' ? 'screech' : 'telegraph');
     if (!T.enemyFlashBeforeAttack) return;
     const blinks = Math.max(2, Math.floor(ms / 140));
     let i = 0;
@@ -573,7 +583,7 @@ export class Shield extends Husk {
 // =========================================================================== Cursed Archer
 
 export class Archer extends Enemy {
-  private fired = false;
+  private shots = 0;
 
   protected think(): void {
     const d = this.def;
@@ -590,7 +600,7 @@ export class Archer extends Enemy {
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
           this.telegraph(d.windupMs);
-          this.fired = false;
+          this.shots = 0;
         }
         break;
       case 'windup':
@@ -600,18 +610,24 @@ export class Archer extends Enemy {
           this.anim('attack', true);
         }
         break;
-      case 'attack':
-        if (!this.fired) {
-          this.fired = true;
+      case 'attack': {
+        // a volley fires its arrows one after another, each a little higher or lower
+        const n = d.volley ?? 1;
+        const gap = d.volleyGapMs ?? 0;
+        const start = this.until - d.attackMs;
+        while (this.shots < n && now >= start + this.shots * gap) {
           const p = this.lvl.player;
-          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - (d.shootY ?? 19), p.x, p.y - 15, d.arrowSpeed ?? 170, d.damage, d.shotTint);
+          const spread = n > 1 ? (this.shots - (n - 1) / 2) * 11 : 0;
+          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - (d.shootY ?? 19), p.x, p.y - 15 + spread, d.arrowSpeed ?? 170, d.damage, d.shotTint);
           sfx('arrow');
+          this.shots++;
         }
         if (now >= this.until) {
           this.setAi('recover', d.recoverMs);
           this.anim('idle', true);
         }
         break;
+      }
       case 'recover':
         if (now >= this.until) this.setAi('idle');
         break;
@@ -689,6 +705,110 @@ export class Swarm extends Enemy {
   override reset(): void {
     super.reset();
     this.arcade.setAllowGravity(false);
+  }
+}
+
+// =========================================================================== World 2: the pact-bound forces
+
+/** Pact Raider: fast, light; hops back out of a swing now and then (then it is open to a counter). */
+export class Raider extends Husk {
+  private nextDodge = 0;
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
+    const now = this.lvl.now;
+    const free = this.ai === 'chase' || this.ai === 'patrol' || this.ai === 'idle' || this.ai === 'recover';
+    if (free && now >= this.nextDodge && this.hp > 1 && Math.random() < 0.55) {
+      this.nextDodge = now + 1600;
+      const away = this.x >= fromX ? 1 : -1;
+      this.arcade.setVelocity(away * 150, -110);
+      this.face((-away) as 1 | -1);
+      this.anim('dodge', true);
+      this.lvl.feel.burst('sand', this.x, this.y - 2, 4);
+      this.setAi('recover', 420);
+      return false;
+    }
+    return super.takeHit(damage, fromX, knockback, launch, guardBreak);
+  }
+}
+
+/** Spear Guard: a long thrust, and the spear shaft turns away a frontal blow (parry or break it). */
+export class SpearGuard extends Shield {}
+
+/** Wall Archer: a volley of arrows from the battlements (def.volley). */
+export class WallArcher extends Archer {}
+
+/** Oil Pourer: stands on the wall and tips a cauldron: a burning column falls in front of it. */
+export class OilPourer extends Enemy {
+  private spilled = 0;
+
+  protected think(): void {
+    const d = this.def;
+    const now = this.lvl.now;
+    this.arcade.setVelocityX(0);
+    switch (this.ai) {
+      case 'idle':
+      case 'patrol':
+      case 'chase':
+        this.anim('idle');
+        if (this.aware() && Math.abs(this.lvl.player.x - this.x) < d.attackRange) {
+          this.face(this.dirToPlayer());
+          this.setAi('windup', d.windupMs);
+          this.anim('windup', true);
+          this.telegraph(d.windupMs);
+          // the oil lands where the cauldron is aimed: mark it
+          this.lvl.markDanger(this.x + this.facing * 20, this.arcade.bottom, d.windupMs);
+        }
+        break;
+      case 'windup':
+        if (now >= this.until) {
+          this.setAi('attack', d.attackMs);
+          this.anim('attack', true);
+          sfx('swing');
+        }
+        break;
+      case 'attack':
+        if (now >= this.spilled) {
+          this.spilled = now + 70;
+          this.lvl.feel.burst('embers', this.x + this.facing * 20, this.arcade.bottom + Phaser.Math.Between(-10, 40), 2);
+        }
+        if (now >= this.until) {
+          this.setAi('recover', d.recoverMs);
+          this.anim('idle', true);
+        }
+        break;
+      case 'recover':
+        if (now >= this.until) this.setAi('idle');
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+/** Siege Brute: big and slow; a long wind-up, then a charge that smashes cracked stone. */
+export class Brute extends Husk {
+  override tick(): void {
+    super.tick();
+    if (this.ai === 'attack' && this.wallAhead()) {
+      this.lvl.smash?.(this.x + this.facing * (this.def.body.w / 2 + 6), this.arcade.bottom - 10);
+      this.lvl.feel.shake(T.shakeLight * 2, 140);
+    }
+  }
+}
+
+/** Ember Hound: fast pack animal; when one notices Rakan the whole pack comes. */
+export class Hound extends Husk {
+  private called = false;
+
+  protected override think(): void {
+    super.think();
+    if (!this.called && this.ai === 'chase') {
+      this.called = true;
+      for (const o of this.lvl.liveEnemies?.() ?? []) {
+        if (o !== this && o instanceof Hound && Math.abs(o.x - this.x) < 220) o.rouse();
+      }
+    }
+    if (this.ai === 'patrol' || this.ai === 'idle') this.called = false;
   }
 }
 
@@ -883,6 +1003,18 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
       return new Archer(w, scene, x, feetY, id, def);
     case 'shield':
       return new Shield(w, scene, x, feetY, id, def);
+    case 'raider':
+      return new Raider(w, scene, x, feetY, id, def);
+    case 'spear':
+      return new SpearGuard(w, scene, x, feetY, id, def);
+    case 'wallarcher':
+      return new WallArcher(w, scene, x, feetY, id, def);
+    case 'pourer':
+      return new OilPourer(w, scene, x, feetY, id, def);
+    case 'brute':
+      return new Brute(w, scene, x, feetY, id, def);
+    case 'hound':
+      return new Hound(w, scene, x, feetY, id, def);
     case 'swarm':
       return new Swarm(w, scene, x, feetY, id, def);
     case 'boss':
