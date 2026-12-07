@@ -17,12 +17,11 @@ export interface Cost {
 
 export type Ramp = [hi: string, base: string, shade: string];
 
-/** Rakan's colour ramps that armors repaint (scripts/art/rakan_knight.py): the red cloak and plume,
- * the blue shield, the gold trim. */
+/** Rakan's colour ramps that armors repaint (scripts/pixlib.py _KNIGHT: cloak, red, leather). */
 export const RAKAN_RAMPS: Record<'cloak' | 'scarf' | 'leather', Ramp> = {
-  cloak: ['#C64524', '#8E251D', '#571C27'],
-  scarf: ['#0098DC', '#0069AA', '#00396D'],
-  leather: ['#FFC825', '#FFA214', '#ED7614'],
+  cloak: ['#0098DC', '#0069AA', '#00396D'],
+  scarf: ['#E07438', '#C64524', '#8E251D'],
+  leather: ['#A0603A', '#8A4836', '#5D2C28'],
 };
 
 // ------------------------------------------------------------------ armors

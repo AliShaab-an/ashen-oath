@@ -88,7 +88,7 @@ def cover(w: int, h: int, k: int, layout: str) -> Image.Image:
     img = background(w, h, max(2, k // 2))
     floor = int(h * (0.78 if layout != 'portrait' else 0.8))
     ground(img, floor, k)
-    rakan = up(frame(A / 'hero/rakan/rakan_attack3.png', 112, 3), k)
+    rakan = up(frame(A / 'hero/rakan/rakan_attack3.png', 64, 2), k)
     warden = up(frame(A / 'enemies/hollow_warden/warden2_sword.png', 72, 0), k)
     husk = up(frame(A / 'enemies/sand_husk/sand_husk_windup.png', 48, 1), k)
     if layout == 'landscape':

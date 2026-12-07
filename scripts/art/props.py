@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pixlib import Canvas, save, sheet  # noqa: E402
+from pixlib import Canvas, save, sheet, style  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'props'
 
@@ -166,11 +166,13 @@ def heart_shard() -> Canvas:
 
 
 if __name__ == '__main__':
-    save(sheet([shrine(True, 'maul').render(), shrine(False, 'maul').render()]), OUT / 'shrine_maul.png')
-    save(sheet([shrine(True, 'javelins').render(), shrine(False, 'javelins').render()]), OUT / 'shrine_javelins.png')
+    with style('knight'):
+        save(sheet([shrine(True, 'maul').render(), shrine(False, 'maul').render()]), OUT / 'shrine_maul.png')
+        save(sheet([shrine(True, 'javelins').render(), shrine(False, 'javelins').render()]), OUT / 'shrine_javelins.png')
     save(sheet([lever(False).render(), lever(True).render()]), OUT / 'lever.png')
     save(gate().render(), OUT / 'gate.png')
     save(sheet([crumble(0).render(), crumble(1).render()]), OUT / 'crumble.png')
-    save(sheet([w.render() for w in weapon_icons()]), OUT / 'weapon_icons.png')
-    save(heart_shard().render(), OUT / 'heart.png')
+    with style('knight'):
+        save(sheet([w.render() for w in weapon_icons()]), OUT / 'weapon_icons.png')
+        save(heart_shard().render(), OUT / 'heart.png')
     print('phase 2 props ok')

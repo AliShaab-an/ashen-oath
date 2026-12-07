@@ -17,6 +17,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pixlib import Scaled, save, sheet  # noqa: E402
 
+import pixlib as _pl  # noqa: E402
+_pl.set_style('knight')  # characters use the knight look (pixlib._KNIGHT)
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 W, H, G = 48, 40, 38
 EK = 1.1

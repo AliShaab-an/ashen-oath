@@ -84,6 +84,8 @@ _add('e_bone', '#E8DEC4', '#E8DEC4', '#E8DEC4', '#E8DEC4', True)
 _add('e_sand', '#B08048', '#B08048', '#B08048', '#B08048', True)
 _add('e_dsand', '#7C5530', '#7C5530', '#7C5530', '#7C5530', True)
 _add('e_ash', '#62626E', '#62626E', '#62626E', '#62626E', True)
+_add('e_white', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', True)  # knight-style swing smears
+_add('e_ice', '#C7CFDD', '#C7CFDD', '#C7CFDD', '#C7CFDD', True)
 
 # ---- Ashen Oath style (chunky): same palette family, more punch in the accents. Rakan's cloak /
 # scarf / leather ramps are mirrored in src/data/catalog.ts RAKAN_RAMPS (armour recolours).
@@ -108,7 +110,87 @@ for _n, (_h, _b, _s) in _STYLE.items():
     _mats[_n].hi, _mats[_n].base, _mats[_n].shade = hx(_h), hx(_b), hx(_s)
 INK = (20, 12, 18)  # the one outline colour, darker than every pixel inside
 
+# Rakan's cloak (cape), red (scarf, tabard, helm wrap) and leather (belt) knight tones are mirrored
+# in src/data/catalog.ts RAKAN_RAMPS (armor recolours): keep them unique among his colours.
+# ---- Knight style (2026-12-07): the look of the "FREE Knight 2D Pixel Art" pack, used for every
+# character, enemy, boss, NPC and weapon (terrain and backgrounds keep the chunky style above).
+# Endesga-64 colours; each material has 4 tones (line, shade, base, hi). No black ink: the silhouette
+# is ringed by the material's own dark "line" tone and parts are split by that same tone, shadows lean
+# cool, highlights are bright. Switch with set_style('knight') or `with style('knight'):`.
+_KNIGHT = {  # line, shade, base, hi
+    'sand': ('#4A2A1C', '#8C6440', '#C49A60', '#E6C88A'),  # khaki, not skin
+    'bone': ('#3E3A40', '#A0989A', '#DCD6CC', '#FFFFFF'),  # ivory bone
+    'dark': ('#0E071B', '#1A1932', '#2A2F4E', '#424C6E'),
+    'red': ('#571C27', '#8E251D', '#C64524', '#E07438'),
+    'bronze': ('#7A3A24', '#ED7614', '#FFA214', '#FFC825'),
+    'leather': ('#391F21', '#5D2C28', '#8A4836', '#A0603A'),
+    'wrap': ('#4A3A2A', '#A8987A', '#DCD0B0', '#F6F0DC'),
+    'iron': ('#1A1932', '#2A2F4E', '#424C6E', '#657392'),
+    'char': ('#0E071B', '#1B1B1B', '#3D3D3D', '#5D5D5D'),
+    'skin': ('#4E2622', '#BF6F4A', '#E69C69', '#F6CA9F'),
+    'arm': ('#0E071B', '#1C121C', '#391F21', '#4C2A2E'),  # charred
+    'ash': ('#272727', '#5D5D5D', '#858585', '#B4B4B4'),
+    'cloak': ('#03193F', '#00396D', '#0069AA', '#0098DC'),
+    'boot': ('#1C121C', '#391F21', '#5D2C28', '#8A4836'),
+    'steel': ('#424C6E', '#92A1B9', '#C7CFDD', '#FFFFFF'),
+    'rust': ('#391F21', '#5D2C28', '#8A4836', '#E07438'),
+    'bandage': ('#3E3428', '#8E8270', '#C8BC9C', '#ECE4CC'),  # grey linen
+    'gem': ('#0C2E44', '#0069AA', '#0098DC', '#94FDFF'),
+    'robe': ('#3B1443', '#622461', '#93388F', '#CA52C9'),
+    'moss': ('#134C4C', '#1E6F50', '#33984B', '#5AC54F'),
+    'hair': ('#0E071B', '#1C121C', '#391F21', '#4A2620'),
+    'leaf': ('#134C4C', '#33984B', '#5AC54F', '#99E65F'),
+    'wood': ('#391F21', '#5D2C28', '#8A4836', '#BF6F4A'),
+    'plaster': ('#5D2C28', '#E69C69', '#F6CA9F', '#F9E6CF'),
+    'stone': ('#2A2F4E', '#5D5D5D', '#858585', '#B4B4B4'),
+    'cloth': ('#571C27', '#8E251D', '#C64524', '#E07438'),
+    'date': ('#5D2C28', '#C64524', '#ED7614', '#FFA214'),
+    'hay': ('#8A4836', '#EDAB50', '#FFC825', '#FFEB57'),
+    'plume': ('#571C27', '#891E2B', '#C42430', '#EA323C'),
+    'ashskin': ('#2A2F4E', '#657392', '#92A1B9', '#C7CFDD'),
+    'hide': ('#1C121C', '#391F21', '#5D2C28', '#8A4836'),
+    'oil': ('#5D2C28', '#C64524', '#ED7614', '#FFA214'),
+}
+_KNIGHT_EMISSIVE = {
+    'e_core': '#FFEB57', 'e_org': '#FF5000', 'e_red': '#EA323C', 'e_gold': '#FFC825',
+    'e_bone': '#F9E6CF', 'e_sand': '#BF6F4A', 'e_dsand': '#8A4836', 'e_ash': '#858585',
+}
+STYLE = 'chunky'
+
+
+def set_style(name: str) -> None:
+    """'chunky' (terrain, backgrounds, world props) or 'knight' (characters and weapons)."""
+    global STYLE
+    STYLE = name
+
+
+class style:
+    def __init__(self, name: str):
+        self.name = name
+
+    def __enter__(self):
+        self.prev = STYLE
+        set_style(self.name)
+
+    def __exit__(self, *a):
+        set_style(self.prev)
+
+
+def _tones(mat):
+    """(line, shade, base, hi) of a material in the current style."""
+    name = _name_by_id.get(mat.id) or next(k for k, v in _mats.items() if v.id == mat.id)
+    if STYLE == 'knight':
+        if mat.emissive:
+            c = hx(_KNIGHT_EMISSIVE.get(name, '#%02X%02X%02X' % mat.base))
+            return c, c, c, c
+        t = _KNIGHT.get(name)
+        if t:
+            return tuple(hx(v) for v in t)
+    return mat.line, mat.shade, mat.base, mat.hi
+
+
 M = {k: v.id for k, v in _mats.items()}
+_name_by_id = {v.id: k for k, v in _mats.items()}
 _by_id = {v.id: v for v in _mats.values()}
 
 
@@ -161,6 +243,54 @@ class Canvas:
 
     # ----- rendering -----
     def render(self, outline: bool = True, shade: bool = True) -> Image.Image:
+        if STYLE == 'knight':
+            return self._render_knight(outline, shade)
+        return self._render_chunky(outline, shade)
+
+    def _render_knight(self, outline: bool, shade: bool) -> Image.Image:
+        """Knight style: light from the top-left; 1 px highlight on top/left edges, a shade on the
+        bottom/right edges (2 px on wide parts), a part sitting under another is split by a 1 px line in
+        its own dark tone, and the silhouette is ringed by each neighbour's dark line tone (no black ink)."""
+        h, w = self.h, self.w
+        idx = self.idx
+        out = np.zeros((h, w, 4), dtype=np.uint8)
+
+        def at(y: int, x: int) -> int:
+            return int(idx[y, x]) if 0 <= x < w and 0 <= y < h else 0
+
+        tones = {m: _tones(_by_id[m]) for m in (int(v) for v in np.unique(idx)) if m}
+        for y in range(h):
+            for x in range(w):
+                m = at(y, x)
+                if not m:
+                    continue
+                mat = _by_id[m]
+                line, sh, base, hi = tones[m]
+                col = base
+                if shade and not mat.emissive:
+                    up, lf = at(y - 1, x), at(y, x - 1)
+                    dn1, dn2, rt1, rt2 = at(y + 1, x), at(y + 2, x), at(y, x + 1), at(y, x + 2)
+                    wide = at(y, x - 3) == m and at(y - 3, x) == m
+                    if dn1 != m or rt1 != m or (wide and (dn2 != m or rt2 != m)):
+                        col = sh
+                    if (up != m or lf != m) and dn1 == m and rt1 == m:
+                        col = hi
+                    if up and up != m and not _by_id[up].emissive and dn1 == m and lf == m and rt1 == m:
+                        col = line
+                out[y, x] = (*col, 255)
+        if outline:
+            for y in range(h):
+                for x in range(w):
+                    if idx[y, x]:
+                        continue
+                    for dy, dx in ((1, 0), (0, -1), (0, 1), (-1, 0)):
+                        n = at(y + dy, x + dx)
+                        if n and not _by_id[n].emissive:
+                            out[y, x] = (*tones[n][0], 255)
+                            break
+        return Image.fromarray(out, 'RGBA')
+
+    def _render_chunky(self, outline: bool, shade: bool) -> Image.Image:
         """Chunky cel shading: 1 px light on top/left edges, a 2 px shadow band on bottom/right
         edges, a dark seam where a wide part sits on another, and one uniform ink outline
         (4-neighbour) around the whole silhouette. Emissive pixels (eyes, embers) stay flat."""

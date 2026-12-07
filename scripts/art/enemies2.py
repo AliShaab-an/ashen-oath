@@ -13,6 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pixlib import Canvas, Scaled, save, sheet, stride_cycle, two_bone  # noqa: E402
 
+import pixlib as _pl  # noqa: E402
+_pl.set_style('knight')  # characters use the knight look (pixlib._KNIGHT)
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 
 EK = 1.1  # enemies drawn 1.1x their original rig, in proportion to Rakan (~33 px)

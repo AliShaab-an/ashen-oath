@@ -14,9 +14,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import valley_enemies as ve  # noqa: E402,F401
-from pixlib import Canvas, save, sheet, stride_cycle  # noqa: E402
+from pixlib import Canvas, save, sheet, stride_cycle, set_style, style  # noqa: E402
 from valley_enemies import limb  # noqa: E402
 import memories  # noqa: E402
+
+set_style('chunky')  # world props; characters and weapons below switch to the knight look
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets'
 BW, BH = 64, 56
@@ -254,11 +256,13 @@ def note() -> Canvas:
 if __name__ == '__main__':
     for ph, pre in ((1, 'champion'), (2, 'champion2'), (3, 'champion3')):
         for anim, frames in champion_anims(ph).items():
-            save(sheet([f.render() for f in frames]), OUT / 'enemies' / pre / f'{pre}_{anim}.png')
+            with style('knight'):
+                save(sheet([f.render() for f in frames]), OUT / 'enemies' / pre / f'{pre}_{anim}.png')
     save(great_gate().render(), OUT / 'props' / 'great_gate.png')
     for full, name in ((True, 0), (False, 1)):
         pass
-    save(sheet([shrine_sayf(True).render(), shrine_sayf(False).render()]), OUT / 'props' / 'shrine_sayf.png')
+    with style('knight'):
+        save(sheet([shrine_sayf(True).render(), shrine_sayf(False).render()]), OUT / 'props' / 'shrine_sayf.png')
     save(sheet([memories.toy_horse().render(), memories.practice_spear().render(), memories.carving().render(),
                 sandal().render(), sling().render(), note().render()]), OUT / 'props' / 'memories.png')
     save(sheet([champ(phase=p).render() for p in (1, 2, 3)] + [great_gate().render(), sayf_icon().render(), shrine_sayf(True).render(),

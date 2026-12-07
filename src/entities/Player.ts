@@ -1032,17 +1032,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
           // spin: the slash frame, flipping side every 65 ms
           const flip = Math.floor(t / 65) % 2 === 0;
           this.setFlipX(flip ? this.facing < 0 : this.facing > 0);
-          this.showFrame('rakan_attack1', 3);
+          this.showFrame('rakan_attack1', 1);
         } else if (this.weaponId === 'sayf') {
           this.setFlipX(this.facing < 0);
-          this.showFrame('rakan_attack1', t < 110 ? 1 : 3);
+          this.showFrame('rakan_attack1', t < 110 ? 0 : 1);
         } else if (this.weaponId === 'maul') {
-          this.showFrame('rakan_maul', t < SLAM_HIT_MS * 0.5 ? 1 : t < SLAM_HIT_MS ? 2 : t < SLAM_HIT_MS + 160 ? 4 : 7);
-        } else this.showFrame('rakan_throw', t < 80 ? 1 : 3);
+          this.showFrame('rakan_maul', t < SLAM_HIT_MS * 0.5 ? 0 : t < SLAM_HIT_MS ? 1 : t < SLAM_HIT_MS + 160 ? 2 : 4);
+        } else this.showFrame('rakan_throw', t < 80 ? 1 : 2);
         return;
       }
       case 'cast':
-        this.showFrame('rakan_throw', now - this.castStart < CAST_MS * 0.4 ? 0 : 2);
+        this.showFrame('rakan_throw', now - this.castStart < CAST_MS * 0.4 ? 0 : 1);
         return;
       case 'hurt':
         this.anim('rakan_hurt');

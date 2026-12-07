@@ -11,7 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import valley_enemies as ve  # noqa: E402,F401  (registers the shared materials)
-from pixlib import Canvas, save, sheet, stride_cycle  # noqa: E402
+from pixlib import Canvas, save, sheet, stride_cycle, set_style, style  # noqa: E402
+
+set_style('chunky')  # world props; characters below switch to the knight look
 from valley_enemies import limb  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets'
@@ -171,9 +173,11 @@ def nizar():
 if __name__ == '__main__':
     d = OUT / 'enemies' / 'gatekeeper'
     for anim, frames in gatekeeper_anims().items():
-        save(sheet([f.render() for f in frames]), d / f'gatekeeper_{anim}.png')
+        with style('knight'):
+            save(sheet([f.render() for f in frames]), d / f'gatekeeper_{anim}.png')
     save(sheet([ram(0).render(), ram(1).render()]), OUT / 'props' / 'ram.png')
-    save(nizar().render(), OUT / 'props' / 'nizar_glimpse.png')
+    with style('knight'):
+        save(nizar().render(), OUT / 'props' / 'nizar_glimpse.png')
     # a quick preview
     prev = [gk().render(), gk(lean=7, arm=(11, 2), pole=-20).render(), gk(lean=6, bash=1, shield=(3, 4)).render(), ram(0).render(), nizar().render()]
     save(sheet(prev), Path(__file__).resolve().parents[2] / 'docs' / 'styletest' / 'valley_stage2.png')

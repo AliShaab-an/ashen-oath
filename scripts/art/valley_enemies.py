@@ -21,6 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pixlib  # noqa: E402
 from pixlib import Canvas, save, sheet, stride_cycle, two_bone  # noqa: E402
 
+import pixlib as _pl  # noqa: E402
+_pl.set_style('knight')  # characters use the knight look (pixlib._KNIGHT)
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'enemies'
 W, H = 53, 44
 G = H - 1

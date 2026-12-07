@@ -6,5 +6,5 @@ scripts/fx-src/**/contact.png
 submission/*.zip
 submission/videos/
 
-# raw third-party art packs (the license forbids redistributing them as-is)
+# raw third-party art packs used as style references (not redistributed)
 art-src/

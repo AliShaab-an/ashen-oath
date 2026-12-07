@@ -15,6 +15,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pixlib import Canvas, save, sheet  # noqa: E402
 
+import pixlib as _pl  # noqa: E402
+_pl.set_style('knight')  # characters use the knight look (pixlib._KNIGHT)
+
 OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'props'
 W, H = 40, 48
 G = 44  # hover line (the shadow is drawn in game)
@@ -79,26 +82,25 @@ def portrait_sefa() -> Canvas:
 
 
 def portrait_rakan() -> Canvas:
-    """Face-on: head-wrap and red brow band, one dark eye, one ember eye, cloth mask."""
+    """Face-on, knight style: open steel helm with a red wrap (tails behind), one dark eye, one ember
+    eye, red scarf over the mouth, steel pauldron over the navy-blue cape."""
     c = Canvas(48, 48)
     c.ell('cloak', 24, 49, 21, 12)  # shoulders / cape
-    c.ell('bronze', 10, 43, 7, 4)  # pauldron
-    c.line('wrap', 34, 22, 44, 36, 3)  # wrap tails behind
-    c.line('wrap', 35, 26, 42, 42, 2)
-    c.ell('wrap', 24, 22, 13, 15)  # head-wrap
-    c.rect('skin', 16, 17, 16, 12)  # face
-    c.line('red', 11, 14, 37, 14, 2)  # brow band
-    c.line('leather', 17, 18, 21, 18, 1)  # brows
-    c.line('leather', 27, 18, 31, 18, 1)
-    c.rect('bone', 18, 20, 3, 2)
-    c.px('dark', 19, 20)
-    c.px('dark', 19, 21)
-    c.rect('e_org', 27, 20, 3, 2)  # the ember eye
-    c.px('e_core', 28, 20)
-    c.px('e_red', 30, 22)  # crack under the cursed eye
-    c.px('e_red', 31, 24)
-    c.rect('sand', 15, 25, 18, 10)  # mask
-    c.line('leather', 17, 29, 31, 29, 1)  # fold
+    c.line('cloth', 34, 16, 45, 30, 3)  # wrap tails behind
+    c.line('cloth', 35, 19, 42, 38, 2)
+    c.ell('steel', 24, 21, 13, 15)  # helm
+    c.rect('steel', 11, 22, 26, 12)  # cheek guards
+    c.rect('skin', 16, 18, 16, 14)  # the open face
+    c.line('cloth', 10, 13, 38, 13, 3)  # red wrap round the helm
+    c.ell('cloth', 36, 15, 3, 3)  # knot
+    c.rect('hair', 18, 21, 2, 4)  # dark eye
+    c.rect('e_org', 28, 21, 2, 4)  # the ember eye
+    c.rect('e_core', 28, 21, 2, 1)
+    c.px('e_red', 31, 25)  # crack under the cursed eye
+    c.px('e_red', 31, 27)
+    c.rect('red', 14, 27, 20, 9)  # scarf over the mouth
+    c.line('cloth', 15, 31, 32, 31, 1)  # fold
+    c.ell('steel', 9, 43, 8, 5)  # pauldron
     return c
 
 
