@@ -26,8 +26,6 @@ export const IMAGES: { key: string; path: string }[] = [
   { key: 'backwall', path: 'tilesets/backwall.png' },
   { key: 'bg_city_far', path: 'tilesets/bg_city_far.png' },
   { key: 'bg_city_near', path: 'tilesets/bg_city_near.png' },
-  { key: 'icon_health', path: 'ashen/icon_health_16.png' },
-  { key: 'icon_star', path: 'ashen/icon_star_16.png' },
   { key: 'pot', path: 'props/pot.png' },
   { key: 'tablet', path: 'props/tablet.png' },
   { key: 'door', path: 'props/door.png' },

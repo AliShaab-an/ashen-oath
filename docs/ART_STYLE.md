@@ -89,6 +89,8 @@ Every colour has a **base** and exactly **one shadow tone**. The light comes fro
 | skin | `#C98A5C` | `#9A5E38` | faces, hands |
 | char | `#3A2A2E` | `#24181C` | Rakan's cursed arm |
 | bronze | `#E2AE52` | `#A87830` | khopesh, shield, helmet, buckles |
+| gold | `#F2C440` | `#C08A1E` | Sayf al-Ahd's blade (same as the props gold) |
+| stone | `#857462` | `#5E5042` | the maul's head (same as the props stone) |
 | leather | `#5A3424` | `#3A2016` | belts, straps, grips |
 | wood | `#9C6A38` | `#6E4622` | bows, spear shafts |
 | rust | `#8E5A3A` | `#663C24` | the scorpion, loincloths |
@@ -224,6 +226,8 @@ Characters are not frame-by-frame art. Each one is a set of SVG parts (head, tor
 - **Text colours:** cream `#E8DEC4` (default), ember `#FF6E28` (titles, warnings), pink `#FF9EC0` (Ember Shards), gold `#FFC060` (crits). Speakers use their own colour.
 - **Icons:** 20 × 20 world px, ink outline 3 world px stroke (1.5 shows). Symbols are cream `#F0E2C0` with shade `#C8B48C`; objects use their props colours. One idea per icon.
 - **Meters:** rounded bar in `night`, a bronze rim and an ember gradient fill (`#C83A1A` → `#FFB040`).
+- **Panels and bars drawn in code** (health bar, boss bar, inscriptions, dialogue, menus): use `InkRect` (`src/ui/InkRect.ts`): a rounded `night` box with a 1.5 world px ink outline and a thin bronze rim. Bars inside a frame are rounded fills with no outline. Never a flat square rectangle.
+- **Enemy health bars:** an ink rim, a rounded dark trough and a flat fill with one shade line (`GameScene.drawEnemyBars`).
 - **Touch buttons:** translucent dark circles with the HUD icons, kept clear of the notch (`viewport.ts` SAFE).
 
 ## 11. Character checklist
@@ -236,7 +240,7 @@ Every new or converted character must pass all of these before it is merged:
 - [ ] **Face follows the rules.** Hero: white eyes. Foes: ember eyes, no whites. Expressions: idle, attack and hurt (plus blink and shout for heroes).
 - [ ] **All required animations for its type (§8),** including a clearly held wind-up telegraph for every attack.
 - [ ] **Unique pose language.** No pose is shared with another type.
-- [ ] **Smooth on mobile.** It runs at 60 fps on a mid-range phone with the level's usual enemy count; check with `?fps` in the URL. The rig is culled off-screen, and there are ≤ 16 parts per character.
+- [ ] **Smooth on mobile.** It runs at 60 fps on a mid-range phone with the level's usual enemy count; check with `?fps` in the URL. The rig is culled off-screen, and at most 16 parts are drawn at once (gear parts that are hidden until a move needs them, like Rakan's shield, blaze and fork trail, don't count).
 - [ ] **Gameplay untouched.** Hitbox, timings and AI are unchanged; the rig only shadows the sprite.
 - [ ] **Source checked in.** Parts are drawn in `scripts/art/hd_chars.py`, the rig and poses live in `src/hd/characters.ts`, and `npm run gen:art`, `lint` and `build` pass.
 

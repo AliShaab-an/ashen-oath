@@ -34,7 +34,7 @@ export class BootScene extends Phaser.Scene {
     for (const set of Object.values(BACKGROUNDS)) for (const b of set) this.load.image(b.key, b.path);
     for (const s of SHEETS) this.load.spritesheet(s.key, s.path, { frameWidth: s.fw, frameHeight: s.fh });
     for (const l of [...ALL_LEVELS, ...TRIAL_ROOMS]) this.load.tilemapTiledJSON(l.id, `maps/${l.map}`);
-    queueHdAssets(this.load);
+    queueHdAssets(this.load, save.data.armor);
   }
 
   create(): void {

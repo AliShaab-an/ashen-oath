@@ -5,6 +5,7 @@ import { save } from '../core/Save';
 import { setAudioFlags } from '../core/Sfx';
 import { SAFE } from '../core/viewport';
 import { ICON, TouchControls, wantsTouch } from '../ui/Touch';
+import { InkRect } from '../ui/InkRect';
 import { Menu, panel } from '../ui/Menu';
 import type { GameScene, HudState, TalkLine } from './GameScene';
 import STORY from '../data/story.json';
@@ -16,10 +17,10 @@ const PX_PER_HP = 0.8;
 
 /** HUD overlay: health bar, dash recharge, ash, weapon, coins, star, boss bar, cards, inscriptions, pause, death choice. */
 export class HudScene extends Phaser.Scene {
-  private hpFrame!: Phaser.GameObjects.Rectangle;
-  private hpChip!: Phaser.GameObjects.Rectangle;
-  private hpFill!: Phaser.GameObjects.Rectangle;
-  private hpShine!: Phaser.GameObjects.Rectangle;
+  private hpFrame!: InkRect;
+  private hpChip!: InkRect;
+  private hpFill!: InkRect;
+  private hpShine!: InkRect;
   private hpText!: Phaser.GameObjects.Text;
   private hpShown = -1;
   private hpLowPulse?: Phaser.Tweens.Tween;
@@ -43,7 +44,7 @@ export class HudScene extends Phaser.Scene {
   private weaponIcon!: Phaser.GameObjects.Image;
   private weaponText!: Phaser.GameObjects.Text;
   private bossBar!: Phaser.GameObjects.Container;
-  private bossFill!: Phaser.GameObjects.Rectangle;
+  private bossFill!: InkRect;
   private bossName!: Phaser.GameObjects.Text;
   private inscription!: Phaser.GameObjects.Container;
   private inscriptionText!: Phaser.GameObjects.Text;
@@ -70,10 +71,12 @@ export class HudScene extends Phaser.Scene {
     const R = GAME_W - SAFE.r - 6;
     const BAR_X = L;
     // health bar: frame, a pale "chip" that drains after the red fill (shows the damage taken), shine, "hp/max"
-    this.hpFrame = this.add.rectangle(BAR_X - 2, BAR_Y - 2, 84, BAR_H + 4, 0x0e101c, 0.9).setOrigin(0).setStrokeStyle(1, 0xb08048);
-    this.hpChip = this.add.rectangle(BAR_X, BAR_Y, 80, BAR_H, 0xffe0a0).setOrigin(0);
-    this.hpFill = this.add.rectangle(BAR_X, BAR_Y, 80, BAR_H, 0xbe281e).setOrigin(0);
-    this.hpShine = this.add.rectangle(BAR_X, BAR_Y, 80, 2, 0xff6e28).setOrigin(0);
+    // inked like the ash meter: a rounded night frame with a bronze rim, rounded fills inside
+    const bar = { ink: false, rim: null, radius: BAR_H / 2 };
+    this.hpFrame = new InkRect(this, BAR_X - 2, BAR_Y - 2, 84, BAR_H + 4, 0x18182a, 0.92, { radius: 4 }).setOrigin(0);
+    this.hpChip = new InkRect(this, BAR_X, BAR_Y, 80, BAR_H, 0xffe0a0, 1, bar).setOrigin(0);
+    this.hpFill = new InkRect(this, BAR_X, BAR_Y, 80, BAR_H, 0xbe281e, 1, bar).setOrigin(0);
+    this.hpShine = new InkRect(this, BAR_X + 1, BAR_Y + 0.8, 78, 1.6, 0xff8a50, 0.9, { ...bar, radius: 0.8 }).setOrigin(0);
     this.hpText = this.add.text(0, BAR_Y + BAR_H / 2, '', { ...FONT, color: '#FFFFFF', stroke: '#0E101C', strokeThickness: 2 }).setOrigin(0.5).setVisible(false);
     this.dashPie = this.add.graphics();
     // ash meter: just the bar under the health
@@ -85,7 +88,7 @@ export class HudScene extends Phaser.Scene {
     const k = e - 34;
     const sh = k - 30;
     const c = sh - 28;
-    this.add.rectangle(c - 9, 4, R - 20 - (c - 9), 18, 0x0e101c, 0.45).setOrigin(0).setStrokeStyle(1, 0xb08048, 0.35);
+    new InkRect(this, c - 9, 4, R - 20 - (c - 9), 18, 0x18182a, 0.5, { radius: 5, lineAlpha: 0.45 }).setOrigin(0);
     this.add.sprite(c, 13, 'coin', 0).setScale(0.7);
     this.coinText = this.add.text(c + 7, 13, '', FONT).setOrigin(0, 0.5);
     shardIcon(this, sh, 13);
@@ -103,15 +106,15 @@ export class HudScene extends Phaser.Scene {
     this.skillTexts = [0, 1, 2].map(() => this.add.text(0, 0, '', FONT).setVisible(false));
     // boss bar
     const bw = 200;
-    const bbg = this.add.rectangle(0, 0, bw + 4, 8, 0x0e101c, 0.9).setStrokeStyle(1, 0xb08048);
-    this.bossFill = this.add.rectangle(-bw / 2, 0, bw, 4, 0xbe281e).setOrigin(0, 0.5);
+    const bbg = new InkRect(this, 0, 0, bw + 4, 8, 0x18182a, 0.92, { radius: 4 });
+    this.bossFill = new InkRect(this, -bw / 2, 0, bw, 4, 0xbe281e, 1, { ink: false, rim: null, radius: 2 }).setOrigin(0, 0.5);
     this.bossName = this.add.text(0, 10, '', { ...FONT, color: '#FF6E28', stroke: '#0E101C', strokeThickness: 3 }).setOrigin(0.5);
     this.bossBar = this.add.container(GAME_W / 2, 52, [bbg, this.bossFill, this.bossName]).setVisible(false);
     // inscription panel
     // touch: the bottom belongs to the thumbs, so inscriptions sit at the top, between the HUD panels
     const touchUi = wantsTouch() || services.platform.isMobile();
     const iw = touchUi ? GAME_W - 2 * (L + 92) : GAME_W - 40;
-    const ibg = this.add.rectangle(0, 0, iw, touchUi ? 34 : 22, 0x0e101c, 0.85).setStrokeStyle(1, 0xb08048);
+    const ibg = new InkRect(this, 0, 0, iw, touchUi ? 34 : 22, 0x18182a, 0.88, { radius: 5 });
     this.inscriptionText = this.add
       .text(0, 0, '', { ...FONT, color: '#E8DEC4', align: 'center', wordWrap: { width: iw - 12 } })
       .setOrigin(0.5);
@@ -231,8 +234,8 @@ export class HudScene extends Phaser.Scene {
     const bh = 60;
     const box = this.add.container(GAME_W / 2, GAME_H - bh / 2 - 6).setDepth(DEPTH.hud + 6);
     const dim = this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.35).setDepth(DEPTH.hud + 5);
-    const bg = this.add.rectangle(0, 0, bw, bh, 0x0e101c, 0.94).setStrokeStyle(1, 0xb08048);
-    const frame = this.add.rectangle(-bw / 2 + 30, 0, 50, 50, 0x1c1a2c).setStrokeStyle(1, 0xb08048);
+    const bg = new InkRect(this, 0, 0, bw, bh, 0x18182a, 0.95, { radius: 6 });
+    const frame = new InkRect(this, -bw / 2 + 30, 0, 50, 50, 0x26243a, 1, { radius: 5 });
     const face = this.add.image(-bw / 2 + 30, 0, 'portraits', 0);
     const name = this.add.text(-bw / 2 + 60, -bh / 2 + 6, '', { ...FONT, color: '#C8A0FF' });
     const body = this.add.text(-bw / 2 + 60, -bh / 2 + 18, '', { ...FONT, color: '#E8DEC4', wordWrap: { width: bw - 72 }, lineSpacing: 2 });

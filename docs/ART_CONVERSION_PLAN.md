@@ -1,6 +1,10 @@
 # Art conversion plan
 
-This lists every asset still in the old pixel-art style, in the order to convert it. **Nothing on this list has been converted yet.** Each item must follow `docs/ART_STYLE.md` and pass its character checklist.
+This lists every asset still in the old pixel-art style, in the order to convert it. Each item must follow `docs/ART_STYLE.md` and pass its character checklist.
+
+**The story changed** (see `docs/GAME_DESIGN.md`): World 1 will be rebuilt as "The Years of Light" (desert battles: the Wells, the Hill, the Trench). Only assets that survive the new story are converted; the rest are listed under **Postponed – old story** at the end.
+
+**Step 2 stages:** 2A leftovers + Rakan complete (**done**), 2B generic desert theme, 2C World 2 complete, 2D menus and screens.
 
 ## How conversion works
 
@@ -16,10 +20,12 @@ This lists every asset still in the old pixel-art style, in the order to convert
 - Steles, tablets, the exit door, hearts, memories, Sefa and the five portraits.
 - Arrows, fireballs, javelins, particles, all effects (slashes, sparks, poof, collect, ash).
 - HUD icons, weapon icons, the ash meter, the foreground silhouettes, the light pools, and the Fredoka font everywhere.
+- **Stage 2A:** the falling-stone chain (HD twin), chest and crate splinters, the four companions, the inked HUD (health bar, boss bar, finds panel, inscriptions, dialogue box, every `panel()`), inked enemy health bars; `icon_health` and `icon_star` removed.
+- **Stage 2A, Rakan complete:** maul, javelin and Sayf al-Ahd parts with their own poses (held, attack, throw, parry, plunge, dash), the Forked Strike with its twin ember trail, the cast pose, the Ash Strike blazing fist, a shield part and a block pose (for the new World 1), Great Gate pull, carry and heave poses, weapon-version tints, and all six armors as palette swaps of the rig parts (`hd/armor/<id>/`, loaded for the equipped armor only).
 
 ## Order
 
-### 1. Leftovers in the converted levels (small and quick)
+### 1. Leftovers in the converted levels — done (2A)
 
 | Asset | Where | Notes |
 |---|---|---|
@@ -30,7 +36,7 @@ This lists every asset still in the old pixel-art style, in the order to convert
 | HUD health bar, boss bar and panels | HUD | Still flat rectangles from the pixel HUD: redraw as inked, rounded bars like the ash meter |
 | Enemy health bars over heads | every level | Same treatment |
 
-### 2. Rakan, complete (he is on screen all the time)
+### 2. Rakan, complete — done (2A)
 
 | Asset | Notes |
 |---|---|
@@ -39,22 +45,22 @@ This lists every asset still in the old pixel-art style, in the order to convert
 | Sayf al-Ahd | Its own blade part, plus the Forked Strike pose |
 | Ash Strike | `ash`: the blazing fist pose |
 | Carry, pull and throw the Great Gate (2-9) | New poses |
-| Armor skins (8) | The rig ignores the armor colours today. Each armor becomes a palette swap of the rig parts (cloak, scarf, leather) |
+| Armor skins (6 + the base Oathguard) | Each armor is a palette swap of the rig parts (cloak, scarf, leather) |
+| Shield + block pose | Added for the new World 1 (no gameplay uses it yet: the rig shows it for a `block` state or `ctx.block`) |
 
-### 3. World 1, the rest
+### 3. World 1, the rest (2B: only the generic desert parts)
 
 | Asset | Levels | Notes |
 |---|---|---|
 | Desert terrain theme (`terrain` row 1) and plank row | 1-4, 1-5, 1-8, 1-9 | Sandstone tileset, back wall, desert decor variants |
-| Desert backdrop (`bg_de1`…`bg_de5`) and the city layers (`bg_city_far`, `bg_city_near`) | 1-4, 1-5, 1-8, 1-9 | Two or three hazy layers with the buried skyline of Ur-Saba |
-| Temple terrain theme (row 2) | 1-6, 1-7, 1-10 | Dark slate with gilded lips |
-| Underground backdrop for the temple (`bg_ug1`…`bg_ug5`) | 1-6, 1-7, 1-10 | |
+| Desert backdrop (`bg_de1`…`bg_de5`) | 1-4, 1-5, 1-8, 1-9 | GENERIC and reusable: hazy dunes, rocky hills, a distant oasis town, palm silhouettes, battle-camp tents. No buried city |
 | Carrion Swarm (vultures) | 1-4 onward | Flyer rig, swarm of 3–5 |
-| Weapon shrines (`shrine_maul`, `shrine_javelins`) | 1-3, 1-5 | Sheet, 2 frames |
 | Lever, gate (`lever`, `gate`) | World 1 | Sheets |
-| Hollow Warden boss, both phases (`warden_*`, `warden2_*`) | 1-10 | Boss rig (≥ 1.4× Rakan), plus its sword and ember attacks |
 
-### 4. World 2, the Valley of Fortresses
+### 4. World 2, the Valley of Fortresses (2C, complete)
+
+The Nizar glimpse is removed from World 2 in 2C (that thread no longer exists in the new story); it is not converted.
+
 
 | Asset | Levels | Notes |
 |---|---|---|
@@ -70,11 +76,10 @@ This lists every asset still in the old pixel-art style, in the order to convert
 | Gatekeeper (mini-boss) | 2-3 | Boss rig |
 | Battering ram (`ram`), Great Gate (`great_gate`) | 2-7, 2-9 | Sheets |
 | Shrine of the Oath (`shrine_sayf`) | 2-8 | Sheet |
-| Nizar glimpse (`nizar_glimpse`) | World 2 | Sheet, ember silhouette |
 | Water (`addWater` graphics) | 2-4 | Inked surface line and fog |
 | Stone-Helm Champion, 3 phases (`champion_*`, `champion2_*`, `champion3_*`) | 2-10 | Boss rig, one pose set per phase |
 
-### 5. Menus, shop and level select
+### 5. Menus, shop and level select (2D)
 
 | Screen | What is still old |
 |---|---|
@@ -83,11 +88,24 @@ This lists every asset still in the old pixel-art style, in the order to convert
 | Shop / loadout (`ShopScene`) | Pixel Rakan preview per armor (convert after the armor skins in step 2); companion icons (`companions`). Weapon icons are converted |
 | Results (`ResultsScene`) | Chests are converted; panels and stats boxes are flat rectangles: redraw inked |
 | Boot / loading screen | Title and bar: redo with the HD logo |
-| Store covers (`scripts/make-covers.py`) | Built from pixel art: rebuild from HD screenshots |
+| Store covers (`scripts/make-covers.py`) | Built from pixel art: rebuild from HD screenshots (skipped for now) |
 
-### 6. Cutscene portraits and story art
+### 6. Cutscene portraits and story art (postponed: see below)
 
 | Asset | Notes |
 |---|---|
 | Dialogue portraits (`portraits`: Sefa, Rakan, Warden, Champion, Azhar) | Converted, but as simple busts. Redraw at final quality with expressions (neutral, angry, sad) |
 | Memories and the ending art (World 1 and World 2 endings) | Check each story screen; redraw any still in pixel art |
+
+## Postponed – old story
+
+These belong to the old World 1 story and will be replaced when World 1 is rebuilt as "The Years of Light". **Do not convert them.**
+
+| Asset | Where | Why |
+|---|---|---|
+| Hollow Warden boss, both phases (`warden_*`, `warden2_*`) | 1-10 | Old World 1 boss |
+| Temple terrain theme (`terrain` row 2) | 1-6, 1-7, 1-10 | The temple is not in the new World 1 |
+| Temple / underground backdrop (`bg_ug1`…`bg_ug5`) | 1-6, 1-7, 1-10 | Same |
+| Ur-Saba city layers (`bg_city_far`, `bg_city_near`) | 1-4, 1-5, 1-8, 1-9 | The buried city is gone; the desert backdrop is generic instead |
+| Weapon shrines (`shrine_maul`, `shrine_javelins`) | 1-3, 1-5 | Weapon unlocks move with the new story |
+| Final-quality story portraits (section 6) | Cutscenes | The cast and lines change with the new story |

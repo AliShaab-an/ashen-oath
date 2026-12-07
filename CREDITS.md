@@ -12,7 +12,7 @@
 | **`public/assets/enemies/`** (`sand_husk`, `cursed_archer`, `shieldbearer`, `dune_scorpion`, `carrion_swarm`, `hollow_warden`) | All enemies and the boss (both phases) | Original assets made for this game (`scripts/art/enemies.py`, `enemies2.py`, `warden.py`) | — | Original — owned by the project author |
 | **`public/assets/props/`** | Pot, Oath stele (checkpoint), inscription tablet, tomb door, weapon shrines, lever, gate, crumbling block, heart, weapon icons | Original assets made for this game (`scripts/art/props.py`) | — | Original — owned by the project author |
 | **`public/assets/fx/fx_particles.png`, `proj_arrow.png`, `proj_fireball.png`, `fx_ash_burst.png`** | Particles (sand, ash, embers), arrows, boss fireballs, Ash Strike burst | Original assets made for this game (`scripts/gen-fx.py`) | — | Original — owned by the project author |
-| **`public/assets/ashen/`** | Coin, heart, star icons; cracked-wall and sandstone tiles | Original assets made for this game | — | Original — owned by the project author |
+| **`public/assets/ashen/`** | Coin icon; cracked-wall and sandstone tiles | Original assets made for this game | — | Original — owned by the project author |
 
 All original art is drawn procedurally (shared toolkit `scripts/pixlib.py`) in the game palette:
 sand #B08048, bone #E8DEC4, blue-black #0E101C, ember red #BE281E, ember orange #FF6E28, plus

@@ -418,6 +418,33 @@
   "w": 64,
   "h": 64
  },
+ "__chaintile": {
+  "file": "tile_trap_chain",
+  "w": 16,
+  "h": 32
+ },
+ "chip": {
+  "file": "s_chip",
+  "k": 4,
+  "fw": 4,
+  "fh": 2,
+  "n": 1,
+  "cols": 1,
+  "g": 2,
+  "w": 20,
+  "h": 12
+ },
+ "companions": {
+  "file": "s_companions",
+  "k": 4,
+  "fw": 12,
+  "fh": 10,
+  "n": 8,
+  "cols": 8,
+  "g": 2,
+  "w": 416,
+  "h": 44
+ },
  "heart": {
   "file": "s_heart",
   "k": 4,

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import PARTS from './parts.json';
 import SHEETS from './sheets.json';
+import ARMORS from './armors.json';
 import { Reskin, type SheetInfo } from './reskin';
 import type { PartInfo } from './rig';
 
@@ -10,13 +11,38 @@ import type { PartInfo } from './rig';
  */
 export const HD_PARTS = PARTS as Record<string, PartInfo>;
 export const HD_SHEETS = SHEETS as unknown as Record<string, SheetInfo & Record<string, unknown>>;
+/** Rakan's armors: which parts each recolours (`hd_<part>@<armor>` from hd/armor/<armor>/<part>.svg) */
+export const HD_ARMORS = ARMORS as Record<string, string[]>;
 const DIR = 'hd/'; // under the loader path assets/
 
 /** Soft textures (light shafts, the darkness mask) are drawn smoothly at 4x. */
 const SOFT = ['ray', 'lightmask'];
 
-/** Queue every HD texture on a loader (BootScene.preload). */
-export function queueHdAssets(load: Phaser.Loader.LoaderPlugin): void {
+/** Queue an armor's recoloured Rakan parts (missing ones only). Returns whether any were queued. */
+export function queueHdSkin(load: Phaser.Loader.LoaderPlugin, armor: string): boolean {
+  let any = false;
+  for (const name of HD_ARMORS[armor] ?? []) {
+    const key = `hd_${name}@${armor}`;
+    const p = HD_PARTS[name];
+    if (!p || load.textureManager.exists(key)) continue;
+    // a scene's own loader has no 'assets/' path (only BootScene sets it)
+    const base = load.path ? '' : 'assets/';
+    load.svg(key, `${base}${DIR}armor/${armor}/${name}.svg`, { width: p.w, height: p.h });
+    any = true;
+  }
+  return any;
+}
+
+/** Load an armor's parts now (shop, level start); rigs draw the base colours until they arrive. */
+export function loadHdSkin(scene: Phaser.Scene, armor: string): void {
+  if (!queueHdSkin(scene.load, armor)) return;
+  scene.load.once(Phaser.Loader.Events.COMPLETE, () => skinTextures(scene.textures));
+  if (!scene.load.isLoading()) scene.load.start();
+}
+
+/** Queue every HD texture on a loader (BootScene.preload); `armor` = the equipped armor. */
+export function queueHdAssets(load: Phaser.Loader.LoaderPlugin, armor?: string): void {
+  if (armor) queueHdSkin(load, armor);
   for (const [name, p] of Object.entries(HD_PARTS))
     load.svg(`hd_${name}`, `${DIR}${name}.svg`, { width: p.w, height: p.h });
   for (const name of ['bg_far', 'bg_near'])

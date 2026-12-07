@@ -1,4 +1,4 @@
-import { keys, mix, type Fx, type Pose, type PoseOut, type RigSpec } from './rig';
+import { keys, mix, type Fx, type Pose, type PoseOut, type RigCtx, type RigSpec } from './rig';
 
 /**
  * HD style test rigs: Rakan, the Sand Husk and the Cursed Archer. Angles in degrees; limbs point
@@ -229,6 +229,408 @@ function rakanAttack(state: string, t: number): [Pose, Fx] {
   return [{ ...p, smear: 0 }, smear(0.22, 0.7)];
 }
 
+// ---------------------------------------------------------------- Rakan's gear (weapons, shield, gate)
+const WEAPON_PART: Record<string, string> = {
+  khopesh: 'r_khopesh',
+  maul: 'r_maul',
+  javelins: 'r_javelin',
+  sayf: 'r_sayf',
+};
+/** States where Rakan just holds his weapon (the maul rests on his shoulder, the javelin stands up). */
+const HOLD_STATES = new Set(['idle', 'run', 'jump', 'fall', 'land', 'hurt', 'hang', 'climb']);
+const MAUL_HOLD: Pose = { uarmF: -30, farmF: -100, weapon: -32, uarmB: -10, farmB: -95 };
+const JAV_HOLD: Pose = { uarmF: -8, farmF: -82, weapon: 8 };
+const MAUL_POSES: Record<string, Pose> = {
+  parry_maul: {
+    ...R_IDLE,
+    ...R_STANCE,
+    hipY: 6,
+    torso: -4,
+    uarmF: -50,
+    farmF: -60,
+    weapon: 20,
+    uarmB: -40,
+    farmB: -70,
+    cape: 16,
+  },
+  dash_maul: {
+    hipY: 6,
+    torso: 26,
+    head: 8,
+    thighF: -55,
+    shinF: 35,
+    thighB: 55,
+    shinB: 35,
+    uarmF: 40,
+    farmF: -20,
+    weapon: 140,
+    uarmB: 50,
+    farmB: -30,
+    cape: 75,
+    tails: 60,
+  },
+};
+const JAV_POSES: Record<string, Pose> = {
+  parry_jav: {
+    ...R_IDLE,
+    ...R_STANCE,
+    hipY: 6,
+    torso: -4,
+    uarmF: -40,
+    farmF: -60,
+    weapon: 40,
+    uarmB: -30,
+    farmB: -60,
+    cape: 16,
+  },
+  dash_jav: {
+    hipY: 6,
+    torso: 26,
+    head: 6,
+    thighF: -55,
+    shinF: 35,
+    thighB: 55,
+    shinB: 35,
+    uarmF: -60,
+    farmF: -30,
+    weapon: 90,
+    uarmB: 50,
+    farmB: -30,
+    cape: 75,
+    tails: 60,
+  },
+};
+
+/** Javelin throw (4 frames): wind back overhead, hurl; the javelin leaves the hand on release. */
+function javelinThrow(t: number): PoseOut {
+  const pose = keys(t, [
+    [
+      0,
+      {
+        ...R_IDLE,
+        ...R_STANCE,
+        hipY: 4,
+        torso: -12,
+        head: -6,
+        uarmF: 150,
+        farmF: 40,
+        weapon: 160,
+        uarmB: -60,
+        farmB: -30,
+        cape: 10,
+      },
+    ],
+    [
+      0.4,
+      {
+        ...R_IDLE,
+        ...R_STANCE,
+        hipY: 6,
+        torso: 18,
+        head: 6,
+        uarmF: -85,
+        farmF: -10,
+        weapon: 95,
+        uarmB: 40,
+        farmB: -20,
+        cape: 34,
+      },
+    ],
+    [1, { ...R_IDLE, ...JAV_HOLD }],
+  ]);
+  return {
+    pose,
+    fx: { show: { weapon: t < 0.3 || t >= 1 }, heads: { head: 'r_head_shout' } },
+    snap: 0.5,
+  };
+}
+
+/** A cast (ability): gather, then thrust the cursed hand forward; the ember glow swells. */
+function castPose(t: number): PoseOut {
+  const gather = t < 0.5;
+  return {
+    pose: {
+      ...R_IDLE,
+      ...R_STANCE,
+      hipY: 5,
+      torso: gather ? -10 : 16,
+      head: gather ? -6 : 4,
+      uarmF: gather ? 60 : -95,
+      farmF: gather ? -120 : 0,
+      weapon: 90,
+      uarmB: gather ? -20 : 40,
+      farmB: -30,
+      cape: gather ? 10 : 34,
+    },
+    fx: {
+      heads: { head: 'r_head_shout' },
+      alpha: { glow: 0.9 },
+      scale: { glow: gather ? [0.8, 0.8] : [1.2, 1.2] },
+    },
+    snap: 0.5,
+  };
+}
+
+/** Forked Strike (Sayf special): draw back low, then a long lunge with the twin ember trail. */
+function forkedStrike(lunge: boolean, clock: number): PoseOut {
+  return {
+    pose: lunge
+      ? {
+          ...R_IDLE,
+          hipX: 10,
+          hipY: 12,
+          torso: 22,
+          head: 10,
+          thighF: -75,
+          shinF: 40,
+          thighB: 55,
+          shinB: 8,
+          uarmF: -88,
+          farmF: 0,
+          weapon: 90,
+          uarmB: 60,
+          farmB: -10,
+          cape: 70,
+          tails: 60,
+          fork: 180,
+        }
+      : {
+          ...R_IDLE,
+          hipY: 10,
+          torso: -8,
+          head: -6,
+          thighF: -45,
+          shinF: 50,
+          thighB: 30,
+          shinB: 30,
+          uarmF: 40,
+          farmF: -110,
+          weapon: 70,
+          uarmB: -40,
+          farmB: -40,
+          cape: 20,
+        },
+    fx: {
+      heads: { head: 'r_head_shout' },
+      show: { fork: lunge },
+      alpha: { fork: 0.85 + Math.sin(clock * 40) * 0.15 },
+      scale: { fork: [1.25, 1.4] },
+    },
+    snap: 0.7,
+  };
+}
+
+/** Ash Strike (6 frames): gather the curse at the shoulder, then a blazing punch. */
+function ashStrike(t: number, clock: number): PoseOut {
+  const pose = keys(t, [
+    [
+      0,
+      {
+        ...R_IDLE,
+        ...R_STANCE,
+        hipY: 8,
+        torso: -12,
+        head: -6,
+        uarmF: 50,
+        farmF: -125,
+        uarmB: -30,
+        farmB: -50,
+        cape: 10,
+      },
+    ],
+    [
+      0.42,
+      {
+        ...R_IDLE,
+        ...R_STANCE,
+        hipY: 10,
+        torso: -16,
+        head: -8,
+        uarmF: 60,
+        farmF: -130,
+        uarmB: -40,
+        farmB: -50,
+        cape: 6,
+      },
+    ],
+    [
+      0.6,
+      {
+        ...R_IDLE,
+        hipX: 8,
+        hipY: 10,
+        torso: 20,
+        head: 8,
+        thighF: -60,
+        shinF: 40,
+        thighB: 45,
+        shinB: 10,
+        uarmF: -88,
+        farmF: -4,
+        uarmB: 60,
+        farmB: -20,
+        cape: 50,
+        tails: 50,
+      },
+    ],
+    [
+      1,
+      {
+        ...R_IDLE,
+        hipX: 6,
+        hipY: 8,
+        torso: 16,
+        head: 6,
+        thighF: -50,
+        shinF: 36,
+        thighB: 40,
+        shinB: 10,
+        uarmF: -80,
+        farmF: -10,
+        uarmB: 50,
+        farmB: -20,
+        cape: 40,
+      },
+    ],
+  ]);
+  const s = (t < 0.5 ? 0.35 + t * 0.6 : t < 0.8 ? 1.25 : 1.0) * (1 + Math.sin(clock * 34) * 0.07);
+  return {
+    pose,
+    fx: {
+      heads: { head: 'r_head_shout' },
+      show: { weapon: false, blaze: true },
+      scale: { blaze: [s, s], glow: [1.1, 1.1] },
+      alpha: { glow: 0.85 },
+    },
+    snap: 0.5,
+  };
+}
+
+/** Block (shield on the far forearm, raised in front; for the new World 1). */
+const BLOCK: Pose = {
+  ...R_IDLE,
+  hipY: 10,
+  torso: 8,
+  head: 0,
+  thighF: -42,
+  shinF: 40,
+  thighB: 30,
+  shinB: 24,
+  uarmB: -80,
+  farmB: -12,
+  uarmF: -10,
+  farmF: -45,
+  weapon: 70,
+  cape: 20,
+};
+
+/** Great Gate (2-9): pull it free, carry it at chest height, heave it. Legs keep the base animation. */
+function gatePose(
+  base: PoseOut,
+  carry: string,
+  thrown: number,
+  state: string,
+  clock: number,
+): PoseOut {
+  const legs = (p: Pose): Pose => ({
+    hipY: p.hipY ?? 0,
+    thighF: p.thighF ?? 0,
+    shinF: p.shinF ?? 0,
+    thighB: p.thighB ?? 0,
+    shinB: p.shinB ?? 0,
+  });
+  const fx: Fx = { ...base.fx, show: { ...base.fx?.show, weapon: false } };
+  if (carry === 'pull') {
+    const strain = Math.sin(clock * 22) * 2;
+    return {
+      pose: {
+        ...R_IDLE,
+        ...(state === 'run'
+          ? legs(base.pose)
+          : { hipY: 8, thighF: -50, shinF: 22, thighB: 32, shinB: 20 }),
+        hipX: -8,
+        hipR: -10,
+        torso: -12 + strain,
+        head: -6,
+        uarmF: -82,
+        farmF: -8,
+        uarmB: -82,
+        farmB: -8,
+        cape: 30,
+        tails: 30,
+      },
+      fx: { ...fx, heads: { ...fx.heads, head: 'r_head_shout' } },
+    };
+  }
+  const hold: Pose = { uarmF: -80, farmF: -22, uarmB: -80, farmB: -22, torso: -6, head: -2 };
+  const heave: Pose = { uarmF: -130, farmF: -10, uarmB: -130, farmB: -10, torso: 16, head: 6 };
+  const arms = thrown < 1 ? mix(hold, heave, Math.sin(Math.min(1, thrown) * Math.PI)) : hold;
+  return {
+    pose: { ...base.pose, ...arms, ...legs(base.pose) },
+    fx: thrown < 1 ? { ...fx, heads: { ...fx.heads, head: 'r_head_shout' } } : fx,
+  };
+}
+
+/**
+ * Rakan's pose: the khopesh moves (rakanBase) plus the gear. ctx: weapon (khopesh / maul / javelins /
+ * sayf), mode (the player's mode), carry (Great Gate: none / pull / carry), gateThrow (0..1 after a
+ * heave), tint (the weapon version's colour), block (1 = shield up).
+ */
+function rakanPose(state: string, t: number, clock: number, ctx: RigCtx): PoseOut {
+  const weapon = String(ctx.weapon ?? 'khopesh');
+  const mode = String(ctx.mode ?? '');
+  let out: PoseOut;
+  if (state === 'block' || ctx.block)
+    out = { pose: BLOCK, fx: { show: { shield: true } }, snap: 0.6 };
+  else if (state === 'ash') out = ashStrike(t, clock);
+  else if (state === 'throw' && mode === 'cast') out = castPose(t);
+  else if (state === 'throw') out = javelinThrow(t);
+  else if (mode === 'special' && weapon === 'sayf') out = forkedStrike(t > 0, clock);
+  else {
+    out = rakanBase(state, t, clock);
+    // the maul is longer than the khopesh: the slam stops at the floor
+    if (state === 'maul' && (out.pose.weapon ?? 0) > 100)
+      out = { ...out, pose: { ...out.pose, weapon: (out.pose.weapon ?? 0) - 14 } };
+    const extra =
+      weapon === 'maul' ? MAUL_POSES[state] : weapon === 'javelins' ? JAV_POSES[state] : undefined;
+    if (extra) out = { ...out, pose: extra };
+    else if (HOLD_STATES.has(state) && (weapon === 'maul' || weapon === 'javelins')) {
+      const hold = weapon === 'maul' ? MAUL_HOLD : JAV_HOLD;
+      // hanging and climbing keep both hands up; the weapon is slung, so only it changes
+      out = {
+        ...out,
+        pose:
+          state === 'hang' || state === 'climb'
+            ? { ...out.pose, weapon: weapon === 'maul' ? 150 : 170 }
+            : { ...out.pose, ...hold },
+      };
+    } else if (state.endsWith('_maul') || state.endsWith('_jav')) {
+      // plunge: two hands on the haft
+      out = { ...out, pose: { ...out.pose, uarmB: -10, farmB: 10 } };
+    }
+  }
+  const carry = String(ctx.carry ?? 'none');
+  const thrown = Number(ctx.gateThrow ?? 1);
+  if (carry !== 'none' || thrown < 1) out = gatePose(out, carry, thrown, state, clock);
+  const blink = clock % 3.4 < 0.12;
+  const base: Fx = {
+    heads: { head: blink ? 'r_head_blink' : 'r_head_idle' },
+    show: { fork: false, blaze: false, shield: false },
+    alpha: { glow: 0.45 + Math.sin(clock * 7) * 0.15 },
+    scale: { glow: [0.55, 0.55] },
+  };
+  const f = out.fx ?? {};
+  const tint = Number(ctx.tint ?? 0xffffff);
+  out.fx = {
+    heads: { ...base.heads, ...f.heads, weapon: WEAPON_PART[weapon] ?? 'r_khopesh' },
+    show: { ...base.show, ...f.show },
+    alpha: { ...base.alpha, ...f.alpha },
+    scale: { ...base.scale, ...f.scale },
+    tints: tint !== 0xffffff ? { weapon: tint } : undefined,
+  };
+  return out;
+}
+
 export const RAKAN_RIG: RigSpec = {
   scale: 0.235,
   bones: [
@@ -247,7 +649,10 @@ export const RAKAN_RIG: RigSpec = {
     { name: 'uarmF', parent: 'torso', x: 5, y: -40, tex: 'r_uarm_f' },
     { name: 'farmF', parent: 'uarmF', x: 0, y: 26, tex: 'r_farm_f' },
     { name: 'weapon', parent: 'farmF', x: 0, y: 27, tex: 'r_khopesh' },
+    { name: 'fork', parent: 'weapon', x: 78, y: 0, tex: 'r_fork' },
     { name: 'glow', parent: 'farmF', x: 0, y: 14, tex: 'r_glow', add: true },
+    { name: 'blaze', parent: 'farmF', x: 0, y: 30, tex: 'r_blaze' },
+    { name: 'shield', parent: 'farmB', x: 0, y: 24, tex: 'r_shield' },
   ],
   order: [
     'cape',
@@ -260,155 +665,187 @@ export const RAKAN_RIG: RigSpec = {
     'torso',
     'tails',
     'head',
+    'shield',
+    'fork',
     'weapon',
     'uarmF',
     'farmF',
     'glow',
+    'blaze',
   ],
-  pose(state, t, clock): PoseOut {
-    const blink = clock % 3.4 < 0.12;
-    const fx: Fx = {
-      heads: { head: blink ? 'r_head_blink' : 'r_head_idle' },
-      show: { smear: false },
-      alpha: { glow: 0.45 + Math.sin(clock * 7) * 0.15 },
-      scale: { glow: [0.55, 0.55] },
-    };
-    const merge = (f: Fx): Fx => ({
-      heads: { ...fx.heads, ...f.heads },
-      show: { ...fx.show, ...f.show },
-      alpha: { ...fx.alpha, ...f.alpha },
-      scale: { ...fx.scale, ...f.scale },
-    });
-    const b = Math.sin(clock * 2.4);
-    switch (state) {
-      case 'idle':
-        return {
-          pose: {
+  pose(state, t, clock, _frames, ctx): PoseOut {
+    return rakanPose(state, t, clock, ctx);
+  },
+};
+
+function rakanBase(state: string, t: number, clock: number): PoseOut {
+  const blink = clock % 3.4 < 0.12;
+  const fx: Fx = {
+    heads: { head: blink ? 'r_head_blink' : 'r_head_idle' },
+    show: { smear: false },
+    alpha: { glow: 0.45 + Math.sin(clock * 7) * 0.15 },
+    scale: { glow: [0.55, 0.55] },
+  };
+  const merge = (f: Fx): Fx => ({
+    heads: { ...fx.heads, ...f.heads },
+    show: { ...fx.show, ...f.show },
+    alpha: { ...fx.alpha, ...f.alpha },
+    scale: { ...fx.scale, ...f.scale },
+  });
+  const b = Math.sin(clock * 2.4);
+  switch (state) {
+    case 'idle':
+      return {
+        pose: {
+          ...R_IDLE,
+          hipY: 2 + b * 1.5,
+          head: -2 + b,
+          cape: 8 + b * 3,
+          tails: 10 + b * 6,
+          uarmB: 18 + b * 2,
+        },
+        fx,
+      };
+    case 'run': {
+      const ph = clock * TAU * 1.8;
+      const s = Math.sin(ph);
+      const c = Math.cos(ph);
+      return {
+        pose: {
+          hipY: 2 - Math.abs(c) * 4,
+          torso: 12,
+          head: -6,
+          cape: 34 + s * 6,
+          tails: 32 + s * 10,
+          thighF: -42 * s,
+          shinF: 16 + 50 * pos(-c),
+          thighB: 42 * s,
+          shinB: 16 + 50 * pos(c),
+          uarmF: 18 - s * 10,
+          farmF: -70,
+          weapon: 45,
+          uarmB: 40 * s + 4,
+          farmB: -55,
+        },
+        fx,
+      };
+    }
+    case 'jump':
+      return {
+        pose: {
+          ...R_IDLE,
+          ...R_AIRLEGS,
+          hipY: 0,
+          torso: 6,
+          head: -4,
+          cape: 40,
+          tails: 34,
+          uarmF: -40,
+          farmF: -50,
+          weapon: 50,
+          uarmB: 50,
+          farmB: -30,
+        },
+        fx,
+      };
+    case 'fall':
+      return {
+        pose: {
+          ...R_IDLE,
+          hipY: 0,
+          thighF: -30,
+          shinF: 40,
+          thighB: 25,
+          shinB: 55,
+          torso: 2,
+          cape: 120 + b * 8,
+          tails: -25,
+          uarmF: -80,
+          farmF: -40,
+          weapon: 60,
+          uarmB: -130,
+          farmB: -20,
+        },
+        fx,
+      };
+    case 'land':
+      return {
+        pose: mix(
+          {
             ...R_IDLE,
-            hipY: 2 + b * 1.5,
-            head: -2 + b,
-            cape: 8 + b * 3,
-            tails: 10 + b * 6,
-            uarmB: 18 + b * 2,
+            hipY: 12,
+            torso: 16,
+            thighF: -45,
+            shinF: 70,
+            thighB: 32,
+            shinB: 52,
+            cape: 30,
           },
-          fx,
-        };
-      case 'run': {
-        const ph = clock * TAU * 1.8;
-        const s = Math.sin(ph);
-        const c = Math.cos(ph);
-        return {
-          pose: {
-            hipY: 2 - Math.abs(c) * 4,
-            torso: 12,
-            head: -6,
-            cape: 34 + s * 6,
-            tails: 32 + s * 10,
-            thighF: -42 * s,
-            shinF: 16 + 50 * pos(-c),
-            thighB: 42 * s,
-            shinB: 16 + 50 * pos(c),
-            uarmF: 18 - s * 10,
-            farmF: -70,
-            weapon: 45,
-            uarmB: 40 * s + 4,
-            farmB: -55,
-          },
-          fx,
-        };
-      }
-      case 'jump':
-        return {
-          pose: {
-            ...R_IDLE,
-            ...R_AIRLEGS,
-            hipY: 0,
-            torso: 6,
-            head: -4,
-            cape: 40,
-            tails: 34,
-            uarmF: -40,
-            farmF: -50,
-            weapon: 50,
-            uarmB: 50,
-            farmB: -30,
-          },
-          fx,
-        };
-      case 'fall':
-        return {
-          pose: {
-            ...R_IDLE,
-            hipY: 0,
-            thighF: -30,
-            shinF: 40,
-            thighB: 25,
-            shinB: 55,
-            torso: 2,
-            cape: 120 + b * 8,
-            tails: -25,
-            uarmF: -80,
-            farmF: -40,
-            weapon: 60,
-            uarmB: -130,
-            farmB: -20,
-          },
-          fx,
-        };
-      case 'land':
-        return {
-          pose: mix(
-            {
-              ...R_IDLE,
-              hipY: 12,
-              torso: 16,
-              thighF: -45,
-              shinF: 70,
-              thighB: 32,
-              shinB: 52,
-              cape: 30,
-            },
-            R_IDLE,
-            t,
-          ),
-          fx,
-          snap: 0.6,
-        };
-      case 'attack1':
-      case 'attack2':
-      case 'attack3':
-      case 'airattack':
-      case 'maul':
-      case 'throw':
-      case 'ash': {
-        const [p, f] = rakanAttack(state, t);
-        return { pose: p, fx: merge(f), snap: 0.5 };
-      }
-      case 'dodge':
-        return {
-          pose: {
-            hipY: 30,
-            hipR: 360 * t,
-            torso: 30,
-            head: 20,
-            cape: 60,
-            tails: 40,
-            thighF: -110,
-            shinF: 140,
-            thighB: -90,
-            shinB: 140,
-            uarmF: -60,
-            farmF: -90,
-            weapon: 90,
-            uarmB: -60,
-            farmB: -90,
-          },
-          fx,
-          snap: 1,
-        };
-      case 'hurt':
-        return {
-          pose: {
+          R_IDLE,
+          t,
+        ),
+        fx,
+        snap: 0.6,
+      };
+    case 'attack1':
+    case 'attack2':
+    case 'attack3':
+    case 'airattack':
+    case 'maul':
+    case 'throw':
+    case 'ash': {
+      const [p, f] = rakanAttack(state, t);
+      return { pose: p, fx: merge(f), snap: 0.5 };
+    }
+    case 'dodge':
+      return {
+        pose: {
+          hipY: 30,
+          hipR: 360 * t,
+          torso: 30,
+          head: 20,
+          cape: 60,
+          tails: 40,
+          thighF: -110,
+          shinF: 140,
+          thighB: -90,
+          shinB: 140,
+          uarmF: -60,
+          farmF: -90,
+          weapon: 90,
+          uarmB: -60,
+          farmB: -90,
+        },
+        fx,
+        snap: 1,
+      };
+    case 'hurt':
+      return {
+        pose: {
+          ...R_IDLE,
+          hipY: 4,
+          torso: -18,
+          head: -14,
+          uarmF: 30,
+          farmF: -30,
+          weapon: 70,
+          uarmB: 50,
+          farmB: -10,
+          thighF: -20,
+          shinF: 20,
+          thighB: 20,
+          shinB: 20,
+          cape: 40,
+          tails: 30,
+        },
+        fx: merge({ heads: { head: 'r_head_hurt' } }),
+        snap: 0.7,
+      };
+    case 'death': {
+      const fall = keys(t, [
+        [
+          0,
+          {
             ...R_IDLE,
             hipY: 4,
             torso: -18,
@@ -417,169 +854,144 @@ export const RAKAN_RIG: RigSpec = {
             farmF: -30,
             weapon: 70,
             uarmB: 50,
-            farmB: -10,
             thighF: -20,
-            shinF: 20,
+            shinF: 30,
             thighB: 20,
-            shinB: 20,
+            shinB: 30,
             cape: 40,
-            tails: 30,
           },
-          fx: merge({ heads: { head: 'r_head_hurt' } }),
-          snap: 0.7,
-        };
-      case 'death': {
-        const fall = keys(t, [
-          [
-            0,
-            {
-              ...R_IDLE,
-              hipY: 4,
-              torso: -18,
-              head: -14,
-              uarmF: 30,
-              farmF: -30,
-              weapon: 70,
-              uarmB: 50,
-              thighF: -20,
-              shinF: 30,
-              thighB: 20,
-              shinB: 30,
-              cape: 40,
-            },
-          ],
-          [
-            0.45,
-            {
-              ...R_IDLE,
-              hipY: 22,
-              torso: -10,
-              head: -10,
-              uarmF: 60,
-              farmF: -10,
-              weapon: 90,
-              uarmB: 70,
-              thighF: -60,
-              shinF: 100,
-              thighB: -20,
-              shinB: 100,
-              cape: 30,
-            },
-          ],
-          [
-            1,
-            {
-              hipY: 54,
-              hipR: -86,
-              torso: -4,
-              head: -6,
-              uarmF: 100,
-              farmF: -10,
-              weapon: 90,
-              uarmB: 120,
-              farmB: -10,
-              thighF: -10,
-              shinF: 10,
-              thighB: 6,
-              shinB: 8,
-              cape: 10,
-              tails: 5,
-            },
-          ],
-        ]);
-        return { pose: fall, fx: merge({ heads: { head: 'r_head_hurt' } }) };
-      }
-      case 'parry':
-      case 'parry_maul':
-      case 'parry_jav':
-        return {
-          pose: {
+        ],
+        [
+          0.45,
+          {
             ...R_IDLE,
-            ...R_STANCE,
-            hipY: 5,
-            torso: -4,
-            head: -4,
-            uarmF: -60,
-            farmF: -80,
-            weapon: 50,
-            uarmB: 30,
-            farmB: -40,
-            cape: 16,
-          },
-          fx: merge({ heads: { head: 'r_head_shout' } }),
-          snap: 0.6,
-        };
-      case 'plunge':
-      case 'plunge_maul':
-      case 'plunge_jav':
-        return {
-          pose: {
-            ...R_IDLE,
-            thighF: -70,
-            shinF: 90,
-            thighB: -40,
-            shinB: 90,
-            torso: 14,
-            head: 8,
-            uarmF: -10,
-            farmF: 10,
-            weapon: 90,
-            uarmB: -120,
-            farmB: -20,
-            cape: 150,
-            tails: -30,
-          },
-          fx: merge({ heads: { head: 'r_head_shout' } }),
-        };
-      case 'dash':
-      case 'dash_maul':
-      case 'dash_jav':
-        return {
-          pose: {
-            hipY: 6,
-            torso: 28,
-            head: 8,
-            thighF: -55,
-            shinF: 35,
-            thighB: 55,
-            shinB: 35,
-            uarmF: 50,
-            farmF: -30,
-            weapon: 20,
-            uarmB: 50,
-            farmB: -30,
-            cape: 75,
-            tails: 60,
-          },
-          fx: merge({ heads: { head: 'r_head_shout' } }),
-          snap: 0.6,
-        };
-      case 'hang':
-      case 'climb':
-        return {
-          pose: {
-            hipY: 0,
-            torso: 0,
+            hipY: 22,
+            torso: -10,
             head: -10,
-            uarmF: 175,
-            farmF: 0,
-            weapon: 60,
-            uarmB: 170,
-            farmB: 0,
-            thighF: -10 + b * 4,
-            shinF: 10,
-            thighB: 10,
-            shinB: 12,
-            cape: 4,
-            tails: 8,
+            uarmF: 60,
+            farmF: -10,
+            weapon: 90,
+            uarmB: 70,
+            thighF: -60,
+            shinF: 100,
+            thighB: -20,
+            shinB: 100,
+            cape: 30,
           },
-          fx,
-        };
-      default:
-        return { pose: R_IDLE, fx };
+        ],
+        [
+          1,
+          {
+            hipY: 54,
+            hipR: -86,
+            torso: -4,
+            head: -6,
+            uarmF: 100,
+            farmF: -10,
+            weapon: 90,
+            uarmB: 120,
+            farmB: -10,
+            thighF: -10,
+            shinF: 10,
+            thighB: 6,
+            shinB: 8,
+            cape: 10,
+            tails: 5,
+          },
+        ],
+      ]);
+      return { pose: fall, fx: merge({ heads: { head: 'r_head_hurt' } }) };
     }
-  },
-};
+    case 'parry':
+    case 'parry_maul':
+    case 'parry_jav':
+      return {
+        pose: {
+          ...R_IDLE,
+          ...R_STANCE,
+          hipY: 5,
+          torso: -4,
+          head: -4,
+          uarmF: -60,
+          farmF: -80,
+          weapon: 50,
+          uarmB: 30,
+          farmB: -40,
+          cape: 16,
+        },
+        fx: merge({ heads: { head: 'r_head_shout' } }),
+        snap: 0.6,
+      };
+    case 'plunge':
+    case 'plunge_maul':
+    case 'plunge_jav':
+      return {
+        pose: {
+          ...R_IDLE,
+          thighF: -70,
+          shinF: 90,
+          thighB: -40,
+          shinB: 90,
+          torso: 14,
+          head: 8,
+          uarmF: -10,
+          farmF: 10,
+          weapon: 90,
+          uarmB: -120,
+          farmB: -20,
+          cape: 150,
+          tails: -30,
+        },
+        fx: merge({ heads: { head: 'r_head_shout' } }),
+      };
+    case 'dash':
+    case 'dash_maul':
+    case 'dash_jav':
+      return {
+        pose: {
+          hipY: 6,
+          torso: 28,
+          head: 8,
+          thighF: -55,
+          shinF: 35,
+          thighB: 55,
+          shinB: 35,
+          uarmF: 50,
+          farmF: -30,
+          weapon: 20,
+          uarmB: 50,
+          farmB: -30,
+          cape: 75,
+          tails: 60,
+        },
+        fx: merge({ heads: { head: 'r_head_shout' } }),
+        snap: 0.6,
+      };
+    case 'hang':
+    case 'climb':
+      return {
+        pose: {
+          hipY: 0,
+          torso: 0,
+          head: -10,
+          uarmF: 175,
+          farmF: 0,
+          weapon: 60,
+          uarmB: 170,
+          farmB: 0,
+          thighF: -10 + b * 4,
+          shinF: 10,
+          thighB: 10,
+          shinB: 12,
+          cape: 4,
+          tails: 8,
+        },
+        fx,
+      };
+    default:
+      return { pose: R_IDLE, fx };
+  }
+}
 
 // -------------------------------------------------------------------------------------- Sand Husk
 const H_IDLE: Pose = {

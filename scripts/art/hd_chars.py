@@ -42,6 +42,8 @@ C = {
     'rust': ('#8E5A3A', '#663C24'),
     'plum': ('#4E3462', '#33204A'),
     'membrane': ('#7A5690', '#56386C'),
+    'stone': ('#857462', '#5E5042'),
+    'gold': ('#F2C440', '#C08A1E'),
 }
 EMBER, EMBER_HI, EMBER_DK = '#FF7A2A', '#FFD25A', '#C84A1A'
 
@@ -193,6 +195,91 @@ def rakan() -> None:
          + shape('M8,-4 L28,-4 Q52,-6 62,-30 Q60,-4 34,6 L8,5 Z', 'bronze', 'M10,1 L36,2 Q56,-6 64,-30 V10 H10 Z',
                  curve('M30,-4 Q50,-7 60,-26', '#FFF2C8', 3) + curve('M12,0.5 H28', C['bronze'][1], 2.6))
          + shape(capsule(5, -8, 11, 8, 3), 'bronze', 'M8,-10 H14 V10 H8 Z', '', sw=7))
+
+
+# ============================================================================ Rakan's gear (Stage 2A)
+def rakan_gear() -> None:
+    """Weapons (grip at (0,0), pointing +x), the block shield, the Ash Strike blaze, the Forked Strike trail."""
+    # maul: a long wrapped handle and a heavy stone head with bronze bands
+    part('r_maul', (-24, -32, 128, 64),
+         shape(capsule(-14, -4.5, 74, 4.5, 4), 'wood', 'M-16,1 H76 V7 H-16 Z',
+               ''.join(curve(f'M{x},-4.5 L{x + 3},4.5', INK, 2.2) for x in (-10, -4, 2, 8)))
+         + shape(capsule(62, -22, 96, 22, 5), 'stone', 'M84,-26 H100 V26 H84 Z M58,12 H100 V26 H58 Z',
+                 curve('M74,-12 L78,-4 L74,4', INK, 2.6) + curve('M88,8 L91,14', INK, 2.4))
+         + shape(capsule(66, -24, 72, 24, 2.5), 'bronze', 'M69,-26 H74 V26 H69 Z', rivet(69, 0, 1.8, 'leather'), sw=8)
+         + shape(capsule(86, -24, 92, 24, 2.5), 'bronze', 'M89,-26 H94 V26 H89 Z', '', sw=8))
+    # javelin: ash shaft, leaf-shaped bronze head, a red tassel
+    part('r_javelin', (-40, -16, 132, 32),
+         shape(capsule(-34, -3, 64, 3, 3), 'wood', 'M-36,0.5 H66 V5 H-36 Z', curve('M-24,-3 L-21,3', INK, 2) + curve('M-18,-3 L-15,3', INK, 2))
+         + shape('M60,-6 Q74,-8 88,0 Q74,8 60,6 L64,0 Z', 'bronze', 'M60,0 H90 V10 H60 Z', curve('M64,0 H84', '#FFF2C8', 2.2), sw=8)
+         + shape('M54,-4 L58,-4 L57,12 L54,10 L52,14 Z', 'red', '', '', sw=6))
+    # Sayf al-Ahd: a straight blade that forks at the tip, a crescent guard, a red-wrapped grip
+    blade = 'M10,-5 L56,-5 L76,-13 L62,-1 L62,1 L76,13 L56,5 L10,5 Z'
+    part('r_sayf', (-22, -24, 106, 48),
+         shape(capsule(-14, -4, 8, 4, 3.5), 'red', 'M-16,1 H10 V6 H-16 Z',
+               ''.join(curve(f'M{x},-4 L{x + 3},4', INK, 2.2) for x in (-10, -4, 2)), sw=9)
+         + shape(blade, 'gold', 'M10,0.5 L56,0.5 L62,1 L76,13 L56,5 L10,5 Z',
+                 curve('M14,-1.5 H54', C['gold'][1], 2.4) + curve('M58,-4 L72,-10', EMBER, 2.2) + curve('M58,4 L72,10', EMBER, 2.2))
+         + shape('M6,-14 Q14,-8 12,0 Q14,8 6,14 L4,10 Q8,4 7,0 Q8,-4 4,-10 Z', 'bronze', 'M8,0 H16 V16 H8 Z', '', sw=7)
+         + f'<circle cx="-15" cy="0" r="4" fill="{EMBER}" stroke="{INK}" stroke-width="2.4"/>')
+    # round bronze shield (worn on the back forearm, shown when blocking)
+    part('r_shield', (-26, -34, 66, 68),
+         shape(ell(6, 0, 27, 29), 'bronze', 'M14,-34 H40 V34 H14 Z',
+               f'<path d="{ell(6, 0, 21, 23)}" fill="none" stroke="{C["bronze"][1]}" stroke-width="3"/>'
+               + ''.join(rivet(6 + math.cos(a) * 24, math.sin(a) * 26, 1.8, 'leather') for a in [k * math.pi / 4 for k in range(8)])
+               + f'<circle cx="6" cy="0" r="8" fill="{EMBER}" stroke="{INK}" stroke-width="2.6"/>'
+               + ''.join(curve(f'M{6 + math.cos(a) * 10:.1f},{math.sin(a) * 10:.1f} L{6 + math.cos(a) * 15:.1f},{math.sin(a) * 15:.1f}', C['red'][0], 2.6) for a in [k * math.pi / 4 + 0.39 for k in range(8)])))
+    # Ash Strike: an ember burst round the cursed fist (inked flame petals, hot core)
+    pts = []
+    for k in range(16):
+        a = k * math.pi / 8
+        r = 30 if k % 2 == 0 else 14
+        pts.append((math.cos(a) * r, math.sin(a) * r))
+    d = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + ' Z'
+    part('r_blaze', (-38, -38, 76, 76),
+         f'<path d="{d}" fill="{EMBER}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"/>'
+         f'<circle cx="0" cy="0" r="11" fill="{EMBER_HI}"/><circle cx="0" cy="0" r="5" fill="#FFF6E0"/>')
+    # Forked Strike: the twin ember trail that follows the Sayf's lunge
+    def trail(y0, bend):
+        return (f'M0,{y0} Q46,{y0 + bend} 96,{y0 + bend * 0.4} Q48,{y0 + bend * 0.5 + (4 if bend > 0 else -4)} 0,{y0 + (4 if bend > 0 else -4)} Z')
+    part('r_fork', (-8, -32, 112, 64),
+         ''.join(f'<path d="{trail(y, b)}" fill="{EMBER}" stroke="{INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" opacity="0.95"/>'
+                 f'<path d="{trail(y, b * 0.7)}" fill="#FFF6E0"/>' for y, b in ((-6, -18), (6, 18))))
+
+
+def armor_variants() -> dict[str, list[str]]:
+    """Each armor (src/data/armors.json) recolours Rakan's parts: cloak -> navy (cape, trousers, scarf, belt),
+    scarf -> red (brow band and its tails), leather -> leather. Base = the armor ramp's middle tone,
+    shade = its dark tone (one shade per colour)."""
+    import shutil
+    armors = json.loads((Path(__file__).resolve().parents[2] / 'src' / 'data' / 'armors.json').read_text(encoding='utf-8'))
+    root = OUT / 'armor'
+    shutil.rmtree(root, ignore_errors=True)
+    out: dict[str, list[str]] = {}
+    rakan_parts = [n for n in _parts if n.startswith('r_')]
+    for aid, a in armors.items():
+        if not isinstance(a, dict) or aid == 'oathguard':
+            continue
+        swap = {}
+        for ramp, col in (('cloak', 'navy'), ('scarf', 'red'), ('leather', 'leather')):
+            if ramp in a:
+                swap[C[col][0]] = a[ramp][1]
+                swap[C[col][1]] = a[ramp][2]
+        if not swap:
+            continue
+        changed = []
+        for name in rakan_parts:
+            svg = (OUT / f'{name}.svg').read_text(encoding='utf-8')
+            new = svg
+            for f, t in swap.items():
+                new = new.replace(f'"{f}"', f'"__{t}"').replace(f'"{f.lower()}"', f'"__{t}"')
+            new = new.replace('"__', '"')
+            if new != svg:
+                (root / aid).mkdir(parents=True, exist_ok=True)
+                (root / aid / f'{name}.svg').write_text(new, encoding='utf-8')
+                changed.append(name)
+        out[aid] = changed
+    return out
 
 
 # ============================================================================ Sand Husk: torn wraps, a broken blade
@@ -535,6 +622,7 @@ if __name__ == '__main__':
     for old in OUT.glob('*.svg'):
         old.unlink()
     rakan()
+    rakan_gear()
     husk()
     archer()
     shieldbearer()
@@ -548,4 +636,5 @@ if __name__ == '__main__':
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / 'parts.json').write_text(json.dumps(_parts, indent=1), encoding='utf-8')
     (DATA / 'sheets.json').write_text(json.dumps(sheets, indent=1), encoding='utf-8')
+    (DATA / 'armors.json').write_text(json.dumps(armor_variants(), indent=1), encoding='utf-8')
     print(len(_parts), 'parts,', len(sheets), 'sheets ->', OUT)

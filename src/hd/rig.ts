@@ -33,7 +33,12 @@ export interface Fx {
   show?: Record<string, boolean>;
   alpha?: Record<string, number>;
   scale?: Record<string, [number, number]>;
+  /** base tint per bone (a weapon version's colour); hit flashes still override it */
+  tints?: Record<string, number>;
 }
+
+/** Game state a rig may read besides the sprite's animation (Rakan: weapon, mode, gate carry). */
+export type RigCtx = Record<string, string | number | undefined>;
 
 export interface PoseOut {
   pose: Pose;
@@ -46,7 +51,7 @@ export interface RigSpec {
   order: string[];
   scale: number;
   /** a pose for the sprite's animation: state, phase 0..1, clock in seconds */
-  pose(state: string, t: number, clock: number, frames: number): PoseOut;
+  pose(state: string, t: number, clock: number, frames: number, ctx: RigCtx): PoseOut;
 }
 
 const BACK_TINT = 0xa8a4bc;
@@ -67,6 +72,11 @@ export class Rig {
   private bones: Bone[] = [];
   private byName = new Map<string, Bone>();
   private cur: Pose = {};
+  private textures: Phaser.Textures.TextureManager;
+  /** armor id: parts with a recoloured twin (`hd_<part>@<skin>`) use it */
+  private skin = '';
+  private keyCache = new Map<string, string>();
+  private cacheAge = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -74,6 +84,7 @@ export class Rig {
     parts: Record<string, PartInfo>,
   ) {
     this.c = scene.add.container(0, 0);
+    this.textures = scene.textures;
     for (const def of spec.bones) {
       const b: Bone = {
         def,
@@ -86,7 +97,7 @@ export class Rig {
       };
       if (def.tex) {
         const pi = parts[def.tex]!;
-        b.img = scene.add.image(0, 0, `hd_${def.tex}`).setOrigin(pi.ox, pi.oy);
+        b.img = scene.add.image(0, 0, this.key(def.tex)).setOrigin(pi.ox, pi.oy);
         if (def.back) b.img.setTint(BACK_TINT);
         if (def.add) b.img.setBlendMode(Phaser.BlendModes.ADD);
       }
@@ -102,6 +113,26 @@ export class Rig {
 
   private parts: Record<string, PartInfo>;
 
+  /** Texture key of a part for the current skin. */
+  private key(part: string): string {
+    let k = this.keyCache.get(part);
+    if (k === undefined) {
+      const sk = `hd_${part}@${this.skin}`;
+      k = this.skin && this.textures.exists(sk) ? sk : `hd_${part}`;
+      this.keyCache.set(part, k);
+    }
+    return k;
+  }
+
+  /** Switch armor skin ('' = the base colours). */
+  setSkin(skin: string): void {
+    // re-resolve now and then too: an armor's parts may finish loading after the rig is made
+    if (skin === this.skin && ++this.cacheAge < 60) return;
+    this.cacheAge = 0;
+    this.skin = skin;
+    this.keyCache.clear();
+  }
+
   /** Ease toward a pose (k = 1 snaps), apply fx, lay the parts out. */
   apply(target: Pose, k: number, fx?: Fx): void {
     for (const key of new Set([...Object.keys(this.cur), ...Object.keys(target)])) {
@@ -111,11 +142,13 @@ export class Rig {
     }
     for (const b of this.bones) {
       if (!b.img) continue;
-      const head = fx?.heads?.[b.def.name];
-      if (head && b.img.texture.key !== `hd_${head}`) {
-        const pi = this.parts[head]!;
-        b.img.setTexture(`hd_${head}`).setOrigin(pi.ox, pi.oy);
+      const part = fx?.heads?.[b.def.name] ?? b.def.tex!;
+      const key = this.key(part);
+      if (b.img.texture.key !== key) {
+        const pi = this.parts[part]!;
+        b.img.setTexture(key).setOrigin(pi.ox, pi.oy);
       }
+      b.tint = fx?.tints?.[b.def.name] ?? (b.def.back ? BACK_TINT : 0xffffff);
       b.img.setVisible(fx?.show?.[b.def.name] ?? true);
       if (fx?.alpha?.[b.def.name] !== undefined) b.img.setAlpha(fx.alpha[b.def.name]!);
       const s = fx?.scale?.[b.def.name];
@@ -203,6 +236,8 @@ export class Puppet {
     spec: RigSpec,
     parts: Record<string, PartInfo>,
     private readonly prefix: string,
+    /** extra game state for the pose (see RigCtx) */
+    private readonly ctx: () => RigCtx = () => ({}),
   ) {
     this.rig = new Rig(scene, spec, parts);
     (sprite as unknown as { willRender: () => boolean }).willRender = () => false;
@@ -215,12 +250,13 @@ export class Puppet {
   update(dt: number): void {
     const s = this.sprite;
     this.clock += dt;
-    const key = s.texture.key.split('@')[0]!;
+    const [key = '', skin = ''] = s.texture.key.split('@');
+    this.rig.setSkin(skin);
     const state = key.startsWith(this.prefix + '_') ? key.slice(this.prefix.length + 1) : 'idle';
     const frames = Math.max(1, s.texture.frameTotal - 1);
     const idx = Number(s.frame.name) || 0;
     const t = frames > 1 ? idx / (frames - 1) : 1;
-    const { pose, fx, snap } = this.rig.spec.pose(state, t, this.clock, frames);
+    const { pose, fx, snap } = this.rig.spec.pose(state, t, this.clock, frames, this.ctx());
     const k = state !== this.lastState && snap ? snap : 1 - Math.exp(-dt * 26);
     this.lastState = state;
     this.rig.apply(pose, k, fx);

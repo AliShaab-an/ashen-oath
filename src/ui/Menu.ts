@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, FONT } from '../core/depth';
 import { sfx, unlockAudio } from '../core/Sfx';
+import { InkRect } from './InkRect';
 
 export interface ButtonSpec {
   label: string;
@@ -135,6 +136,6 @@ export class Menu {
 }
 
 /** Dim panel behind a menu. */
-export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, depth = DEPTH.hud + 1): Phaser.GameObjects.Rectangle {
-  return scene.add.rectangle(x, y, w, h, 0x0e101c, 0.88).setStrokeStyle(1, 0xb08048).setDepth(depth);
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, depth = DEPTH.hud + 1): InkRect {
+  return new InkRect(scene, x, y, w, h, 0x18182a, 0.9, { radius: 6 }).setDepth(depth);
 }

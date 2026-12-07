@@ -670,6 +670,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         dark: () => this.dark,
         foreground: () => this.fgImgs,
         player: () => this.player,
+        rakan: () => ({ weapon: this.player.weaponId, mode: this.player.mode, carry: this.controls.carry, tint: version(this.player.weaponId).tint }),
         enemies: () => this.enemies,
       },
       this.terrainRow === 0 && this.level.bg === 'underground',
@@ -2363,10 +2364,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       const x = Math.round(e.x - w / 2);
       const y = Math.round(e.arcade.top - 9);
       const f = Math.max(0, e.hp / e.def.hp);
-      g.fillStyle(0x0e101c, 0.85).fillRect(x - 1, y - 1, w + 2, 5);
-      g.fillStyle(0x4a1a18, 1).fillRect(x, y, w, 3);
-      g.fillStyle(f > 0.5 ? 0xd8402c : f > 0.25 ? 0xff8a30 : 0xffd060, 1).fillRect(x, y, Math.max(1, Math.round(w * f)), 3);
-      g.fillStyle(0xffffff, 0.35).fillRect(x, y, Math.max(1, Math.round(w * f)), 1);
+      // inked like the HUD meters: ink rim, rounded dark trough, a flat fill with one shade
+      const fw = Math.max(2, w * f);
+      g.fillStyle(0x120e14, 0.95).fillRoundedRect(x - 1.5, y - 1.5, w + 3, 6, 3);
+      g.fillStyle(0x3a1a20, 1).fillRoundedRect(x, y, w, 3, 1.5);
+      g.fillStyle(f > 0.5 ? 0xd8402c : f > 0.25 ? 0xff8a30 : 0xffd060, 1).fillRoundedRect(x, y, fw, 3, 1.5);
+      g.fillStyle(f > 0.5 ? 0x9a2418 : f > 0.25 ? 0xc05a18 : 0xc89a30, 1).fillRect(x + 1, y + 2, fw - 2, 1);
     }
   }
 

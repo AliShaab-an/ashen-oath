@@ -725,6 +725,48 @@ def ash_fx(i):
             f'<circle cx="64" cy="64" r="{r:.1f}" fill="none" stroke="{EMBER_HI}" stroke-width="{3 * (1 - f) + 0.6:.1f}" opacity="{1 - f * 0.7:.2f}"/>')
 
 
+def chip(_):
+    """A wood splinter (chests and crates burst into these)."""
+    return s('M0.4,1.6 L1.2,0.4 L3.6,0.6 L3.2,1.6 Z', 'wood', '', '', sw=0.9)
+
+
+def companion(i):
+    f = i % 2
+    kind = ('falcon', 'wisp', 'scarab', 'sprite')[i // 2]
+    if kind == 'falcon':
+        wing = 'M4,4.6 L2,0.4 L6.6,3.4 Z' if f == 0 else 'M4,5.4 L2,9.6 L6.6,6.4 Z'
+        return (s(wing, 'wood', '', '', sw=1.4)
+                + s('M1,5.6 Q2,3.6 6,3.6 Q9,3.4 10,4.8 L11.6,5.4 L10,6 Q8,7.4 5,7.2 Q2,7 1,5.6 Z', 'wood', 'M1,6 H12 V8 H1 Z', '', sw=1.4)
+                + s('M7.4,3.8 Q9.6,3.6 10,5.4 L8,5.8 Z', 'cream', '', '', sw=0.8) + f'<circle cx="8.6" cy="4.6" r="0.5" fill="{INK}"/>'
+                + s('M10.4,4.8 L11.8,5.4 L10.4,5.8 Z', 'gold', '', '', sw=0.6))
+    if kind == 'wisp':
+        h = 1.2 if f else 0
+        return (f'<circle cx="6" cy="5.4" r="4.6" fill="{EMBER}" opacity="0.25"/>'
+                + s(f'M3,8.6 Q2.4,5.4 4.2,4 Q4.6,{1.6 + h} 6,{0.6 + h} Q7.4,{1.6 + h} 7.8,4 Q9.6,5.4 9,8.6 Z', 'flame', '', '', sw=1.2)
+                + f'<path d="M4.6,8.4 Q4.4,6.4 6,5.4 Q7.6,6.4 7.4,8.4 Z" fill="{EMBER_HI}"/>'
+                + f'<circle cx="5" cy="6.6" r="0.6" fill="{INK}"/><circle cx="7" cy="6.6" r="0.6" fill="{INK}"/>')
+    if kind == 'scarab':
+        ly = 8.4 if f == 0 else 9.2
+        legs = ''.join(ln([(x, 7), (x + (0.8 if f else -0.8), ly)], INK, 0.6) for x in (3.6, 6, 8.4))
+        return (legs + s('M2,6 Q2,2.6 6,2.6 Q10,2.6 10,6 Q10,8 6,8 Q2,8 2,6 Z', 'slate', 'M6,2 H11 V9 H6 Z',
+                         ln([(6, 2.8), (6, 7.8)], INK, 0.6) + f'<path d="M3.4,4 Q4.6,3.2 5.4,3.6" stroke="#5AB4A8" stroke-width="0.6" fill="none"/>', sw=1.3)
+                + s('M9.6,4.4 Q11.4,4.6 11.2,6 Q10.6,7 9.6,6.6 Z', 'gold', '', '', sw=0.8))
+    lift = 0.8 if f else 0
+    return (s(f'M0.6,{3.4 + lift} Q2,{1.6 + lift} 4.4,{3.6 + lift} Q2.6,{5 + lift} 0.6,{3.4 + lift} Z', 'moss', '', '', sw=1)
+            + s(f'M11.4,{3.4 + lift} Q10,{1.6 + lift} 7.6,{3.6 + lift} Q9.4,{5 + lift} 11.4,{3.4 + lift} Z', 'moss', '', '', sw=1)
+            + s('M4.4,8 Q4,4.6 6,3.6 Q8,4.6 7.6,8 Z', 'gold', 'M6.4,3 H8 V8.4 H6.4 Z', f'<circle cx="5.3" cy="5.6" r="0.5" fill="{INK}"/><circle cx="6.7" cy="5.6" r="0.5" fill="{INK}"/>', sw=1.1)
+            + s('M5.6,3.8 Q5.4,1.6 6.4,0.6 Q6.8,2 6.4,3.8 Z', 'moss', '', '', sw=0.8))
+
+
+def chain_tile():
+    """One vertical chain link per 32 HD px (a 4x8 world-px tile), seamless top to bottom."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="32" viewBox="0 0 16 32">'
+            f'<rect x="4" y="2" width="8" height="16" rx="4" fill="none" stroke="{INK}" stroke-width="4.6"/>'
+            f'<rect x="4" y="2" width="8" height="16" rx="4" fill="none" stroke="{C["iron"][0]}" stroke-width="2"/>'
+            f'<path d="M8,16 V34 M8,-2 V4" stroke="{INK}" stroke-width="5"/><path d="M8,16 V34 M8,-2 V4" stroke="{C["iron"][1]}" stroke-width="2.4"/>'
+            '</svg>')
+
+
 def world():
     terrain()
     sheet('coin', 16, 16, 4, coin)
@@ -742,6 +784,10 @@ def world():
     (OUT / 'tile_trap_sand.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
                                           f'<g transform="scale(4)">{trap_sand(0)}</g></svg>', encoding='utf-8')
     SHEETS['__sandtile'] = {'file': 'tile_trap_sand', 'w': 64, 'h': 64}
+    (OUT / 'tile_trap_chain.svg').write_text(chain_tile(), encoding='utf-8')
+    SHEETS['__chaintile'] = {'file': 'tile_trap_chain', 'w': 16, 'h': 32}
+    sheet('chip', 4, 2, 1, chip)
+    sheet('companions', 12, 10, 8, companion)
     sheet('heart', 12, 12, 1, heart)
     sheet('memories', 20, 20, 6, memories)
     sheet('door', 32, 48, 1, door)

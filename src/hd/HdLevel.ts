@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME_H, GAME_W, RENDER } from '../core/depth';
-import { HD_PARTS, HD_SHEETS, skinTextures } from './assets';
+import { armor } from '../core/Loadout';
+import { HD_PARTS, HD_SHEETS, loadHdSkin, skinTextures } from './assets';
 import {
   ARCHER_RIG,
   BAT_RIG,
@@ -12,7 +13,7 @@ import {
   SHIELD_RIG,
 } from './characters';
 import { Reskin } from './reskin';
-import { Puppet, type RigSpec, type Shadowed } from './rig';
+import { Puppet, type RigCtx, type RigSpec, type Shadowed } from './rig';
 
 /**
  * Per-level HD art (docs/ART_STYLE.md). Art only: physics, levels and hitboxes are untouched.
@@ -32,6 +33,8 @@ export interface HdHost {
   dark(): Phaser.GameObjects.RenderTexture | undefined;
   foreground(): Phaser.GameObjects.Image[];
   player(): Shadowed;
+  /** Rakan's gear state for his rig: weapon, mode, carry (Great Gate), tint (weapon version) */
+  rakan(): RigCtx;
   enemies(): (Shadowed & { id: string })[];
 }
 
@@ -64,6 +67,12 @@ export class HdLevel {
   private far?: Phaser.GameObjects.TileSprite;
   private near?: Phaser.GameObjects.TileSprite;
   private puppets = new Map<Shadowed, Puppet>();
+  /** tiled sprites (chains, sand pits) cache their pattern, so each gets an HD twin kept in sync */
+  private twins: [Phaser.GameObjects.TileSprite, Phaser.GameObjects.TileSprite][] = [];
+  private twinsMade = false;
+  /** seconds since Rakan heaved the Great Gate (drives the throw pose for 0.35 s) */
+  private gateT = 1;
+  private lastCarry = 'none';
   /** level-local swaps (the fake-wall tile, blank character sheets), undone when the level ends */
   private local: Reskin;
 
@@ -75,10 +84,12 @@ export class HdLevel {
     const sc = h.scene;
     this.local = new Reskin(sc.textures);
     skinTextures(sc.textures); // textures the level generated (chests, traps, silhouettes)
+    loadHdSkin(sc, armor()); // the equipped armor's recoloured parts (if changed since boot)
     sc.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.local.restore();
       for (const p of this.puppets.values()) p.release();
       this.puppets.clear();
+      this.twins = [];
     });
     // Rakan's and the rigged enemies' own sheets draw nothing (after-images included): the rigs draw them
     if (!sc.textures.exists('hd2_blank'))
@@ -111,17 +122,6 @@ export class HdLevel {
       .setDepth(DEPTH.bg + 1)
       .setTileScale(1 / RENDER.scale);
     this.h.dark()?.setAlpha(0.45);
-    // sand pits: tiled sprites cache their pattern, so they get an HD twin instead of a re-skin
-    for (const o of [...sc.children.list]) {
-      if (!(o instanceof Phaser.GameObjects.TileSprite) || o.texture.key !== 'trap_sand') continue;
-      sc.add
-        .tileSprite(o.x, o.y, o.width, o.height, 'hd2___sandtile')
-        .setOrigin(o.originX, o.originY)
-        .setDepth(o.depth)
-        .setAlpha(o.alpha)
-        .setTileScale(1 / RENDER.scale);
-      o.setVisible(false);
-    }
     const terr = HD_SHEETS['__terrain'] as unknown as TerrainInfo;
     // the fake-wall tile (a frame of the pixel terrain) -> an HD stone tile, for this level only
     if (sc.textures.exists('terrain') && sc.textures.get('terrain').has('fw')) {
@@ -235,16 +235,62 @@ export class HdLevel {
     }
   }
 
+  /** HD twins for the tiled sprites whose texture has an HD tile (made once the level is built). */
+  private makeTwins(): void {
+    const sc = this.h.scene;
+    const TILES: Record<string, string> = {
+      trap_sand: 'hd2___sandtile',
+      trap_chain: 'hd2___chaintile',
+    };
+    for (const o of [...sc.children.list]) {
+      if (!(o instanceof Phaser.GameObjects.TileSprite)) continue;
+      const hd = TILES[o.texture.key];
+      if (!hd || !sc.textures.exists(hd)) continue;
+      const twin = sc.add
+        .tileSprite(o.x, o.y, o.width, o.height, hd)
+        .setOrigin(o.originX, o.originY)
+        .setTileScale(1 / RENDER.scale);
+      (o as unknown as { willRender: () => boolean }).willRender = () => false;
+      this.twins.push([o, twin]);
+    }
+  }
+
+  private syncTwins(): void {
+    for (const [o, t] of this.twins) {
+      t.setVisible(o.visible && o.active)
+        .setPosition(o.x, o.y)
+        .setDepth(o.depth)
+        .setAlpha(o.alpha);
+      if (t.width !== o.width || t.height !== o.height) t.setSize(o.width, o.height);
+    }
+  }
+
   /** Every frame (after the game update): backdrop scroll, rigs, foreground fade. */
   update(dt: number): void {
     const sc = this.h.scene;
     const cam = sc.cameras.main;
+    if (!this.twinsMade) {
+      this.twinsMade = true;
+      this.makeTwins();
+    }
+    this.syncTwins();
     if (this.far && this.near) {
       this.far.setSize(GAME_W, GAME_H).setTilePosition(cam.scrollX * 0.1 * RENDER.scale, 0);
       this.near.setSize(GAME_W, GAME_H).setTilePosition(cam.scrollX * 0.3 * RENDER.scale, 0);
     }
     const p = this.h.player();
-    if (!this.puppets.has(p)) this.puppets.set(p, new Puppet(sc, p, RAKAN_RIG, HD_PARTS, 'rakan'));
+    if (!this.puppets.has(p))
+      this.puppets.set(
+        p,
+        new Puppet(sc, p, RAKAN_RIG, HD_PARTS, 'rakan', () => ({
+          ...this.h.rakan(),
+          gateThrow: this.gateT,
+        })),
+      );
+    const carry = String(this.h.rakan().carry ?? 'none');
+    if (this.lastCarry === 'carry' && carry === 'none') this.gateT = 0;
+    this.lastCarry = carry;
+    this.gateT = Math.min(1, this.gateT + dt / 0.35);
     for (const e of this.h.enemies()) {
       const r = RIGS[e.id];
       if (r && !this.puppets.has(e) && e.active)
