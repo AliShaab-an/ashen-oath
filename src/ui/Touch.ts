@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME_H, GAME_W } from '../core/depth';
+import { DEPTH, GAME_H, GAME_W, RENDER } from '../core/depth';
 import { unlockAudio } from '../core/Sfx';
 import { SAFE } from '../core/viewport';
 import type { Action, Input } from '../core/Input';
@@ -139,7 +139,7 @@ export class TouchControls {
     const now = new Set<Action>();
     for (const p of this.scene.input.manager.pointers) {
       if (!p.isDown) continue;
-      const a = this.hit(p.x, p.y);
+      const a = this.hit(p.x / RENDER.scale, p.y / RENDER.scale);
       if (a) now.add(a);
     }
     for (const a of this.held) if (!now.has(a)) this.set(a, false);

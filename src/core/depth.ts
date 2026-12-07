@@ -20,6 +20,8 @@ export function setGameWidth(w: number): void {
   GAME_W = w;
 }
 export const GAME_H = 216;
+/** Canvas pixels per world pixel: 1, or 4 while the HD style test is on (src/styletest). */
+export const RENDER = { scale: 1 };
 export const TILE = 16;
 
 export const DEPTH = {

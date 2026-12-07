@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GAME_H, GAME_W, pickWidth, setGameWidth } from './depth';
+import { GAME_H, GAME_W, RENDER, pickWidth, setGameWidth } from './depth';
 
 /**
  * Phones: keep the whole game on screen.
@@ -80,7 +80,7 @@ export function installViewportFit(game: Phaser.Game): void {
     const w = pickWidth();
     if (w !== GAME_W) {
       setGameWidth(w);
-      game.scale.setGameSize(w, GAME_H);
+      game.scale.setGameSize(w * RENDER.scale, GAME_H * RENDER.scale);
       game.events.emit('gamewidth', w);
     }
     game.scale.refresh();

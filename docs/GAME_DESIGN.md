@@ -177,3 +177,8 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   Desert Jackals (fast, bite) and Sand Cobras (rear, spit venom that can be parried home) roam the
   surface from 1-3 on and join the Trial waves.
 
+- **D16 · HD cartoon style test (2026-12-07, experiment, not adopted).** Key 0 in level 1-1 swaps
+  Rakan, Sand Husks, Cursed Archers, the tomb tiles and the backdrop for HD vector art (4x canvas,
+  cameras zoomed 4x, cutout rig that shadows the game sprites; art only, no gameplay change).
+  Source: scripts/art/styletest_hd.py, src/styletest/. Findings and a full-conversion estimate:
+  docs/styletest_hd/README.md.

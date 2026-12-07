@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { services } from '../ads/services';
 import { T } from '../config/tuning';
 import { Debug } from '../core/Debug';
-import { DEPTH, GAME_H, GAME_W, TILE } from '../core/depth';
+import { DEPTH, GAME_H, GAME_W, RENDER, TILE } from '../core/depth';
 import { Feel } from '../core/Feel';
 import { Input } from '../core/Input';
 import { abilityDamage, armorMult, companion, effectOf, ensureSkin, rakanKey, version } from '../core/Loadout';
@@ -17,6 +17,7 @@ import { BACKGROUNDS } from '../data/assets';
 import { createEnemy, type Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
+import { HdStyleTest } from '../styletest/HdStyleTest';
 import {
   Arrow,
   Checkpoint,
@@ -645,9 +646,34 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         for (let c = c0; c <= c1; c++) busy.add(c);
       }
     }
+    const decorFrom = this.children.list.length;
     this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground', lights: this.lamps });
+    const decorArt = this.children.list.slice(decorFrom).filter((o) => o instanceof Phaser.GameObjects.Image);
     this.setupLighting();
     this.debug = new Debug(this);
+    // art style test (key 0, level 1-1, dev builds only: the art is pruned from dist): HD vector art
+    // over the same world (src/styletest)
+    this.hd = undefined;
+    if (import.meta.env.DEV && this.level.id === 'tomb1' && !this.run) {
+      const hd = new HdStyleTest({
+        scene: this,
+        ground: this.ground,
+        cell: (x, y) => (this.ground.getTileAt(x, y)?.index ?? -1) > 0 ? (this.kinds[y * this.mapW + x] === K_WOOD ? 2 : 1) : 0,
+        pixelArt: () => [
+          this.ground,
+          ...this.bg.map((l) => l.s),
+          ...decorArt,
+          ...this.children.list.filter(
+            (o) => (o instanceof Phaser.Tilemaps.TilemapLayer && o.layer.name === 'back') || (o instanceof Phaser.GameObjects.Rectangle && o.depth === DEPTH.bg + 10),
+          ),
+        ],
+        dark: () => this.dark,
+        player: () => this.player,
+        enemies: () => this.enemies,
+      });
+      this.hd = hd;
+      this.input.keyboard?.on('keydown-ZERO', () => hd.toggle());
+    }
     this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
     kb?.on('keydown-BACKTICK', () => this.debug.toggle());
@@ -743,11 +769,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   /** The screen changed shape: the camera and the backdrop take the new width (no restart). */
   onGameWidth(): void {
-    this.cameras.main.setSize(GAME_W, GAME_H);
+    this.cameras.main.setSize(GAME_W * RENDER.scale, GAME_H * RENDER.scale);
     for (const l of this.bg) l.s.setSize(GAME_W, GAME_H);
     this.dark?.setSize(GAME_W, GAME_H);
   }
 
+  private hd?: HdStyleTest;
   private terrainRow = 0;
   /** Material kind per cell (0 masonry, 1 rock, 2 pillar, 3 one-way wood). */
   private kinds = new Uint8Array(0);
@@ -2313,6 +2340,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (this.state === 'play') this.updateWorldChecks(dt);
     this.updateCamera(dt);
     this.updateArm();
+    this.hd?.update(dt);
     this.debug.draw(this.player, this.enemies);
     this.emitHud();
   }
@@ -2751,6 +2779,7 @@ ${caption}`);
     cam.scrollX += (tx - cam.scrollX) * k;
     cam.scrollY += (ty - cam.scrollY) * k;
     this.camSnap = false;
+    this.hd?.clamp(cam);
     const prog = Phaser.Math.Clamp(cam.scrollY / Math.max(1, this.mapH * TILE - GAME_H), 0, 1);
     for (const l of this.bg) {
       l.s.tilePositionX = cam.scrollX * l.f;
