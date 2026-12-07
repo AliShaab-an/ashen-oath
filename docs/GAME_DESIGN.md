@@ -181,4 +181,7 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   Rakan, Sand Husks, Cursed Archers, the tomb tiles and the backdrop for HD vector art (4x canvas,
   cameras zoomed 4x, cutout rig that shadows the game sprites; art only, no gameplay change).
   Source: scripts/art/styletest_hd.py, src/styletest/. Findings and a full-conversion estimate:
-  docs/styletest_hd/README.md.
+  docs/styletest_hd/README.md. Round 2 (same day): everything visible in 1-1 in one ink style
+  (hand-drawn stone terrain and faded back walls, every prop, decor piece, trap, pickup, effect,
+  HUD icon, the Fredoka font, rigs for all seven 1-1 enemy types); pixel textures are re-pointed at
+  HD sheets frame by frame. Report: docs/styletest_hd/round2/README.md.

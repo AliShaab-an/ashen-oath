@@ -33,5 +33,7 @@ using system fonts to make static images, but confirm it for your case or swap `
 | Warrior — `public/assets/hero/*.png` | fixels | Previous hero, replaced by the original Rakan. License/link never confirmed. |
 | Mummy — `public/assets/enemies/mummy/` | raincstudios | Previous Sand Husk. License/link never confirmed. |
 | Free desert enemies — `public/assets/enemies/craftpix/` | CraftPix | Old scorpion / vulture art, replaced by original sprites. https://craftpix.net/file-licenses/ |
+| HD style test — `public/assets/styletest_hd/` | Original (`scripts/art/styletest_hd.py`) | Dev-only art test (key 0 in level 1-1). |
+| Fredoka font — `public/assets/styletest_hd/fonts/Fredoka.ttf` | The Fredoka Project Authors | HUD font of the HD style test. SIL Open Font License 1.1 (`fonts/OFL.txt`), https://github.com/google/fonts/tree/main/ofl/fredoka |
 
 > If any of these come back into the game, confirm their licenses first (web portals, ads).

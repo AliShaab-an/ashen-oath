@@ -646,9 +646,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         for (let c = c0; c <= c1; c++) busy.add(c);
       }
     }
-    const decorFrom = this.children.list.length;
     this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground', lights: this.lamps });
-    const decorArt = this.children.list.slice(decorFrom).filter((o) => o instanceof Phaser.GameObjects.Image);
     this.setupLighting();
     this.debug = new Debug(this);
     // art style test (key 0, level 1-1, dev builds only: the art is pruned from dist): HD vector art
@@ -659,10 +657,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         scene: this,
         ground: this.ground,
         cell: (x, y) => (this.ground.getTileAt(x, y)?.index ?? -1) > 0 ? (this.kinds[y * this.mapW + x] === K_WOOD ? 2 : 1) : 0,
+        back: () => this.children.list.find((o): o is Phaser.Tilemaps.TilemapLayer => o instanceof Phaser.Tilemaps.TilemapLayer && o.layer.name === 'back'),
         pixelArt: () => [
           this.ground,
           ...this.bg.map((l) => l.s),
-          ...decorArt,
           ...this.children.list.filter(
             (o) => (o instanceof Phaser.Tilemaps.TilemapLayer && o.layer.name === 'back') || (o instanceof Phaser.GameObjects.Rectangle && o.depth === DEPTH.bg + 10),
           ),
