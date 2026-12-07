@@ -85,11 +85,15 @@ Every colour has a **base** and exactly **one shadow tone**. The light comes fro
 | ochre | `#C08A44` | `#8E5E2C` | tunics, sleeves, cobra |
 | sand | `#D2AE74` | `#A88450` | jackal, boots, the Husk's feet |
 | bone | `#E6D8B8` | `#B8A27E` | wraps, masks, bows |
-| navy | `#22304E` | `#151E36` | Rakan's trousers, cape and scarf; the Archer's robe |
+| navy | `#22304E` | `#151E36` | the Archer's robe |
 | night | `#18182A` | `#0E0E1C` | hair, shadowed faces |
 | red | `#BE3426` | `#842016` | brow band, sashes, crests |
 | skin | `#C98A5C` | `#9A5E38` | faces, hands |
-| char | `#3A2A2E` | `#24181C` | Rakan's cursed arm |
+| char | `#3A2A2E` | `#24181C` | (unused since Rakan v2: the cursed arm is gone) |
+| robe | `#E8DABB` | `#BDA77C` | Rakan's thobe (long cream robe, one tan shade) |
+| turban | `#3E8A48` | `#2A6234` | Rakan's turban, litham and the loose cloth end (stitch light `#8FD09A`) |
+| aba | `#8A6440` | `#614527` | Rakan's short outer cloak (stitch light `#C09A70`) |
+| sash | `#4B3322` | `#33200F` | Rakan's waist sash |
 | bronze | `#E2AE52` | `#A87830` | khopesh, shield, helmet, buckles |
 | gold | `#F2C440` | `#C08A1E` | Sayf al-Ahd's blade (same as the props gold) |
 | stone | `#857462` | `#5E5042` | the maul's head (same as the props stone) |
@@ -209,16 +213,29 @@ The value order from back to front is **bright haze → faded wall → dark inke
   - claws and a curled tail (Scorpion).
 - **No two types share a pose.**
 - **Faces:**
-  - **The hero** has white eyes (`#FFFDF4`) with an ink pupil and a white catch-light. The cursed eye is ember (`#FF7A2A` with a `#FFD25A` core) with no white. Brows are thick (4.5–5.5 HD) and the mouth is one ink line.
+  - **The hero** has white eyes (`#FFFDF4`) with an ink pupil and a white catch-light, both eyes alike (the cursed ember eye is gone). His litham covers the nose and mouth, so **expression comes from the eyes and strong brows only** (brows 6–6.5 HD, ink).
   - **Enemies** have **no eye whites**: they get ember eyes in dark sockets or hoods, which reads as "foe" instantly.
 - **Expressions (separate head textures, swapped by the rig):**
 
   | Who | Expressions |
   |---|---|
-  | Rakan | idle, blink (every 3.4 s for 0.12 s), shout (attacks, parry, dash, plunge), hurt (death too) |
+  | Rakan | idle, blink (every 3.4 s for 0.12 s), shout (wide eyes, brows driven down: attacks, parry, dash, plunge), hurt (shut eyes, worried brows; death too) |
   | Enemies | idle, attack or aim (wind-up and attack), hurt (death too) |
 
 - **Detail:** interior line work belongs on every character (folds, wraps, belts and buckles, straps, rivets, stitching), but never so much that it breaks the silhouette at phone size.
+
+### Rakan (v2, 2026-12-08)
+
+Rakan is a desert warrior of the new story. His look, all drawn in `rakan()` in `hd_chars.py`:
+
+- **Head:** a **green turban** (`turban`) in rolled wraps with a knot of cloth at the back; its tail is wrapped across his nose and mouth as a **litham** (face cover), so only a strip with his eyes and strong brows shows. The loose end of the cloth is the `tails` part and flutters behind him.
+- **Body:** a long warm cream **thobe** (`robe`, one tan shade) to mid-calf with loose sleeves. The skirt lives on the **thigh parts** (and the top of the shin), so each leg swings its own panel and the slits stay readable. A dark brown **sash** with a knot at the waist; a short brown **aba** over the shoulders, with a short back panel (`r_cape`) for contrast against pale back walls.
+- **Feet and hands:** dark leather boots; skin hands with a leather bracer.
+- **Removed:** the red headband and the ember arm glow (the old curse is gone). The in-game arm glow and embers now show only while the Ash meter is full.
+- **Readability:** the thick ink outline, the dark aba, sash and boots, and the saturated green head carry the figure against the pale tomb wall (1-1) and the sandstone desert (1-4); checked in both. The cream robe is the lightest part and sits close in value to the pale walls: the ink outline and the dark aba over it do the separating, so keep both when changing it.
+- **Armor skins** (`armors.json`, `hd/armor/<id>/`): palette swaps by role. Turban, litham and tail take the armor's `scarf` ramp; the aba takes the `cloak` ramp; the sash takes the `leather` ramp (or the dark cloak tone); boots and grips take `leather`; the thobe takes the `cloak` ramp lightened toward cream (55% light tone, 45% shade) so it always reads.
+- **Menus:** the main menu and the shop show a non-gameplay puppet of the same rig (`src/hd/preview.ts`), with the equipped or previewed armor. The dialogue portrait (`portraits` frame 1) shows the new head.
+- The rig structure, every pose and animation, and the hitboxes are unchanged. The `glow` bone stays in the rig but is hidden.
 
 ## 8. Animation: the cutout rig
 

@@ -492,14 +492,16 @@ def portraits(i):
     if i == 0:  # Sefa
         return bg + s('M6,48 Q8,20 24,10 Q40,20 42,48 Z', 'plum', 'M30,10 H48 V48 H30 Z', '') + s('M15,34 Q14,20 24,19 Q34,20 33,34 Q28,40 24,40 Q19,40 15,34 Z', 'night', '',
                                                                                               '<circle cx="20" cy="29" r="2" fill="#FFD25A"/><circle cx="28" cy="29" r="2" fill="#FFD25A"/>', sw=2.4)
-    if i == 1:  # Rakan
-        return (bg + s('M4,48 Q8,34 24,32 Q40,34 44,48 Z', 'navy', 'M30,30 H48 V48 H30 Z', ln([(14, 40), (12, 48)], INK, 1.2))
-                + s(ell(24, 23, 11, 12), 'skin', 'M28,10 H40 V40 H28 Z', '')
-                + s('M13,22 Q12,9 24,9 Q35,9 36,18 Q30,14 22,16 Q18,18 16,27 Z', 'night', '', '', sw=2.4)
-                + s('M12.6,17 Q24,10 36,16 L35.6,20 Q24,14 13,21 Z', 'red', '', '', sw=2)
-                + f'<path d="{ell(21, 24, 2.6, 3.2)}" fill="#FFFDF4" stroke="{INK}" stroke-width="1.2"/><circle cx="21.8" cy="24.4" r="1.4" fill="{INK}"/>'
-                + f'<path d="{ell(29, 24, 2.2, 3)}" fill="{EMBER}" stroke="{INK}" stroke-width="1.2"/><circle cx="29.3" cy="24" r="1" fill="{EMBER_HI}"/>'
-                + ln([(18, 20), (23, 21.4)], INK, 1.8) + ln([(26.6, 21.4), (31, 20)], INK, 1.8) + ln([(21, 30.4), (27, 30)], INK, 1.4))
+    if i == 1:  # Rakan: a green turban and litham (only the eyes and brows show), a cream thobe, a brown aba
+        return (bg + s('M2,48 Q6,35 24,33 Q42,35 46,48 Z', 'robe', 'M30,32 H48 V48 H30 Z', ln([(14, 40), (12, 48)], C['robe'][1], 1.2))
+                + s('M5,48 Q8,36 17,34 L24,43 L31,34 Q40,36 43,48 Z', 'aba', 'M30,33 H48 V48 H30 Z', ln([(11, 41), (10, 48)], INK, 1))
+                + s('M10,22 Q9,8 24,8 Q39,8 39,22 Q36,18 24,17 Q12,18 10,22 Z', 'turban', 'M26,6 H42 V22 H26 Z', ln([(14, 12), (30, 11)], C['turban'][1], 1) + ln([(12, 16), (34, 15)], C['turban'][1], 1))
+                + s('M8,18 L2,15 L5,21 L1,25 L9,22 Z', 'turban', '', '', sw=2)
+                + s('M14,24 Q24,27 36,24 L36,26 Q34,40 24,43 Q14,40 12,28 Z', 'turban', 'M26,24 H40 V44 H26 Z', ln([(15, 30), (35, 27)], C['turban'][1], 1.1) + ln([(16, 36), (34, 33)], C['turban'][1], 1.1), sw=2.6)
+                + s('M14,18 Q24,16 35,18 L36,25 Q24,28 13,25 Z', 'skin', 'M24,16 H38 V30 H24 Z', '', sw=2)
+                + f'<path d="{ell(20, 22.4, 3, 3.3)}" fill="#FFFDF4" stroke="{INK}" stroke-width="1.2"/><circle cx="20.8" cy="22.8" r="1.5" fill="{INK}"/>'
+                + f'<path d="{ell(29.6, 22.4, 2.5, 3.1)}" fill="#FFFDF4" stroke="{INK}" stroke-width="1.2"/><circle cx="30.2" cy="22.8" r="1.3" fill="{INK}"/>'
+                + ln([(16, 19.4), (23, 20.4)], INK, 2.2) + ln([(26, 20.4), (33, 19)], INK, 2.2))
     if i == 2:  # the Hollow Warden, freed
         return bg + s('M6,48 Q6,26 24,20 Q42,26 42,48 Z', 'stone', 'M30,18 H48 V48 H30 Z', ln([(14, 30), (20, 36)], INK, 1.2)) + s(capsule(14, 8, 34, 30, 6), 'stone', 'M27,6 H40 V32 H27 Z',
                                                                                                                                 f'<circle cx="20" cy="19" r="2.2" fill="#9ED8FF"/><circle cx="28" cy="19" r="2.2" fill="#9ED8FF"/>' + ln([(19, 25), (29, 25)], INK, 1.4))

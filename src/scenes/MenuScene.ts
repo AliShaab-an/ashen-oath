@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { services } from '../ads/services';
 import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
-import { ensureSkin, rakanKey } from '../core/Loadout';
+import { armor } from '../core/Loadout';
+import { RakanPreview } from '../hd/preview';
 import { save } from '../core/Save';
 import { playMusic, setAudioFlags } from '../core/Sfx';
 import { ALL_LEVELS, LEVELS, type LevelDef } from '../data';
-import { BACKGROUNDS, RAKAN } from '../data/assets';
+import { BACKGROUNDS } from '../data/assets';
 import { Menu } from '../ui/Menu';
 import { wantsTouch } from '../ui/Touch';
 
@@ -44,8 +45,7 @@ export class MenuScene extends Phaser.Scene {
       .text(GAME_W / 2, 36, 'ASHEN OATH', { ...FONT, fontSize: '24px', color: '#FF6E28', stroke: '#0E101C', strokeThickness: 4 })
       .setOrigin(0.5);
     this.add.text(GAME_W / 2, 58, 'Beneath Ur-Saba, the last of the Oathguard wakes.', { ...FONT }).setOrigin(0.5);
-    ensureSkin(this);
-    this.add.sprite(78, 160, rakanKey('rakan_idle')).setOrigin(RAKAN.pivotX / RAKAN.fw, RAKAN.feetY / RAKAN.fh).play(rakanKey('rakan_idle'));
+    new RakanPreview(this, 78, 160, armor(), 1.15);
     // Sefa, the Lantern Keeper, waits at his side with her lantern
     this.add.sprite(112, 158, 'sefa', 0).setOrigin(22 / 40, 47 / 48).setFlipX(true).play('sefa_idle');
     this.add.image(100, 128, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setAlpha(0.4).setScale(0.9);

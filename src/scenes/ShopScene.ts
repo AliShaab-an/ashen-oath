@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { services } from '../ads/services';
 import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
-import { RAKAN } from '../data/assets';
-import { abilityLevel, armorValue, ensureSkin, rakanKey } from '../core/Loadout';
+import { RakanPreview } from '../hd/preview';
+import { abilityLevel, armorValue } from '../core/Loadout';
 import { save } from '../core/Save';
 import { sfx } from '../core/Sfx';
 import { ALL_LEVELS, WEAPONS, WEAPON_ORDER } from '../data';
@@ -205,10 +205,9 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private previewRakan(armorId: string): void {
-    ensureSkin(this, armorId);
-    const s = this.add.sprite(RIGHT_X + 25, 98, rakanKey('rakan_idle', armorId)).setOrigin(RAKAN.pivotX / RAKAN.fw, RAKAN.feetY / RAKAN.fh).setDepth(DEPTH.hud + 3);
-    s.play(rakanKey('rakan_idle', armorId));
-    this.right.push(s);
+    const p = new RakanPreview(this, RIGHT_X + 25, 98, armorId, 1.25);
+    p.container.setDepth(DEPTH.hud + 3);
+    this.right.push(p.container);
   }
 
   private previewIcon(frame: number, tint: number): void {

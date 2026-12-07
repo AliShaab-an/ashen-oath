@@ -2873,11 +2873,12 @@ ${caption}`);
     const x = p.x + p.facing * 8;
     const y = p.y - 19;
     const full = this.ash >= 100;
-    this.armGlow.setPosition(x, y).setVisible(!p.dead);
-    this.armGlow.setAlpha((full ? 0.5 : 0.28) + Math.sin(this.now / (full ? 90 : 160)) * 0.08).setScale(full ? 0.8 : 0.55);
+    // the old curse no longer glows on his arm: the glow and embers show only when the Ash meter is full (the Ash Strike is ready)
+    this.armGlow.setPosition(x, y).setVisible(!p.dead && full);
+    this.armGlow.setAlpha(0.5 + Math.sin(this.now / 90) * 0.08).setScale(0.8);
     this.armEmbers.setPosition(x, y);
-    this.armEmbers.frequency = full ? 45 : 110;
-    this.armEmbers.emitting = !p.dead && p.visible;
+    this.armEmbers.frequency = 45;
+    this.armEmbers.emitting = !p.dead && p.visible && full;
   }
 
   // ------------------------------------------------------------------ HUD / flow

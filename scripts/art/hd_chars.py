@@ -44,6 +44,13 @@ C = {
     'membrane': ('#7A5690', '#56386C'),
     'stone': ('#857462', '#5E5042'),
     'gold': ('#F2C440', '#C08A1E'),
+    # Rakan v2: a green turban and litham, a cream thobe (one tan shade), a brown aba, a dark sash
+    'robe': ('#E8DABB', '#BDA77C'),
+    'turban': ('#3E8A48', '#2A6234'),
+    'aba': ('#8A6440', '#614527'),
+    'sash': ('#4B3322', '#33200F'),
+    'turbanhi': ('#8FD09A', '#8FD09A'),  # the turban's stitch light (swapped per armor)
+    'abahi': ('#C09A70', '#C09A70'),
 }
 EMBER, EMBER_HI, EMBER_DK = '#FF7A2A', '#FFD25A', '#C84A1A'
 
@@ -119,73 +126,89 @@ def eye(cx, cy, rx, ry, look=1.5, ember=False, shut=False) -> str:
 
 # ============================================================================ Rakan
 def rakan() -> None:
-    part('r_thigh', (-18, -16, 36, 58), shape(capsule(-10, -8, 10, 34, 10), 'navy', 'M3,-10 H14 V40 H3 Z',
-                                               curve('M-5,6 Q-1,10 -4,16') + curve('M-3,22 Q1,25 -2,30') + stitch('M5,-4 V30', '#3A4A70')))
-    boot = 'M-11,15 H7 Q12,15 14,20 L21,24 Q25,27 24,34 H-11 Z'
+    """Rakan v2: a green turban whose tail wraps his face as a litham (only the eyes and brows show), a long
+    cream thobe with side slits (the skirt is on the thighs, so leg swings stay readable), a dark brown sash,
+    a short brown aba over the shoulders, dark leather boots. One tan shadow tone, thick ink outline."""
+    # legs: the thobe's skirt lives on the thigh (and the top of the shin), so each leg swings its own panel
+    part('r_thigh', (-18, -16, 36, 58),
+         shape('M-12,-8 Q-14,12 -12,31 Q0,35 14,32 Q15,12 12,-8 Z', 'robe', 'M3,-10 H18 V40 H3 Z',
+               curve('M-6,4 Q-3,14 -6,26') + curve('M2,6 Q5,16 2,28', C['robe'][1], 2.6) + curve('M-13,-2 Q-9,0 -5,-2', C['robe'][1], 2.4), sw=11))
     part('r_shin', (-18, -14, 48, 55),
-         shape(capsule(-9, -6, 9, 24, 9), 'navy', 'M3,-8 H12 V26 H3 Z', curve('M-5,2 Q-1,5 -4,9'))
-         + shape(boot, 'leather', 'M-14,29 H28 V40 H-14 Z', curve('M-10,29 H23') + stitch('M-7,19 H8', '#A8704A') + curve('M8,16 Q12,22 20,25'))
-         + shape(capsule(-10, 6, 10, 12, 3), 'bone', 'M-12,10 H12 V14 H-12 Z', curve('M-6,6 L-3,12') + curve('M2,6 L5,12'), sw=8)
-         + shape(capsule(-11, 13, 10, 18, 2), 'leather', '', rivet(4, 15.5, 2), sw=7))
+         shape('M-9,4 H9 L10,20 Q15,20 18,23 L23,26 Q27,29 26,35 H-12 V28 Z', 'leather', 'M-14,29 H28 V40 H-14 Z',
+               curve('M-8,10 H9') + curve('M-10,15 H10', C['leather'][1], 2.2) + curve('M10,22 Q15,24 21,28') + stitch('M-6,24 H8', '#A8704A'))
+         + shape('M-13,-6 H13 L14,9 Q7,15 0,11 Q-7,16 -14,9 Z', 'robe', 'M4,-8 H18 V20 H4 Z',
+                 curve('M-4,-2 Q-2,4 -4,8') + curve('M5,-2 Q7,4 5,9', C['robe'][1], 2.4) + curve('M-12,6 Q0,12 12,6', C['robe'][1], 2.4), sw=10))
 
-    tunic = 'M-17,-46 Q0,-51 17,-46 L20,-12 L25,10 Q0,15 -25,10 L-20,-12 Z'
+    robe = 'M-17,-46 Q0,-51 17,-46 L21,-12 L24,14 Q0,19 -24,14 L-21,-12 Z'
     part('r_torso', (-34, -62, 68, 84),
-         shape(tunic, 'ochre', 'M7,-50 H22 L26,12 H8 Z',
-               curve('M-10,-40 Q-6,-30 -9,-20') + curve('M4,-36 Q8,-28 5,-18') + curve('M-3,-1 L-6,12') + curve('M11,-1 L14,12')
-               + stitch('M-23,8 Q0,13 23,8', '#7A4E22') + curve('M-12,-46 L0,-36 L12,-46'))
-         + shape('M-16,-44 L-11,-46 L20,-6 L15,-3 Z', 'leather', 'M6,-30 L20,-6 L15,-3 L2,-22 Z', stitch('M-13,-44 L17,-5', '#A8704A'), sw=8)
-         + shape(capsule(-21, -14, 21, -4, 3), 'navy', 'M-24,-7 H24 V0 H-24 Z', stitch('M-19,-9 H19', '#4A5A86'), sw=9)
-         + shape(capsule(1, -15, 11, -3, 2.5), 'bronze', 'M7,-16 H13 V0 H7 Z', curve('M3,-9 H9', INK, 2.6), sw=6)
-         + shape('M-16,-45 Q2,-56 18,-45 Q16,-37 1,-38 Q-12,-37 -16,-45 Z', 'navy', 'M4,-56 H22 V-34 H4 Z',
-                 curve('M-10,-44 Q0,-41 10,-45') + curve('M-4,-50 Q2,-47 8,-50'), sw=10))
+         shape(robe, 'robe', 'M7,-50 H24 L28,16 H8 Z',
+               curve('M-12,-34 Q-9,-24 -12,-14') + curve('M-3,-30 L-3,8', C['robe'][1], 2.4)
+               + ''.join(f'<circle cx="-3" cy="{y}" r="1.7" fill="{C["robe"][1]}" stroke="{INK}" stroke-width="1.2"/>' for y in (-24, -4))
+               + curve('M-20,6 Q-12,10 -4,8', C['robe'][1], 2.4) + curve('M8,2 Q14,5 20,3', C['robe'][1], 2.4))
+         # the sash: a wrap round the waist, a knot at the front and two short ends
+         + shape('M6,-6 L14,4 L9,12 L4,3 Z M10,-6 L20,2 L17,10 L10,2 Z', 'sash', 'M12,-4 H22 V12 H12 Z', '', sw=8)
+         + shape(capsule(-22, -15, 22, -3, 3), 'sash', 'M-24,-7 H24 V0 H-24 Z', curve('M-18,-12 L-16,-4') + curve('M-4,-12 L-2,-4') + curve('M10,-12 L12,-4'), sw=9)
+         + shape(ell(5, -9, 5.5, 6), 'sash', 'M3,-6 H12 V0 H3 Z', curve('M1,-12 L9,-6', INK, 2.2), sw=8)
+         # the aba: a short brown mantle over the shoulders with a V opening
+         + shape('M-25,-29 Q-27,-49 0,-53 Q27,-49 25,-29 L22,-21 L11,-24 L2,-31 L-9,-24 L-22,-21 Z', 'aba', 'M9,-56 H30 V-18 H9 Z',
+                 curve('M-17,-44 Q-19,-34 -16,-25') + curve('M16,-44 Q19,-34 17,-26') + curve('M-22,-23 L22,-23', C['aba'][1], 2.4)
+                 + stitch('M-14,-47 Q0,-51 14,-47', C['abahi'][0]), sw=10))
+    # a short back-cloak (the aba hanging behind): it follows the torso with a delay
     part('r_cape', (-32, -10, 48, 82),
-         shape('M-6,-2 L7,0 Q7,30 0,58 L-7,50 L-13,61 L-19,51 L-24,57 Q-22,22 -6,-2 Z', 'navy',
-               'M-30,30 Q-14,40 2,30 V70 H-30 Z', curve('M-4,6 Q-8,28 -10,48') + curve('M2,8 Q0,30 -3,50') + curve('M-12,14 Q-16,32 -18,48')))
+         shape('M-6,-2 L7,0 Q9,16 5,30 L-2,25 L-9,34 L-15,26 L-21,30 Q-20,12 -6,-2 Z', 'aba',
+               'M-28,24 Q-14,34 2,26 V44 H-28 Z', curve('M-4,6 Q-6,18 -8,28') + curve('M2,8 Q1,18 -2,26') + curve('M-12,10 Q-15,20 -16,26')))
+    # the loose end of the turban cloth, fluttering behind the head
     part('r_tails', (-46, -14, 54, 30),
-         shape('M2,-6 Q-14,-10 -38,-4 Q-30,0 -40,6 Q-18,4 2,4 Z', 'red', 'M-44,1 Q-20,-2 4,1 V10 H-44 Z',
-               curve('M-4,-2 Q-16,-3 -28,-1'), sw=9))
+         shape('M2,-6 Q-14,-10 -38,-3 L-31,0 L-40,7 Q-18,5 2,4 Z', 'turban', 'M-44,1 Q-20,-2 4,1 V10 H-44 Z',
+               curve('M-6,-2 Q-18,-3 -30,-1') + curve('M-10,2 Q-22,3 -32,3', C['turban'][1], 2.2), sw=9))
 
     def head(mode: str) -> str:
-        face = shape(ell(3, -29, 25, 26), 'skin', 'M-30,-14 Q4,-2 30,-10 V2 H-30 Z', curve('M22,-8 Q26,-6 28,-9', '#7A4426', 2.4))
-        hair = shape('M-24,-26 Q-27,-50 -2,-55 Q20,-56 27,-42 Q8,-50 -8,-40 Q-12,-28 -16,-15 Q-24,-18 -24,-26 Z',
-                     'night', 'M-30,-30 Q-16,-26 -12,-14 H-30 Z', curve('M-18,-44 Q-14,-34 -16,-24', '#34344E', 2.6) + curve('M-10,-50 Q-4,-46 -2,-42', '#34344E', 2.6), sw=10)
-        ear = shape(ell(-6, -24, 5, 7), 'skin', 'M-12,-21 H2 V-15 H-12 Z', curve('M-7,-27 Q-4,-24 -7,-21', INK, 2.2), sw=7)
-        band = shape('M-24,-40 Q2,-52 28,-40 L27,-33 Q2,-44 -23,-32 Z', 'red', 'M-26,-36 Q2,-46 30,-35 V-30 H-26 Z',
-                     stitch('M-20,-38 Q2,-47 25,-38', '#F0B0A0'), sw=9)
-        knot = shape(ell(-23, -36, 6, 6), 'red', 'M-30,-34 H-16 V-28 H-30 Z', curve('M-26,-38 L-20,-34', INK, 2.2), sw=7)
-        nose = curve('M27,-27 Q32,-21 26,-18', INK, 3.5)
+        face = shape(ell(3, -29, 25, 26), 'skin', 'M-30,-14 Q4,-2 30,-10 V2 H-30 Z', '')
+        # the back of the face is wrapped too: only a strip across the eyes shows
+        side = shape('M-27,-47 Q-32,-24 -24,-6 L-5,-8 Q1,-22 -1,-47 Z', 'turban', 'M-4,-44 H8 V-6 H-4 Z',
+                     curve('M-20,-36 Q-16,-24 -18,-12') + curve('M-10,-38 Q-6,-26 -8,-14', C['turban'][1], 2.4), sw=10)
+        # the litham: the turban's tail wrapped across the nose and mouth, in diagonal folds
+        lift = -2 if mode == 'shout' else 0
+        litham = shape(f'M-23,-9 Q-24,-16 -6,-15 Q8,-13 19,{-15 + lift} Q25,{-16 + lift} 27,{-20 + lift} Q31,{-18 + lift} 31,-11 Q30,3 8,8 Q-16,8 -23,-9 Z', 'turban', 'M-26,-8 Q4,-2 34,-12 V12 H-26 Z',
+                       curve('M-18,-9 Q6,-9 26,-17', C['turban'][1], 3) + curve('M-14,-1 Q8,-1 26,-8', C['turban'][1], 3)
+                       + curve('M-4,-15 Q4,-6 -2,6', C['turban'][1], 2.6), sw=10)
+        # the turban: rolled, wrapped cloth over the brow; a knot of cloth at the back
+        turban = shape('M-31,-44 Q-37,-64 -3,-66 Q32,-66 34,-49 Q31,-45 14,-48 Q-8,-51 -27,-41 Z', 'turban', 'M-33,-44 Q-6,-41 10,-55 Q26,-58 36,-49 V-37 H-34 Z',
+                       curve('M-24,-52 Q-6,-62 22,-58') + curve('M-28,-46 Q-8,-58 26,-50') + curve('M-16,-63 Q-10,-54 -14,-47', C['turban'][1], 2.6)
+                       + stitch('M-20,-46 Q2,-52 26,-45', C['turbanhi'][0]), sw=11)
+        knot = shape(ell(-27, -47, 7, 7), 'turban', 'M-34,-45 H-20 V-37 H-34 Z', curve('M-31,-50 L-24,-44', INK, 2.2), sw=8)
         if mode == 'hurt':
-            eyes = eye(14, -26, 6, 7, shut=True) + eye(25, -26, 4.4, 6.5, shut=True)
-            brows = line(8, -37, 17, -34, INK, 4.5) + line(20, -34, 27, -37, INK, 4.5)
-            mouth = curve('M12,-13 Q16,-17 20,-13 Q24,-17 27,-14', INK, 3.5)
+            eyes = eye(14, -28, 6, 6, shut=True) + eye(25, -28, 4.4, 5.6, shut=True)
+            brows = line(8, -35, 17, -38, INK, 5) + line(20, -38, 28, -36, INK, 5)
         elif mode == 'shout':
-            eyes = eye(13, -26, 6, 6, look=2.4) + eye(24, -26.5, 4.4, 5.4, look=2, ember=True)
-            brows = line(7, -36, 18, -31.5, INK, 5.5) + line(19, -31.5, 28, -35, INK, 5)
-            mouth = (f'<path d="M12,-16 Q20,-19 26,-15 Q24,-6 17,-6 Q12,-8 12,-16 Z" fill="#5A1414" stroke="{INK}" '
-                     f'stroke-width="3.5" stroke-linejoin="round"/><path d="M13.5,-15 H25" stroke="#FFFDF4" stroke-width="2.5"/>')
+            eyes = eye(13, -28, 6.8, 7.2, look=2.4) + eye(24, -28.5, 5, 6.8, look=2)
+            brows = line(6, -38, 18, -33.5, INK, 6) + line(19, -33.5, 29, -37.5, INK, 5.5)
+        elif mode == 'blink':
+            eyes = line(8, -27, 18, -27, INK, 3.5) + line(21, -27, 28, -27, INK, 3.5)
+            brows = line(7, -35, 18, -33, INK, 5.5) + line(19, -33, 28, -35.5, INK, 5)
         else:
-            shut = mode == 'blink'
-            eyes = (eye(13, -26, 6, 7.5) if not shut else line(8, -25, 18, -25, INK, 3.5)) + (
-                eye(24, -26.5, 4.4, 6.8, ember=True) if not shut else line(21, -25, 27, -25, EMBER_DK, 3.5))
-            brows = line(7, -36, 18, -33, INK, 5) + line(19, -33, 28, -36, INK, 4.5)
-            mouth = line(15, -13, 23, -14, INK, 3.5)
-        return face + ear + hair + band + knot + nose + eyes + brows + mouth
+            eyes = eye(13, -27, 6.4, 6.6) + eye(24, -27.5, 4.7, 6)
+            brows = line(6, -37, 18, -33, INK, 6.5) + line(19, -33, 29, -37, INK, 6)
+        return face + side + litham + turban + knot + eyes + brows
 
     for m in ('idle', 'blink', 'shout', 'hurt'):
-        part(f'r_head_{m}', (-36, -64, 72, 72), head(m))
-    part('r_uarm_b', (-16, -14, 32, 50), shape(capsule(-8, -6, 8, 28, 8), 'ochre', 'M2,-8 H12 V30 H2 Z', curve('M-4,6 Q0,9 -3,13') + curve('M-8,20 H8')))
-    part('r_farm_b', (-16, -13, 32, 50),
-         shape(capsule(-7, -5, 7, 22, 7), 'skin', 'M2,-7 H10 V24 H2 Z')
-         + shape(capsule(-8, 6, 8, 14, 3), 'leather', '', stitch('M-6,10 H6', '#A8704A'), sw=7)
+        part(f'r_head_{m}', (-40, -68, 80, 80), head(m))
+
+    def sleeve_u(wide: float) -> str:
+        return f'M{-wide + 1},-6 Q0,-12 {wide - 1},-6 L{wide + 3},27 Q0,32 {-wide - 3},27 Z'
+    part('r_uarm_b', (-18, -16, 36, 52),
+         shape(sleeve_u(9), 'robe', 'M2,-10 H16 V34 H2 Z', curve('M-5,4 Q-3,12 -5,22') + curve('M-12,25 Q0,30 12,25', C['robe'][1], 2.4), sw=10))
+    part('r_farm_b', (-18, -13, 36, 52),
+         shape('M-8,-5 H8 L13,16 Q0,21 -13,16 Z', 'robe', 'M3,-7 H16 V22 H3 Z', curve('M-4,2 Q-2,8 -4,13'), sw=10)
+         + shape(capsule(-6, 14, 6, 21, 3), 'skin', '', '', sw=8)
          + shape(ell(0, 26, 8, 8), 'skin', 'M-10,28 H10 V36 H-10 Z', curve('M-3,22 L-3,27') + curve('M2,22 L2,27'), sw=10))
-    cracks = curve('M-3,2 L2,8 L-2,14 L3,20', EMBER, 3)
     part('r_uarm_f', (-18, -18, 36, 54),
-         shape(capsule(-8, -6, 8, 28, 8), 'char', 'M2,-8 H12 V30 H2 Z', cracks)
-         + shape('M-10,4 Q-10,-8 0,-8 Q10,-8 10,4 Q0,1 -10,4 Z', 'ochre', 'M-12,0 H12 V8 H-12 Z', curve('M-6,-3 Q0,-5 6,-3'), sw=9))
+         shape(sleeve_u(9.5), 'robe', 'M2,-10 H16 V34 H2 Z', curve('M-5,4 Q-3,12 -5,22') + curve('M-12,25 Q0,30 12,25', C['robe'][1], 2.4), sw=10))
     part('r_farm_f', (-18, -13, 36, 54),
-         shape(capsule(-8, -5, 8, 22, 8), 'char', 'M2,-7 H12 V24 H2 Z', curve('M-2,-2 L2,5 L-3,11', EMBER, 3))
-         + shape(capsule(-9, 10, 9, 19, 3), 'bronze', 'M-11,15 H11 V21 H-11 Z', rivet(-4, 14.5, 1.8, 'leather') + rivet(4, 14.5, 1.8, 'leather'), sw=8)
-         + shape(ell(0, 27, 9.5, 9), 'char', 'M-12,29 H12 V38 H-12 Z', curve('M-5,22 L0,27 L5,23', EMBER_HI, 2.5) + curve('M-6,31 Q0,33 6,31', INK, 2.4)))
+         shape('M-8,-5 H8 L13,16 Q0,21 -13,16 Z', 'robe', 'M3,-7 H16 V22 H3 Z', curve('M-4,2 Q-2,8 -4,13') + curve('M-12,13 Q0,18 12,13', C['robe'][1], 2.4), sw=10)
+         + shape(capsule(-6, 14, 6, 21, 3), 'skin', '', '', sw=8)
+         + shape(capsule(-8, 16, 8, 21, 2.5), 'leather', '', stitch('M-6,18.5 H6', '#A8704A'), sw=7)
+         + shape(ell(0, 27, 9, 8.6), 'skin', 'M-12,29 H12 V38 H-12 Z', curve('M-4,23 L-4,29') + curve('M2,23 L2,29') + curve('M-7,30 Q0,33 7,30', INK, 2.2)))
     part('r_glow', (-40, -40, 80, 80),
          '<defs><radialGradient id="g"><stop offset="0" stop-color="#FFB040" stop-opacity="0.9"/>'
          '<stop offset="0.4" stop-color="#FF6A20" stop-opacity="0.45"/><stop offset="1" stop-color="#FF4A10" stop-opacity="0"/>'
@@ -248,23 +271,38 @@ def rakan_gear() -> None:
 
 
 def armor_variants() -> dict[str, list[str]]:
-    """Each armor (src/data/armors.json) recolours Rakan's parts: cloak -> navy (cape, trousers, scarf, belt),
-    scarf -> red (brow band and its tails), leather -> leather. Base = the armor ramp's middle tone,
-    shade = its dark tone (one shade per colour)."""
+    """Each armor (src/data/armors.json) recolours Rakan's parts as a palette swap. Roles (hex in the parts -> armor ramp
+    [light, base, dark]): turban + litham + tail <- scarf, aba (the short cloak) <- cloak, sash <- leather (or the dark cloak
+    tone), boots and grips <- leather, the thobe <- the cloak ramp lightened toward cream so the robe always reads
+    against the pale back walls. Base = the ramp's middle tone, shade = its dark tone (one shade per colour)."""
     import shutil
     armors = json.loads((Path(__file__).resolve().parents[2] / 'src' / 'data' / 'armors.json').read_text(encoding='utf-8'))
     root = OUT / 'armor'
     shutil.rmtree(root, ignore_errors=True)
     out: dict[str, list[str]] = {}
     rakan_parts = [n for n in _parts if n.startswith('r_')]
+
+    def mix(a: str, b: str, t: float) -> str:
+        ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+        cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+        return '#' + ''.join(f'{round(x + (y - x) * t):02X}' for x, y in zip(ca, cb))
     for aid, a in armors.items():
         if not isinstance(a, dict) or aid == 'oathguard':
             continue
         swap = {}
-        for ramp, col in (('cloak', 'navy'), ('scarf', 'red'), ('leather', 'leather')):
-            if ramp in a:
-                swap[C[col][0]] = a[ramp][1]
-                swap[C[col][1]] = a[ramp][2]
+        if 'cloak' in a:
+            cl = a['cloak']
+            swap[C['aba'][0]], swap[C['aba'][1]] = cl[1], cl[2]
+            swap[C['abahi'][0]] = cl[0]
+            swap[C['robe'][0]] = mix(cl[0], C['robe'][0], 0.55)
+            swap[C['robe'][1]] = mix(cl[1], C['robe'][1], 0.45)
+            swap[C['sash'][0]], swap[C['sash'][1]] = (a['leather'][1], a['leather'][2]) if 'leather' in a else (cl[2], mix(cl[2], '#000000', 0.35))
+        if 'scarf' in a:
+            sc = a['scarf']
+            swap[C['turban'][0]], swap[C['turban'][1]] = sc[1], sc[2]
+            swap[C['turbanhi'][0]] = sc[0]
+        if 'leather' in a:
+            swap[C['leather'][0]], swap[C['leather'][1]] = a['leather'][1], a['leather'][2]
         if not swap:
             continue
         changed = []

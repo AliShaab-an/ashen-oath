@@ -1,0 +1,45 @@
+import Phaser from 'phaser';
+import { HD_PARTS, loadHdSkin } from './assets';
+import { RAKAN_RIG } from './characters';
+import { Rig, type RigCtx } from './rig';
+
+/**
+ * Rakan as a non-gameplay puppet for the menu and the shop: the same cutout rig as in the levels,
+ * posed with its idle (or any state) and an armor skin. The rig never touches gameplay.
+ */
+export class RakanPreview {
+  readonly rig: Rig;
+  private clock = Math.random() * 10;
+  private skin: string;
+
+  /** (x, y) = where his feet stand; k = size relative to the game (1 = life size). */
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    armor = 'oathguard',
+    k = 1,
+    private readonly state = 'idle',
+    private readonly ctx: RigCtx = { weapon: 'khopesh' },
+  ) {
+    this.rig = new Rig(scene, RAKAN_RIG, HD_PARTS);
+    this.rig.c.setPosition(x, y).setScale(RAKAN_RIG.scale * k);
+    this.skin = armor === 'oathguard' ? '' : armor;
+    if (this.skin) loadHdSkin(scene, armor); // skins other than the equipped one load when first shown
+    scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
+    this.rig.c.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this));
+  }
+
+  get container(): Phaser.GameObjects.Container {
+    return this.rig.c;
+  }
+
+  private update(_t: number, dtMs: number): void {
+    if (!this.rig.c.active) return;
+    this.clock += dtMs / 1000;
+    this.rig.setSkin(this.skin);
+    const { pose, fx } = RAKAN_RIG.pose(this.state, 0, this.clock, 1, { mode: '', carry: 'none', ...this.ctx });
+    this.rig.apply(pose, 1 - Math.exp(-dtMs / 1000 * 26), fx);
+    this.rig.tint(false, null);
+  }
+}

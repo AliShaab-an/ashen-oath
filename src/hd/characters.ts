@@ -623,7 +623,8 @@ function rakanPose(state: string, t: number, clock: number, ctx: RigCtx): PoseOu
   const tint = Number(ctx.tint ?? 0xffffff);
   out.fx = {
     heads: { ...base.heads, ...f.heads, weapon: WEAPON_PART[weapon] ?? 'r_khopesh' },
-    show: { ...base.show, ...f.show },
+    // the old curse's ember glow on the arm is gone (the part stays so the rig keeps its structure)
+    show: { ...base.show, ...f.show, glow: false },
     alpha: { ...base.alpha, ...f.alpha },
     scale: { ...base.scale, ...f.scale },
     tints: tint !== 0xffffff ? { weapon: tint } : undefined,
