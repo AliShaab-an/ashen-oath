@@ -133,6 +133,14 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **D6 · Trial rooms.** The Trial of the Sands draws from a pool of short rooms (an Ember Arena
   with waves plus six one-idea gauntlets). Each cleared room banks its gold and pays shards at
   once, so quitting never loses rewards.
+- **D8 · Rakan in the knight style (2026-12-07).** Rakan's sprites are now built from the "FREE Knight
+  2D Pixel Art v1.2" pack (free for game projects, credit appreciated, raw pack must not be
+  redistributed): plumed steel helm, red cape, blue shield, ~36 px tall. `scripts/art/rakan_knight.py`
+  assembles every animation from the pack (kept in the git-ignored `art-src/knight/`), strips the
+  baked swing smears (the game draws its own per-weapon slash effects) and writes 112x72 frames.
+  Armor skins repaint the red cloth, the blue shield and the gold trim. One look for every weapon
+  for now: the maul and javelins still show the knight's sword in the poses. Next: enemies and NPCs
+  in the same style.
 - **D7 · More detailed characters, original size (2026-12-05).** Rakan keeps his original size
   (~34 px, about 2 tiles; a 40 px version was tried and felt far too big on iPhone) but with a more
   readable design (light head-wrap, ember eye, pauldron, navy cape, red scarf, grey cursed arm).

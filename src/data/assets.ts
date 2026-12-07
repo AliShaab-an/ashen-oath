@@ -76,31 +76,32 @@ export interface CharArt {
 }
 
 export const RAKAN: CharArt = {
+  // Built from the FREE Knight 2D Pixel Art pack (scripts/art/rakan_knight.py): 112x72 frames.
   prefix: 'rakan',
-  fw: 80,
-  fh: 68,
-  pivotX: 34,
-  feetY: 67,
+  fw: 112,
+  fh: 72,
+  pivotX: 55,
+  feetY: 70,
   anims: {
-    idle: [6, 7],
+    idle: [14, 10],
     run: [8, 13],
     jump: [2, 10],
-    fall: [2, 10],
+    fall: [3, 10],
     land: [2, 16, 0],
     // Attack anims are frame-driven by the attack phases (see weapons.json), fps unused.
-    attack1: [4, 1, 0],
-    attack2: [4, 1, 0],
-    attack3: [5, 1, 0],
-    airattack: [4, 1, 0],
+    attack1: [7, 1, 0],
+    attack2: [7, 1, 0],
+    attack3: [10, 1, 0],
+    airattack: [7, 1, 0],
     dodge: [6, 22, 0],
     hurt: [2, 10, 0],
-    death: [8, 12, 0],
-    maul: [5, 1, 0],
-    throw: [4, 1, 0],
+    death: [14, 12, 0],
+    maul: [10, 1, 0],
+    throw: [7, 1, 0],
     ash: [6, 1, 0],
     hang: [2, 3],
     climb: [2, 1, 0],
-    // Phase 1 combat poses (frame-driven); one sheet per weapon family
+    // combat poses (frame-driven); one sheet per weapon family
     parry: [3, 1, 0],
     parry_maul: [3, 1, 0],
     parry_jav: [3, 1, 0],
