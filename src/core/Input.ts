@@ -32,7 +32,7 @@ export class Input {
   locked = false;
   /**
    * The Great Gate (2-9). 'pull': Rakan grips the gate, only the attack button counts (it is the mash);
-   * 'carry': jump, dash, specials and parry are disabled and the attack button throws. Presses of attack are
+   * 'carry': dash, specials and parry are disabled and the attack button throws. Presses of attack are
    * counted in `presses` (the scene reads and clears them) instead of reaching the hero.
    */
   carry: 'none' | 'pull' | 'carry' = 'none';
@@ -62,7 +62,7 @@ export class Input {
           this.down[a] = false;
           continue;
         }
-        const blocked = a === 'jump' || a === 'dash' || a === 'parry' || a === 'special' || a === 'ability1' || a === 'ability2' || a === 'swap';
+        const blocked = (a === 'jump' && this.carry === 'pull') || a === 'dash' || a === 'parry' || a === 'special' || a === 'ability1' || a === 'ability2' || a === 'swap';
         if (blocked || (this.carry === 'pull' && a !== 'up')) isDown = false;
       }
       if (isDown && !this.prevDown[a]) this.pressedAt[a] = now;

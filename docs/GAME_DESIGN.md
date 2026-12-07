@@ -90,7 +90,7 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   **Forked Strike** (two arcs hit two foes, arrows caught by it split in two and both go home). Found at the 2-8 shrine,
   forged in the shop (Flame Sayf: burn, Wind Sayf: swift). It reuses the khopesh pose art (a tinted slash), not new Rakan frames.
   **The Great Gate (2-9):** attacks, javelins and the maul bounce off it; UP (or standing still) grips it, mashing ATTACK
-  pulls until the chains burst; carrying it (slower, no jump/dash/special, ATTACK throws) blocks arrows and oil from the
+  pulls until the chains burst; carrying it (slower, no dash/special, ATTACK throws) blocks arrows and oil from the
   front; thrown inside the throw zone it flattens foes, smashes the cracked barricade and lands across the trench as a
   bridge. Input is `Input.carry` ('pull' | 'carry'); the scene counts attack presses in `Input.presses`.
   **Memories (World 2):** a small sandal, ember-scorched (2-3); a sling Nizar made from a palm rope (2-6); a note scratched
