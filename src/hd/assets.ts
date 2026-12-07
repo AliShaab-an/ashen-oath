@@ -45,7 +45,7 @@ export function queueHdAssets(load: Phaser.Loader.LoaderPlugin, armor?: string):
   if (armor) queueHdSkin(load, armor);
   for (const [name, p] of Object.entries(HD_PARTS))
     load.svg(`hd_${name}`, `${DIR}${name}.svg`, { width: p.w, height: p.h });
-  for (const name of ['bg_far', 'bg_near'])
+  for (const name of ['bg_far', 'bg_near', 'bg_desert_far', 'bg_desert_near'])
     load.svg(`hd_${name}`, `${DIR}${name}.svg`, { width: 1536, height: 864 });
   for (const [key, info] of Object.entries(HD_SHEETS))
     load.svg(`hd2_${key}`, `${DIR}${info.file}.svg`, { width: info.w, height: info.h });
@@ -65,6 +65,22 @@ export function skinTextures(textures: Phaser.Textures.TextureManager): void {
       textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
   const r = (reskin.all ??= new Reskin(textures));
-  for (const [key, info] of Object.entries(HD_SHEETS))
-    if (!key.startsWith('__')) r.sheet(key, `hd2_${key}`, info);
+  for (const [key, info] of Object.entries(HD_SHEETS)) {
+    if (key.startsWith('__')) continue;
+    if (info.hdOnly && !textures.exists(key) && textures.exists(`hd2_${key}`))
+      makeFrames(textures, key, info);
+    r.sheet(key, `hd2_${key}`, info);
+  }
+}
+
+/**
+ * HD-only sheets (art that never had a pixel version, like the desert decor): an empty texture
+ * with the sheet's frames at world size, so game code uses it like any sheet and the re-skin draws it.
+ */
+function makeFrames(textures: Phaser.Textures.TextureManager, key: string, info: SheetInfo): void {
+  const rows = Math.ceil(info.n / info.cols);
+  const tex = textures.createCanvas(key, info.fw * info.cols, info.fh * rows);
+  if (!tex) return;
+  for (let i = 0; i < info.n; i++)
+    tex.add(i, 0, (i % info.cols) * info.fw, Math.floor(i / info.cols) * info.fh, info.fw, info.fh);
 }

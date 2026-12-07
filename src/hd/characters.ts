@@ -1829,3 +1829,102 @@ function scorpionPose(state: string, t: number, clock: number): PoseOut {
     }
   }
 }
+
+// ---------------------------------------------------------------------------------- Carrion Swarm
+/**
+ * A carrion vulture. Its own pose language (not the bat's fast flapping): it glides on wide, slow
+ * wingbeats and banks; the wind-up rears back with talons forward; the attack is a folded-wing dive,
+ * talons first.
+ */
+export const VULTURE_RIG: RigSpec = {
+  scale: 0.3,
+  bones: [
+    { name: 'root', x: 0, y: 0 },
+    { name: 'hip', parent: 'root', x: 0, y: -40, tex: 'v_body' },
+    { name: 'wingB', parent: 'hip', x: -4, y: -8, tex: 'v_wing', back: true },
+    { name: 'tail', parent: 'hip', x: -24, y: 0, tex: 'v_tail' },
+    { name: 'legB', parent: 'hip', x: -2, y: 8, tex: 'v_leg', back: true },
+    { name: 'legF', parent: 'hip', x: 6, y: 8, tex: 'v_leg' },
+    { name: 'head', parent: 'hip', x: 24, y: -8, tex: 'v_head_idle' },
+    { name: 'wingF', parent: 'hip', x: 2, y: -8, tex: 'v_wing' },
+  ],
+  order: ['wingB', 'tail', 'legB', 'hip', 'legF', 'wingF', 'head'],
+  pose(state, t, clock): PoseOut {
+    const fx = (head = 'v_head_idle'): Fx => ({ heads: { head } });
+    switch (state) {
+      case 'windup': {
+        // rear back and up, wings raised high behind, talons thrust forward: the tell
+        const sh = Math.sin(clock * 30) * 2;
+        return {
+          pose: {
+            hipY: -10,
+            hipR: -26,
+            head: 14 + sh,
+            tail: 20,
+            wingF: 46,
+            wingB: 56,
+            legF: -70,
+            legB: -55,
+          },
+          fx: fx('v_head_atk'),
+          snap: 0.45,
+        };
+      }
+      case 'attack':
+        // the dive: pitched down, wings folded back, talons first
+        return {
+          pose: {
+            hipY: 4,
+            hipR: 38,
+            head: -20,
+            tail: -16,
+            wingF: 118,
+            wingB: 126,
+            legF: -96,
+            legB: -86,
+          },
+          fx: fx('v_head_atk'),
+          snap: 0.6,
+        };
+      case 'hurt':
+        return {
+          pose: { hipR: -36, head: 26, tail: 30, wingF: -40, wingB: -30, legF: 30, legB: 40 },
+          fx: fx('v_head_hurt'),
+          snap: 0.7,
+        };
+      case 'death':
+        return {
+          pose: {
+            hipY: 34 * t,
+            hipR: -120 * t,
+            head: 30,
+            tail: 20,
+            wingF: -60 + 40 * t,
+            wingB: -50,
+            legF: 50,
+            legB: 60,
+          },
+          fx: fx('v_head_hurt'),
+        };
+      default: {
+        // glide: a slow, wide beat (about one a second) and a lazy bank; the head scans below
+        const ph = clock * Math.PI * 2 * (state === 'move' ? 1.1 : 0.85);
+        const beat = Math.sin(ph);
+        return {
+          pose: {
+            hipY: -beat * 3,
+            hipR: Math.sin(clock * 0.9) * 6,
+            head: 8 + Math.sin(clock * 1.7) * 6,
+            tail: Math.sin(clock * 0.9) * 8,
+            wingF: -18 + beat * 16,
+            wingB: -8 + Math.sin(ph + 0.4) * 14,
+            legF: 40,
+            legB: 48,
+          },
+          fx: fx(),
+          snap: 1,
+        };
+      }
+    }
+  },
+};

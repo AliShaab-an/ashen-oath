@@ -18,6 +18,8 @@ export interface SheetInfo {
   g: number;
   w: number;
   h: number;
+  /** no pixel texture exists: the game makes an empty one with these frames */
+  hdOnly?: boolean;
 }
 
 type Frame = Omit<Phaser.Textures.Frame, 'setCropUVs'> &

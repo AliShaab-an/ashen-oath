@@ -617,6 +617,9 @@ def bg_near() -> None:
 
 
 if __name__ == '__main__':
+    import sys
+    sys.modules['hd_chars'] = sys.modules['__main__']  # one module: parts drawn elsewhere land in _parts
+    import hd_desert as desert  # noqa: E402
     import hd_world as world  # noqa: E402  (shares the helpers above)
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob('*.svg'):
@@ -632,6 +635,9 @@ if __name__ == '__main__':
     scorpion()
     bg_far()
     bg_near()
+    desert.bg_desert_far()
+    desert.bg_desert_near()
+    desert.vulture()
     sheets = world.world()
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / 'parts.json').write_text(json.dumps(_parts, indent=1), encoding='utf-8')

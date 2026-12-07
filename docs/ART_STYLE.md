@@ -4,7 +4,8 @@ This is the permanent art style. All art in the game must follow it, and `docs/G
 
 The values below are the ones the game is built with:
 - `scripts/art/hd_chars.py` draws the characters and backdrops.
-- `scripts/art/hd_world.py` draws terrain, props, effects and the HUD.
+- `scripts/art/hd_world.py` draws terrain (one generator, a theme per world), props, effects and the HUD.
+- `scripts/art/hd_desert.py` draws the generic desert: decor, lever, gate, backdrop and the Carrion Swarm.
 - `src/hd/` contains the renderer, the rigs and the texture re-skin.
 
 If you change a value here, change it in the code too, and the other way round.
@@ -91,6 +92,8 @@ Every colour has a **base** and exactly **one shadow tone**. The light comes fro
 | bronze | `#E2AE52` | `#A87830` | khopesh, shield, helmet, buckles |
 | gold | `#F2C440` | `#C08A1E` | Sayf al-Ahd's blade (same as the props gold) |
 | stone | `#857462` | `#5E5042` | the maul's head (same as the props stone) |
+| vulture feather | `#5A4232` | `#3E2C20` | Carrion Swarm body and wings |
+| vulture head | `#C2644E` | `#904234` | Carrion Swarm bald head and neck |
 | leather | `#5A3424` | `#3A2016` | belts, straps, grips |
 | wood | `#9C6A38` | `#6E4622` | bows, spear shafts |
 | rust | `#8E5A3A` | `#663C24` | the scorpion, loincloths |
@@ -119,13 +122,31 @@ Every colour has a **base** and exactly **one shadow tone**. The light comes fro
 | props: iron | `#5A5C66` | `#3C3E48` | |
 | props: plum (secret chests, Sefa) | `#6E4080` | `#4A2A5C` | |
 
+### World 1, the desert (built, generic: `scripts/art/hd_desert.py`)
+
+Reusable for the new World 1 (the Wells, the Hill, the Trench): no landmark of the old story.
+
+| Name | Base | Shade | Used for |
+|---|---|---|---|
+| terrain edge sandstone | `#B48A58` | `#8A6640` | also rocks and boulders (`sandstone`) |
+| terrain near rock | `#A27A4C` | `#7C5A36` | |
+| terrain deep rock | `#8E6A42` | `#6A4C2E` | |
+| mortar | `#3E2A18` | — | |
+| top lip | `#E2C690` | `#BFA06A` | |
+| sand drift | `#EED29A` | `#C9A868` | |
+| back wall blocks | `#C8B89A` | `#BCAC8E` | joints `#B0A084`, lines `#A49478`, alpha 0.72, no ink |
+| planks | wood | | lashed with rope bands (sand) instead of nails |
+| backdrop far (0.1) | sky `#E2C9A0` → `#EEDBB8` → `#F4E6C8` | | pale sun, mesas and ridges `#D2B892`, oasis town `#C4A986`, palms `#B8A07E`, fog `#F6EAD0` up to 65%; no outlines |
+| backdrop near (0.3) | dunes `#C9A574` / `#BC976A` | | palm silhouettes `#AE8A60`, battle-camp tents `#B89468`, pennants `#B07A5E`; fog `#F2E2C2` 15% → 55% |
+
+The level tint is laid over the desert backdrop at half strength (sunset levels stay warm). Desert decor (`deco_desert`, 40 × 80 cells, HD-only): date palms, tents, war banners, spear racks, jars, supplies, stakes, rocks, grass, dry shrubs, a camel skull, braziers, lanterns, hanging cloth and boulders. Only small props stand on planks.
+
 ### Other worlds (targets, to confirm when each is converted)
 
 Same rules, and the same INK and ember.
 
 | World | Terrain | Top lip | Back wall | Backdrop |
 |---|---|---|---|---|
-| World 1, desert (market, bridges, road) | sandstone `#B48A58` / `#8A6640` | `#E2C690` | sun-bleached `#C8B89A` | warm haze `#E8D2A8` → `#F4E6C8` |
 | World 1, temple | dark slate `#4A4E62` / `#363A4C` | gilded `#C8A060` | `#9A98A6` | cool fog |
 | World 2, valley | olive stone `#7A6A48` / `#5A4C34` | grass `#7E9A46` / `#5E7432` | mud brick `#B8A07A` | green-blue haze `#A8BCB0` → `#D8DCC8` |
 

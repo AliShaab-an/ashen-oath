@@ -68,6 +68,24 @@ TONES = {  # stone base, shade
     'd2': ('#4A382C', '#36281E'),
 }
 CAP, CAP_SH, SAND, SAND_SH = '#BE9C6A', '#957548', '#D8B47A', '#B08A52'
+SCRATCH = ('#8A6E54', '#6E5644')  # highlight scratch on edge stones, on deeper stones
+DEBRIS = '#8A7058'
+BACK = {'tone': ('#ACA79F', '#A39E96'), 'joint': '#99948C', 'line': '#8F8A83'}
+ROPE = False  # planks lashed with rope (desert) instead of nailed
+
+# terrain themes (docs/ART_STYLE.md section 4): the module globals above are swapped per theme
+THEMES = {
+    'tomb': {'suffix': '', 'files': ('terrain2', 'backwall2'), 'seed': 11,
+             'TONES': dict(TONES), 'MORTAR': MORTAR, 'CAP': CAP, 'CAP_SH': CAP_SH, 'SAND': SAND, 'SAND_SH': SAND_SH,
+             'SCRATCH': SCRATCH, 'DEBRIS': DEBRIS, 'BACK': BACK, 'ROPE': False},
+    # generic desert (World 1, "The Years of Light"): warm sandstone, pale worn lips, deep sand drifts,
+    # rope-lashed planks and a sun-bleached block wall
+    'desert': {'suffix': '_desert', 'files': ('terrain_desert', 'backwall_desert'), 'seed': 23,
+               'TONES': {'edge': ('#B48A58', '#8A6640'), 'd1': ('#A27A4C', '#7C5A36'), 'd2': ('#8E6A42', '#6A4C2E')},
+               'MORTAR': '#3E2A18', 'CAP': '#E2C690', 'CAP_SH': '#BFA06A', 'SAND': '#EED29A', 'SAND_SH': '#C9A868',
+               'SCRATCH': ('#D4B07C', '#B8925E'), 'DEBRIS': '#C49A62',
+               'BACK': {'tone': ('#C8B89A', '#BCAC8E'), 'joint': '#B0A084', 'line': '#A49478'}, 'ROPE': True},
+}
 
 
 def jit(rnd, a):
@@ -101,7 +119,7 @@ def stone(rnd, x0, y0, x1, y1, tone, lw=4.2, crack=0.3, chip=0.25):
             p.append((cx, min(cy, y1 - 2)))
         det += ln(p, INK, 2.4)
     if rnd.random() < 0.35:  # a little highlight scratch
-        det += ln([(x0 + 4, y0 + 4), (x0 + 4 + rnd.uniform(4, 9), y0 + 4)], '#8A6E54' if tone == 'edge' else '#6E5644', 2)
+        det += ln([(x0 + 4, y0 + 4), (x0 + 4 + rnd.uniform(4, 9), y0 + 4)], SCRATCH[0] if tone == 'edge' else SCRATCH[1], 2)
     return _stone_svg(d, base, sh, shade, det, lw)
 
 
@@ -206,7 +224,7 @@ def ttile(mask, corners, rnd, tone='edge'):
                      f'<path d="M{(a + b) / 2},{BAND - 2} Q{b - 4},{BAND - 2} {b - 1},{BAND - 1}" stroke="{SAND_SH}" stroke-width="2.5" fill="none"/>')
         for _ in range(rnd.choice((0, 1, 1, 2, 3))):
             px, rx = rnd.uniform(6, T - 6), rnd.uniform(2.5, 4.5)
-            body += f'<path d="{ell(px, BAND - 2.5, rx, rx * 0.7)}" fill="{rnd.choice((CAP, "#8A7058", SAND))}" stroke="{INK}" stroke-width="2.6"/>'
+            body += f'<path d="{ell(px, BAND - 2.5, rx, rx * 0.7)}" fill="{rnd.choice((CAP, DEBRIS, SAND))}" stroke="{INK}" stroke-width="2.6"/>'
     for bit, (cx, cy), need in ((1, (T, 0), n and e), (2, (T, T), s_ and e), (4, (0, T), s_ and w), (8, (0, 0), n and w)):
         if need and not (corners & bit):
             body += f'<circle cx="{cx}" cy="{cy}" r="{BAND + 3}" fill="{INK}"/>'
@@ -220,6 +238,10 @@ def plank(kind, rnd):
     grain = ''.join(ln([(x0 + 4, y + jit(rnd, 1)), (rnd.uniform(20, 44), y + jit(rnd, 1))], C['wood'][1], 2.2) for y in (10, 16))
     grain += ln([(rnd.uniform(26, 40), 13), (x1 - 4, 13 + jit(rnd, 1))], C['wood'][1], 2.2)
     nails = ''.join(f'<circle cx="{x}" cy="9" r="2.2" fill="{INK}"/>' for x in (12, 52) if x0 < x < x1)
+    if ROPE:  # lashed: two rope bands per board instead of nails
+        nails = ''.join(s(f'M{x - 3},2 H{x + 3} V26 H{x - 3} Z', 'sand', f'M{x},2 H{x + 4} V26 H{x} Z',
+                          ln([(x - 3, 9), (x + 3, 7)], INK, 1.6) + ln([(x - 3, 16), (x + 3, 14)], INK, 1.6) + ln([(x - 3, 23), (x + 3, 21)], INK, 1.6), sw=4)
+                        for x in (12, 52) if x0 < x < x1)
     out = shape(board, 'wood', f'M{x0 - 4},18 H{x1 + 4} V30 H{x0 - 4} Z', grain + nails, sw=BAND * 2 - 2)
     if kind in ('left', 'single'):
         out = shape('M10,20 L20,20 L13,44 L7,44 Z', 'wood', 'M15,18 H24 V46 H15 Z', sw=9) + out
@@ -230,22 +252,27 @@ def plank(kind, rnd):
 
 def backwall(rnd):
     """Back wall: big soft stones, low contrast, close to light fog (it never competes with gameplay)."""
-    tone = ('#ACA79F', '#A39E96')
-    out = f'<rect x="-4" y="-4" width="{T + 8}" height="{T + 8}" fill="#99948C"/>'
+    tone = BACK['tone']
+    out = f'<rect x="-4" y="-4" width="{T + 8}" height="{T + 8}" fill="{BACK["joint"]}"/>'
     y = -rnd.choice((0, 8, 16))
     while y < T:
         h = rnd.choice((24, 32, 40))
         x = -rnd.choice((0, 14, 28, 40))
         while x < T:
             w = rnd.choice((40, 52, 64))
-            out += stone(rnd, x + 1.4, y + 1.4, x + w - 1.4, y + h - 1.4, tone, lw=1.6, crack=0.04).replace(f'stroke="{INK}"', 'stroke="#8F8A83"')
+            out += stone(rnd, x + 1.4, y + 1.4, x + w - 1.4, y + h - 1.4, tone, lw=1.6, crack=0.04).replace(f'stroke="{INK}"', f'stroke="{BACK["line"]}"')
             x += w
         y += h
     return out
 
 
-def terrain():
-    rnd = random.Random(11)
+def terrain(theme='tomb'):
+    th = THEMES[theme]
+    g = globals()
+    for k in ('TONES', 'MORTAR', 'CAP', 'CAP_SH', 'SAND', 'SAND_SH', 'SCRATCH', 'DEBRIS', 'BACK', 'ROPE'):
+        g[k] = th[k]
+    rnd = random.Random(th['seed'])
+    tfile, bfile = th['files']
     canon = {}  # (mask, corners) -> variant ids
     cells = []
 
@@ -272,7 +299,7 @@ def terrain():
         body += (f'<clipPath id="{k}"><rect x="{-G}" y="{-G}" width="{CELL}" height="{CELL}"/></clipPath>'
                  f'<g transform="translate({cx},{cy})" clip-path="url(#{k})">{svg}</g>')
     W, H = cols * CELL, rows * CELL
-    (OUT / 'terrain2.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{body}</svg>', encoding='utf-8')
+    (OUT / f'{tfile}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{body}</svg>', encoding='utf-8')
     back = [backwall(rnd) for _ in range(12)]
     bb = ''
     for i, svg in enumerate(back):
@@ -280,10 +307,10 @@ def terrain():
         k = f'bc{i}'
         bb += (f'<clipPath id="{k}"><rect x="{-G}" y="{-G}" width="{CELL}" height="{CELL}"/></clipPath>'
                f'<g transform="translate({cx},{G})" clip-path="url(#{k})">{svg}</g>')
-    (OUT / 'backwall2.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{12 * CELL}" height="{CELL}" viewBox="0 0 {12 * CELL} {CELL}">{bb}</svg>', encoding='utf-8')
-    SHEETS['__terrain'] = {'file': 'terrain2', 'tile': T, 'margin': G, 'spacing': 2 * G, 'cols': cols, 'w': W, 'h': H,
+    (OUT / f'{bfile}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{12 * CELL}" height="{CELL}" viewBox="0 0 {12 * CELL} {CELL}">{bb}</svg>', encoding='utf-8')
+    SHEETS['__terrain' + th['suffix']] = {'file': tfile, 'tile': T, 'margin': G, 'spacing': 2 * G, 'cols': cols, 'w': W, 'h': H,
                            'blob': canon, 'interior': interior, 'planks': planks}
-    SHEETS['__backwall'] = {'file': 'backwall2', 'tile': T, 'margin': G, 'spacing': 2 * G, 'n': 12, 'w': 12 * CELL, 'h': CELL}
+    SHEETS['__backwall' + th['suffix']] = {'file': bfile, 'tile': T, 'margin': G, 'spacing': 2 * G, 'n': 12, 'w': 12 * CELL, 'h': CELL}
 
 
 # ============================================================================ props and pickups
@@ -768,7 +795,8 @@ def chain_tile():
 
 
 def world():
-    terrain()
+    terrain('desert')
+    terrain('tomb')  # last: the props below read the tomb globals
     sheet('coin', 16, 16, 4, coin)
     sheet('pot', 16, 16, 1, pot)
     sheet('crate', 14, 14, 1, crate)
@@ -788,6 +816,8 @@ def world():
     SHEETS['__chaintile'] = {'file': 'tile_trap_chain', 'w': 16, 'h': 32}
     sheet('chip', 4, 2, 1, chip)
     sheet('companions', 12, 10, 8, companion)
+    import hd_desert  # noqa: E402  (Stage 2B: desert decor, lever, gate)
+    hd_desert.sheets()
     sheet('heart', 12, 12, 1, heart)
     sheet('memories', 20, 20, 6, memories)
     sheet('door', 32, 48, 1, door)

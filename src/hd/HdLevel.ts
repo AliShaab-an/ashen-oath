@@ -11,6 +11,7 @@ import {
   RAKAN_RIG,
   SCORPION_RIG,
   SHIELD_RIG,
+  VULTURE_RIG,
 } from './characters';
 import { Reskin } from './reskin';
 import { Puppet, type RigCtx, type RigSpec, type Shadowed } from './rig';
@@ -46,9 +47,17 @@ const RIGS: Record<string, RigSpec> = {
   desert_jackal: JACKAL_RIG,
   sand_cobra: COBRA_RIG,
   dune_scorpion: SCORPION_RIG,
+  carrion_swarm: VULTURE_RIG,
 };
 const RIGGED =
-  /^(rakan_|sand_husk_|cursed_archer_|shieldbearer_|tomb_bat_|desert_jackal_|sand_cobra_|dune_scorpion_)/;
+  /^(rakan_|sand_husk_|cursed_archer_|shieldbearer_|tomb_bat_|desert_jackal_|sand_cobra_|dune_scorpion_|carrion_swarm_)/;
+
+/** Terrain themes with HD art: tileset + back wall sheet suffix and the two backdrop layers. */
+export type HdTheme = 'tomb' | 'desert';
+const THEMES: Record<HdTheme, { suffix: string; far: string; near: string }> = {
+  tomb: { suffix: '', far: 'hd_bg_far', near: 'hd_bg_near' },
+  desert: { suffix: '_desert', far: 'hd_bg_desert_far', near: 'hd_bg_desert_near' },
+};
 
 interface TerrainInfo {
   file: string;
@@ -76,10 +85,12 @@ export class HdLevel {
   /** level-local swaps (the fake-wall tile, blank character sheets), undone when the level ends */
   private local: Reskin;
 
-  /** terrain: this level's terrain theme has HD art */
+  /** theme: this level's terrain theme, if it has HD art (null = keep the pixel terrain); tint: the
+   *  level's colour, laid softly over the backdrop */
   constructor(
     private readonly h: HdHost,
-    readonly terrain: boolean,
+    readonly theme: HdTheme | null,
+    private readonly tint = 0xffffff,
   ) {
     const sc = h.scene;
     this.local = new Reskin(sc.textures);
@@ -102,27 +113,37 @@ export class HdLevel {
         this.local.frame(tex.get(name), 'hd2_blank', 0, 0, blank.width, blank.height);
     }
     h.dark()?.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    if (terrain) this.buildTerrain();
+    if (theme) this.buildTerrain(THEMES[theme]);
   }
 
-  private buildTerrain(): void {
+  private buildTerrain(th: (typeof THEMES)[HdTheme]): void {
     const sc = this.h.scene;
+    // half of the level tint (a sunset level stays warm, the haze stays light)
+    const soft = Phaser.Display.Color.Interpolate.ColorWithColor(
+      Phaser.Display.Color.ValueToColor(0xffffff),
+      Phaser.Display.Color.ValueToColor(this.tint),
+      100,
+      50,
+    );
+    const bgTint = Phaser.Display.Color.GetColor(soft.r, soft.g, soft.b);
     for (const o of this.h.pixelTerrain())
       (o as unknown as { setVisible(v: boolean): void }).setVisible(false);
     this.far = sc.add
-      .tileSprite(0, 0, GAME_W, GAME_H, 'hd_bg_far')
+      .tileSprite(0, 0, GAME_W, GAME_H, th.far)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.bg)
-      .setTileScale(1 / RENDER.scale);
+      .setTileScale(1 / RENDER.scale)
+      .setTint(bgTint);
     this.near = sc.add
-      .tileSprite(0, 0, GAME_W, GAME_H, 'hd_bg_near')
+      .tileSprite(0, 0, GAME_W, GAME_H, th.near)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.bg + 1)
-      .setTileScale(1 / RENDER.scale);
+      .setTileScale(1 / RENDER.scale)
+      .setTint(bgTint);
     this.h.dark()?.setAlpha(0.45);
-    const terr = HD_SHEETS['__terrain'] as unknown as TerrainInfo;
+    const terr = HD_SHEETS['__terrain' + th.suffix] as unknown as TerrainInfo;
     // the fake-wall tile (a frame of the pixel terrain) -> an HD stone tile, for this level only
     if (sc.textures.exists('terrain') && sc.textures.get('terrain').has('fw')) {
       const id = terr.interior.d1[0]!;
@@ -131,7 +152,7 @@ export class HdLevel {
       );
       this.local.frame(
         sc.textures.get('terrain').get('fw'),
-        'hd2___terrain',
+        'hd2___terrain' + th.suffix,
         terr.margin + (id % cols) * (terr.tile + terr.spacing),
         terr.margin + Math.floor(id / cols) * (terr.tile + terr.spacing),
         terr.tile,
@@ -149,7 +170,7 @@ export class HdLevel {
     });
     const ts = map.addTilesetImage(
       'hd_terrain',
-      'hd2___terrain',
+      'hd2___terrain' + th.suffix,
       terr.tile,
       terr.tile,
       terr.margin,
@@ -205,7 +226,7 @@ export class HdLevel {
     layer.setScale(1 / RENDER.scale).setDepth(DEPTH.tiles);
     // the back wall: same cells, one calm faded tone (no per-tile shading: it showed as squares)
     const back = this.h.back();
-    const bw = HD_SHEETS['__backwall'] as unknown as TerrainInfo;
+    const bw = HD_SHEETS['__backwall' + th.suffix] as unknown as TerrainInfo;
     if (back) {
       const bmap = sc.make.tilemap({
         tileWidth: bw.tile,
@@ -215,7 +236,7 @@ export class HdLevel {
       });
       const bts = bmap.addTilesetImage(
         'hd_back',
-        'hd2___backwall',
+        'hd2___backwall' + th.suffix,
         bw.tile,
         bw.tile,
         bw.margin,
@@ -241,10 +262,16 @@ export class HdLevel {
     const TILES: Record<string, string> = {
       trap_sand: 'hd2___sandtile',
       trap_chain: 'hd2___chaintile',
+      gate: 'hd2___gatetile',
     };
     for (const o of [...sc.children.list]) {
       if (!(o instanceof Phaser.GameObjects.TileSprite)) continue;
-      const hd = TILES[o.texture.key];
+      // a tiled sprite's own texture is its generated pattern canvas: the source is displayTexture
+      const hd =
+        TILES[
+          (o as unknown as { displayTexture?: Phaser.Textures.Texture }).displayTexture?.key ??
+            o.texture.key
+        ];
       if (!hd || !sc.textures.exists(hd)) continue;
       const twin = sc.add
         .tileSprite(o.x, o.y, o.width, o.height, hd)
