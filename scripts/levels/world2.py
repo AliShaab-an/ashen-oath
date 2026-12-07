@@ -524,7 +524,6 @@ def valley5() -> Map:
     m.ledge(x + 30, U - 4, 6, ONEWAY)
     m.enemy(POUR, x + 32, U - 4)
     r.pack(x, 46, U, [SPEAR, HOUND], 2)
-    m.obj('glimpse', x + 44, U - 1, talk='valley5_glimpse')
     m.chest(x + 38, U)
     x = r.shrine(14)
     x = r.climb(12, 15, 'tower stair 3')

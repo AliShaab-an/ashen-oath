@@ -45,7 +45,7 @@ export function queueHdAssets(load: Phaser.Loader.LoaderPlugin, armor?: string):
   if (armor) queueHdSkin(load, armor);
   for (const [name, p] of Object.entries(HD_PARTS))
     load.svg(`hd_${name}`, `${DIR}${name}.svg`, { width: p.w, height: p.h });
-  for (const name of ['bg_far', 'bg_near', 'bg_desert_far', 'bg_desert_near'])
+  for (const name of ['bg_far', 'bg_near', 'bg_desert_far', 'bg_desert_near', 'bg_valley_far', 'bg_valley_near', 'bg_valley_in_far', 'bg_valley_in_near'])
     load.svg(`hd_${name}`, `${DIR}${name}.svg`, { width: 1536, height: 864 });
   for (const [key, info] of Object.entries(HD_SHEETS))
     load.svg(`hd2_${key}`, `${DIR}${info.file}.svg`, { width: info.w, height: info.h });

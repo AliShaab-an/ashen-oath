@@ -1,5 +1,5 @@
 """World 2, stage 2 art (original, chunky style): the Gatekeeper mini-boss (64x56 frames, public/assets/enemies/gatekeeper),
-the battering ram (public/assets/props/ram.png, 2 frames 80x44) and Nizar's ember silhouette (props/nizar_glimpse.png).
+the battering ram (public/assets/props/ram.png, 2 frames 80x44).
 Run: python scripts/art/valley_stage2.py
 """
 from __future__ import annotations
@@ -176,9 +176,7 @@ if __name__ == '__main__':
         with style('knight'):
             save(sheet([f.render() for f in frames]), d / f'gatekeeper_{anim}.png')
     save(sheet([ram(0).render(), ram(1).render()]), OUT / 'props' / 'ram.png')
-    with style('knight'):
-        save(nizar().render(), OUT / 'props' / 'nizar_glimpse.png')
     # a quick preview
-    prev = [gk().render(), gk(lean=7, arm=(11, 2), pole=-20).render(), gk(lean=6, bash=1, shield=(3, 4)).render(), ram(0).render(), nizar().render()]
+    prev = [gk().render(), gk(lean=7, arm=(11, 2), pole=-20).render(), gk(lean=6, bash=1, shield=(3, 4)).render(), ram(0).render()]
     save(sheet(prev), Path(__file__).resolve().parents[2] / 'docs' / 'styletest' / 'valley_stage2.png')
     print('ok')

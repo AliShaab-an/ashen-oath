@@ -334,7 +334,6 @@ export const SHEETS: Sheet[] = [
   /** World 2 decoration (scripts/art/valley.py): 40x64 cells, bottom-anchored. */
   /** Stage 2 props: the battering ram (2 frames, 80x44) and Nizar's ember silhouette (scripts/art/valley_stage2.py). */
   { key: 'ram', path: 'props/ram.png', fw: 80, fh: 44 },
-  { key: 'nizar_glimpse', path: 'props/nizar_glimpse.png', fw: 20, fh: 34 },
   { key: 'deco_valley', path: 'props/deco_valley.png', fw: 40, fh: 64 },
   /** Sefa, the Lantern Keeper (scripts/art/npc.py) and the dialogue portraits. */
   { key: 'sefa', path: 'props/sefa_idle.png', fw: 40, fh: 48 },

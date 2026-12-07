@@ -14,6 +14,16 @@ import {
   VULTURE_RIG,
 } from './characters';
 import { Reskin } from './reskin';
+import {
+  CHAMPION_RIG,
+  EMBER_HOUND_RIG,
+  GATEKEEPER_RIG,
+  OIL_POURER_RIG,
+  RAIDER_RIG,
+  SIEGE_BRUTE_RIG,
+  SPEAR_GUARD_RIG,
+  WALL_ARCHER_RIG,
+} from './valley';
 import { Puppet, type RigCtx, type RigSpec, type Shadowed } from './rig';
 
 /**
@@ -48,15 +58,28 @@ const RIGS: Record<string, RigSpec> = {
   sand_cobra: COBRA_RIG,
   dune_scorpion: SCORPION_RIG,
   carrion_swarm: VULTURE_RIG,
+  pact_raider: RAIDER_RIG,
+  spear_guard: SPEAR_GUARD_RIG,
+  wall_archer: WALL_ARCHER_RIG,
+  oil_pourer: OIL_POURER_RIG,
+  ember_hound: EMBER_HOUND_RIG,
+  siege_brute: SIEGE_BRUTE_RIG,
+  gatekeeper: GATEKEEPER_RIG,
+  stone_helm_champion: CHAMPION_RIG,
 };
+/** Enemies whose sprite keys are not their id */
+const PREFIX: Record<string, string> = { stone_helm_champion: 'champion' };
 const RIGGED =
-  /^(rakan_|sand_husk_|cursed_archer_|shieldbearer_|tomb_bat_|desert_jackal_|sand_cobra_|dune_scorpion_|carrion_swarm_)/;
+  /^(rakan_|sand_husk_|cursed_archer_|shieldbearer_|tomb_bat_|desert_jackal_|sand_cobra_|dune_scorpion_|carrion_swarm_|pact_raider_|spear_guard_|wall_archer_|oil_pourer_|ember_hound_|siege_brute_|gatekeeper_|champion[23]?_)/;
 
 /** Terrain themes with HD art: tileset + back wall sheet suffix and the two backdrop layers. */
-export type HdTheme = 'tomb' | 'desert';
-const THEMES: Record<HdTheme, { suffix: string; far: string; near: string }> = {
-  tomb: { suffix: '', far: 'hd_bg_far', near: 'hd_bg_near' },
-  desert: { suffix: '_desert', far: 'hd_bg_desert_far', near: 'hd_bg_desert_near' },
+export type HdTheme = 'tomb' | 'desert' | 'valley' | 'valley_in';
+const THEMES: Record<HdTheme, { suffix: string; far: string; near: string; veil: boolean }> = {
+  tomb: { suffix: '', far: 'hd_bg_far', near: 'hd_bg_near', veil: true },
+  desert: { suffix: '_desert', far: 'hd_bg_desert_far', near: 'hd_bg_desert_near', veil: false },
+  // the valley keeps the level's own night veil and lamp light
+  valley: { suffix: '_valley', far: 'hd_bg_valley_far', near: 'hd_bg_valley_near', veil: false },
+  valley_in: { suffix: '_valley_in', far: 'hd_bg_valley_in_far', near: 'hd_bg_valley_in_near', veil: false },
 };
 
 interface TerrainInfo {
@@ -142,7 +165,7 @@ export class HdLevel {
       .setDepth(DEPTH.bg + 1)
       .setTileScale(1 / RENDER.scale)
       .setTint(bgTint);
-    this.h.dark()?.setAlpha(0.45);
+    if (th.veil) this.h.dark()?.setAlpha(0.45);
     const terr = HD_SHEETS['__terrain' + th.suffix] as unknown as TerrainInfo;
     // the fake-wall tile (a frame of the pixel terrain) -> an HD stone tile, for this level only
     if (sc.textures.exists('terrain') && sc.textures.get('terrain').has('fw')) {
@@ -321,7 +344,7 @@ export class HdLevel {
     for (const e of this.h.enemies()) {
       const r = RIGS[e.id];
       if (r && !this.puppets.has(e) && e.active)
-        this.puppets.set(e, new Puppet(sc, e, r, HD_PARTS, e.id));
+        this.puppets.set(e, new Puppet(sc, e, r, HD_PARTS, PREFIX[e.id] ?? e.id));
     }
     for (const [s, pup] of this.puppets) {
       if (pup.gone) {

@@ -4,7 +4,7 @@ This lists every asset still in the old pixel-art style, in the order to convert
 
 **The story changed** (see `docs/GAME_DESIGN.md`): World 1 will be rebuilt as "The Years of Light" (desert battles: the Wells, the Hill, the Trench). Only assets that survive the new story are converted; the rest are listed under **Postponed – old story** at the end.
 
-**Step 2 stages:** 2A leftovers + Rakan complete (**done**), 2B generic desert theme (**done**), 2C World 2 complete, 2D menus and screens.
+**Step 2 stages:** 2A leftovers + Rakan complete (**done**), 2B generic desert theme (**done**), 2C World 2 complete (**done**), 2D menus and screens.
 
 ## How conversion works
 
@@ -21,6 +21,7 @@ This lists every asset still in the old pixel-art style, in the order to convert
 - Arrows, fireballs, javelins, particles, all effects (slashes, sparks, poof, collect, ash).
 - HUD icons, weapon icons, the ash meter, the foreground silhouettes, the light pools, and the Fredoka font everywhere.
 - **Stage 2A:** the falling-stone chain (HD twin), chest and crate splinters, the four companions, the inked HUD (health bar, boss bar, finds panel, inscriptions, dialogue box, every `panel()`), inked enemy health bars; `icon_health` and `icon_star` removed.
+- **Stage 2C, World 2:** valley terrain (outdoor with grass lips, indoor with stone lips) and back walls, the outdoor and indoor backdrops, the 18-piece valley decor, Pact Raider, Spear Guard, Wall Archer, Oil Pourer, Ember Hound, Siege Brute, the Gatekeeper, the Stone-Helm Champion (3 phases), the battering ram, the Great Gate, the Shrine of the Oath, inked water, inked ram and gate meters. The Nizar glimpse was removed (map object, scene code, story lines, art) instead of converted.
 - **Stage 2B, the generic desert** (`scripts/art/hd_desert.py`, on in 1-4, 1-5, 1-8 and 1-9): sandstone tileset with rope-lashed planks, sun-bleached back wall, two hazy backdrop layers (mesas, an oasis town, dunes, palms, a battle camp), the desert decor sheet, the Carrion Swarm (vulture rig), the lever and the gate (HD twin). Tiled-sprite twins now match by the source texture, so the chain, sand pits and gate really draw in HD (in 2A they silently kept the pixel art).
 - **Stage 2A, Rakan complete:** maul, javelin and Sayf al-Ahd parts with their own poses (held, attack, throw, parry, plunge, dash), the Forked Strike with its twin ember trail, the cast pose, the Ash Strike blazing fist, a shield part and a block pose (for the new World 1), Great Gate pull, carry and heave poses, weapon-version tints, and all six armors as palette swaps of the rig parts (`hd/armor/<id>/`, loaded for the equipped armor only).
 
@@ -58,9 +59,9 @@ This lists every asset still in the old pixel-art style, in the order to convert
 | Carrion Swarm (vultures) | 1-4 onward | Flyer rig, swarm of 3–5 |
 | Lever, gate (`lever`, `gate`) | World 1 | Sheets |
 
-### 4. World 2, the Valley of Fortresses (2C, complete)
+### 4. World 2, the Valley of Fortresses — done (2C, complete)
 
-The Nizar glimpse is removed from World 2 in 2C (that thread no longer exists in the new story); it is not converted.
+The Nizar glimpse was removed from World 2 in 2C (that thread no longer exists in the new story); it was not converted.
 
 
 | Asset | Levels | Notes |

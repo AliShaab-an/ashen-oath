@@ -219,7 +219,7 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
   night lighting, oasis music/ambience, World 2 page on the level select (`ALL_LEVELS`), level **2-1 The Palm Road**
   (`scripts/levels/world2.py`).
 - **Stage 2 (done):** 2-2 Siege Camp (tent defence in waves), 2-3 First Fort (crossfire galleries), 2-4 Cisterns (dark, shallow water),
-  2-5 Tower Fort (Nizar's glimpse, the Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols; plank runs
+  2-5 Tower Fort (the Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols; plank runs
   bypass them), 2-7 Rams and Ramparts (escort the battering ram). Art: `scripts/art/valley_stage2.py`.
 - **Stage 3 (done):** 2-8 trial halls and the Sayf al-Ahd shrine, Forked Strike; 2-9 the Great Gate (grip, pull, carry, throw,
   bridge; `Input.carry`).

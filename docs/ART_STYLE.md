@@ -6,6 +6,7 @@ The values below are the ones the game is built with:
 - `scripts/art/hd_chars.py` draws the characters and backdrops.
 - `scripts/art/hd_world.py` draws terrain (one generator, a theme per world), props, effects and the HUD.
 - `scripts/art/hd_desert.py` draws the generic desert: decor, lever, gate, backdrop and the Carrion Swarm.
+- `scripts/art/hd_valley.py` draws World 2: the Pact's soldiers, the Gatekeeper, the Champion, the ram, the Great Gate, the shrine, the valley decor and the valley backdrops. Its rigs are in `src/hd/valley.ts`.
 - `src/hd/` contains the renderer, the rigs and the texture re-skin.
 
 If you change a value here, change it in the code too, and the other way round.
@@ -141,6 +142,29 @@ Reusable for the new World 1 (the Wells, the Hill, the Trench): no landmark of t
 
 The level tint is laid over the desert backdrop at half strength (sunset levels stay warm). Desert decor (`deco_desert`, 40 × 80 cells, HD-only): date palms, tents, war banners, spear racks, jars, supplies, stakes, rocks, grass, dry shrubs, a camel skull, braziers, lanterns, hanging cloth and boulders. Only small props stand on planks.
 
+### World 2, the Valley of Fortresses (built: `scripts/art/hd_valley.py`)
+
+| Name | Base | Shade | Used for |
+|---|---|---|---|
+| terrain edge stone | `#7A6A48` | `#5A4C34` | near rock `#6C5E40` / `#51442F`, deep rock `#5C503A` / `#443A2A`, mortar `#241C10` |
+| grass lip | `#7E9A46` | `#5E7432` | tufts `#92AE54` / `#6C8A3A` |
+| back wall (mud brick) | `#B8A07A` | `#AC9470` | joints `#9E8A68`, lines `#94805F`, alpha 0.72 |
+| indoor terrain (cisterns, citadel) | `#756548` | `#574A34` | worn stone lip `#A8996E` / `#85774F` (no grass), mortar `#1E170E` |
+| indoor back wall | `#9C8A68` | `#907E5E` | darker mud brick |
+| backdrop far | sky `#A8BCB0` → `#C4D0BE` → `#D8DCC8` | | ridge `#A6B4A0`, fortresses `#98A898`, a warm glow `#FFD9A0`; no outlines |
+| backdrop near | hills `#8FA38A` / `#869A82` | | palm silhouettes `#7A9078`, camps `#7E967E`, fire glow `#FFC880` |
+| indoor backdrop | haze `#9C927C` → `#C8BEA0` | | arches `#A49A84`, pillars `#8C8068`, banners `#9A7A62` |
+| Pact skin (cursed pallor) | `#8E9CB8` | `#66748F` | Raider, Oil Pourer, Archer faces, Brute |
+| armour cloth | `#46506E` | `#2E364E` | Spear Guard, Brute, Gatekeeper, Champion legs |
+| helm gold-orange | `#F0A838` | `#C07418` | Spear Guard, Gatekeeper helms and shield |
+| hide (hoods, leather) | `#7A4E34` | `#573523` | Raider, Archer, Pourer |
+| Raider mane | `#D4562A` | `#A03A1A` | |
+| hound hide | `#6A4434` | `#4A2C22` | Ember Hound, the Archer's bow |
+| steel | `#9AA0B0` | `#6E7488` | the Champion's helm, sword and gauntlets |
+| oil | `#2A2A3E` | `#1A1A2A` | the cauldron and the stream |
+
+Foes keep ember eyes and no whites. The Champion's three phases are the helm whole (phase 1), cracked with ember in the cracks (2), and split open to a pallid face with one ember eye (3); the shield and sword crack and burn from phase 2. Water (`addWater`) is a translucent body that darkens with depth, a wavy ink surface line with a pale highlight, and a thin mist.
+
 ### Other worlds (targets, to confirm when each is converted)
 
 Same rules, and the same INK and ember.
@@ -148,7 +172,6 @@ Same rules, and the same INK and ember.
 | World | Terrain | Top lip | Back wall | Backdrop |
 |---|---|---|---|---|
 | World 1, temple | dark slate `#4A4E62` / `#363A4C` | gilded `#C8A060` | `#9A98A6` | cool fog |
-| World 2, valley | olive stone `#7A6A48` / `#5A4C34` | grass `#7E9A46` / `#5E7432` | mud brick `#B8A07A` | green-blue haze `#A8BCB0` → `#D8DCC8` |
 
 ## 5. Backgrounds: fog and contrast
 

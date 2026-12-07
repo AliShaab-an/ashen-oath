@@ -85,6 +85,18 @@ THEMES = {
                'MORTAR': '#3E2A18', 'CAP': '#E2C690', 'CAP_SH': '#BFA06A', 'SAND': '#EED29A', 'SAND_SH': '#C9A868',
                'SCRATCH': ('#D4B07C', '#B8925E'), 'DEBRIS': '#C49A62',
                'BACK': {'tone': ('#C8B89A', '#BCAC8E'), 'joint': '#B0A084', 'line': '#A49478'}, 'ROPE': True},
+    # the Valley of Fortresses (World 2): olive stone, grass lips, mud-brick walls
+    'valley': {'suffix': '_valley', 'files': ('terrain_valley', 'backwall_valley'), 'seed': 37,
+               'TONES': {'edge': ('#7A6A48', '#5A4C34'), 'd1': ('#6C5E40', '#51442F'), 'd2': ('#5C503A', '#443A2A')},
+               'MORTAR': '#241C10', 'CAP': '#7E9A46', 'CAP_SH': '#5E7432', 'SAND': '#92AE54', 'SAND_SH': '#6C8A3A',
+               'SCRATCH': ('#9A8A64', '#7E7050'), 'DEBRIS': '#8A8A4E',
+               'BACK': {'tone': ('#B8A07A', '#AC9470'), 'joint': '#9E8A68', 'line': '#94805F'}, 'ROPE': False},
+    # indoors (cisterns, the citadel): the same olive stone with a worn stone lip and darker mud brick
+    'valley_in': {'suffix': '_valley_in', 'files': ('terrain_valley_in', 'backwall_valley_in'), 'seed': 53,
+                  'TONES': {'edge': ('#756548', '#574A34'), 'd1': ('#66583F', '#4D4130'), 'd2': ('#564B38', '#40382A')},
+                  'MORTAR': '#1E170E', 'CAP': '#A8996E', 'CAP_SH': '#85774F', 'SAND': '#B8AA7C', 'SAND_SH': '#948660',
+                  'SCRATCH': ('#948462', '#76694C'), 'DEBRIS': '#9A8C62',
+                  'BACK': {'tone': ('#9C8A68', '#907E5E'), 'joint': '#85754F', 'line': '#7A6A4C'}, 'ROPE': False},
 }
 
 
@@ -796,6 +808,8 @@ def chain_tile():
 
 def world():
     terrain('desert')
+    terrain('valley')
+    terrain('valley_in')
     terrain('tomb')  # last: the props below read the tomb globals
     sheet('coin', 16, 16, 4, coin)
     sheet('pot', 16, 16, 1, pot)
@@ -818,6 +832,8 @@ def world():
     sheet('companions', 12, 10, 8, companion)
     import hd_desert  # noqa: E402  (Stage 2B: desert decor, lever, gate)
     hd_desert.sheets()
+    import hd_valley  # noqa: E402  (Stage 2C: ram, Great Gate, shrine, valley decor)
+    hd_valley.sheets()
     sheet('heart', 12, 12, 1, heart)
     sheet('memories', 20, 20, 6, memories)
     sheet('door', 32, 48, 1, door)

@@ -81,8 +81,8 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
 - **World 2, The Valley of Fortresses - shipped (10 levels).** An oasis valley under a night sky, a chain of mudbrick
   fortresses held by Azhar's pact-bound forces (grey, ember-eyed soldiers, raiders, hounds; never a real people).
   Levels: 2-1 The Palm Road (night approach), 2-2 The Siege Camp (defend three tents in waves), 2-3 The First Fort
-  (crossfire galleries, deflect arrows), 2-4 The Cisterns (dark, shallow water), 2-5 The Tower Fort (Nizar's glimpse,
-  the Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols), 2-7 Rams and Ramparts (escort the ram),
+  (crossfire galleries, deflect arrows), 2-4 The Cisterns (dark, shallow water), 2-5 The Tower Fort (the
+  Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols), 2-7 Rams and Ramparts (escort the ram),
   2-8 The Shrine of the Oath (three trial halls; earn Sayf al-Ahd), 2-9 The Great Gate (grip, pull, carry, throw, bridge),
   2-10 The Stone-Helm Champion (the only level inside the citadel).
   New enemies (`enemies.json`, same telegraphed AI): Pact Raider (hops back from a swing), Spear Guard (long thrust,

@@ -165,7 +165,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private raidSpawns: { x: number; y: number }[] = [];
   private camp: { zone: Phaser.Geom.Rectangle; waves: number; wave: number; state: 'idle' | 'fight' | 'won'; pending: number; nextAt: number } | null = null;
   private ram: { s: Phaser.GameObjects.Sprite; hp: number; max: number; endX: number; done: boolean; heat: number; bar: Phaser.GameObjects.Graphics } | null = null;
-  private glimpses: { x: number; y: number; talk: string; done: boolean }[] = [];
   private waters: Phaser.Geom.Rectangle[] = [];
   private locks: { zone: Phaser.Geom.Rectangle; group: string; state: 'idle' | 'locked' | 'done'; foes: Enemy[] }[] = [];
   private throwZone: Phaser.Geom.Rectangle | null = null;
@@ -289,8 +288,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.raidSpawns = [];
     this.camp = null;
     this.ram = null;
-    this.glimpses = [];
-    this.glimpseImg = undefined;
     this.waters = [];
     this.locks = [];
     this.throwZone = null;
@@ -470,9 +467,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           this.ram = { s, hp: 10, max: 10, endX: Number(props.to ?? 0) * TILE, done: false, heat: 0, bar: this.add.graphics().setDepth(DEPTH.fx) };
           break;
         }
-        case 'glimpse':
-          this.glimpses.push({ x, y, talk: String(props.talk ?? ''), done: save.data.story.includes(String(props.talk ?? '')) });
-          break;
         case 'coin':
           this.coinsPlaced.push(new Coin(this, x, y - 8));
           break;
@@ -673,8 +667,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         rakan: () => ({ weapon: this.player.weaponId, mode: this.player.mode, carry: this.controls.carry, tint: version(this.player.weaponId).tint }),
         enemies: () => this.enemies,
       },
-      this.terrainRow === 0 && this.level.bg === 'underground' ? 'tomb' : this.terrainRow === 1 && this.level.bg === 'desert' ? 'desert' : null,
-      this.level.bg === 'desert' ? this.level.tint : 0xffffff,
+      this.hdTheme(),
+      this.terrainRow === 0 ? 0xffffff : this.level.tint,
     );
     this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
@@ -780,6 +774,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   /** dark foreground silhouettes (underground levels) */
   private fgImgs: Phaser.GameObjects.Image[] = [];
   private terrainRow = 0;
+
+  /** The HD terrain theme of this level (docs/ART_CONVERSION_PLAN.md lists the ones still to do). */
+  private hdTheme(): 'tomb' | 'desert' | 'valley' | 'valley_in' | null {
+    const under = this.level.bg === 'underground';
+    if (this.terrainRow === 0 && under) return 'tomb';
+    if (this.terrainRow === 1 && this.level.bg === 'desert') return 'desert';
+    if (this.terrainRow === 3) return under ? 'valley_in' : 'valley';
+    return null;
+  }
   /** Material kind per cell (0 masonry, 1 rock, 2 pillar, 3 one-way wood). */
   private kinds = new Uint8Array(0);
   private fake = new Set<number>();
@@ -817,7 +820,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.controls.locked = false;
     this.controls.reset();
     for (const n of this.npcs) if (n.talk === id) n.markSeen();
-    if (this.glimpses.some((g) => g.talk === id)) this.fadeGlimpse();
     if (id === 'valley10_end') this.time.delayedCall(500, () => this.complete());
     if (!save.data.story.includes(id)) {
       save.data.story.push(id);
@@ -938,9 +940,22 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   /** Slow wading in shallow water (the cisterns) and a gentle shimmer. */
   private addWater(x: number, y: number, w: number, h: number): void {
-    this.add.rectangle(x, y, w, h, 0x2a6aa8, 0.38).setOrigin(0).setDepth(DEPTH.player + 1);
-    const top = this.add.rectangle(x, y, w, 2, 0xa8e4ff, 0.75).setOrigin(0).setDepth(DEPTH.player + 1);
-    this.tweens.add({ targets: top, alpha: { from: 0.45, to: 0.9 }, duration: 700 + (x % 5) * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // inked water (docs/ART_STYLE.md): a translucent body that darkens with depth, a wavy ink surface line
+    // with a pale highlight under it, and a soft mist on top
+    const d = DEPTH.player + 1;
+    const body = this.add.graphics().setDepth(d);
+    body.fillStyle(0x2f7fb8, 0.3).fillRect(x, y + 2, w, h - 2);
+    body.fillStyle(0x1c5a94, 0.22).fillRect(x, y + h * 0.5, w, h * 0.5);
+    const surface = this.add.graphics().setDepth(d);
+    const wave = (yy: number): Phaser.Math.Vector2[] => {
+      const pts: Phaser.Math.Vector2[] = [];
+      for (let px = 0; px <= w; px += 4) pts.push(new Phaser.Math.Vector2(x + px, yy + Math.sin((x + px) * 0.35) * 0.9));
+      return pts;
+    };
+    surface.lineStyle(3.2, 0x120e14, 0.9).strokePoints(wave(y + 1), false);
+    surface.lineStyle(1.6, 0xa8e4ff, 0.95).strokePoints(wave(y + 1), false);
+    const mist = this.add.rectangle(x, y - 3, w, 5, 0xe4f4ff, 0.22).setOrigin(0).setDepth(d);
+    this.tweens.add({ targets: [surface, mist], alpha: { from: 0.7, to: 1 }, duration: 700 + (x % 5) * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.waters.push(new Phaser.Geom.Rectangle(x, y, w, h));
   }
 
@@ -1110,8 +1125,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     else r.s.clearTint();
     // health bar over the ram
     r.bar.clear();
-    r.bar.fillStyle(0x0e101c, 0.8).fillRect(r.s.x - 22, r.s.y - 50, 44, 5);
-    r.bar.fillStyle(r.hp <= 3 ? 0xff6e28 : 0xffc060, 1).fillRect(r.s.x - 21, r.s.y - 49, Math.max(0, (42 * r.hp) / r.max), 3);
+    this.inkBar(r.bar, r.s.x - 22, r.s.y - 50, 44, 5, r.hp / r.max, r.hp <= 3 ? 0xff6e28 : 0xffc060);
     if (r.s.x >= r.endX) {
       r.done = true;
       r.bar.clear();
@@ -1124,26 +1138,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     }
   }
 
-  // --- Nizar's glimpse (2-5)
-
-  private glimpseImg?: Phaser.GameObjects.Image;
-
-  private updateGlimpse(): void {
-    const p = this.player;
-    for (const g of this.glimpses) {
-      if (g.done || p.dead || this.talking || this.state !== 'play') continue;
-      if (Math.abs(p.x - g.x) > 150 || Math.abs(p.y - g.y) > 140) continue;
-      g.done = true;
-      const img = this.add.image(g.x, g.y, 'nizar_glimpse').setOrigin(0.5, 1).setDepth(DEPTH.props + 2).setAlpha(0);
-      const halo = this.add.image(g.x, g.y - 16, 'glow').setTint(0xff6e28).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setScale(0.8).setDepth(DEPTH.props + 1);
-      this.tweens.add({ targets: [img, halo], alpha: { from: 0, to: 1 }, duration: 700 });
-      this.lamps.push({ x: g.x, y: g.y - 16, r: 60 });
-      this.glimpseImg = img;
-      sfx('alert');
-      this.time.delayedCall(900, () => this.beginTalk(g.talk));
-    }
-  }
-
   /** Wading: shallow water slows Rakan a little. */
   private updateWater(): void {
     if (!this.waters.length) return;
@@ -1151,15 +1145,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (!p.grounded || p.dead) return;
     if (this.waters.some((w) => w.contains(p.x, p.y - 4))) p.arcade.setVelocityX(p.arcade.velocity.x * 0.94);
   }
-
-  private fadeGlimpse(): void {
-    const img = this.glimpseImg;
-    if (!img) return;
-    this.glimpseImg = undefined;
-    this.feel.burst('embers', img.x, img.y - 16, 20);
-    this.tweens.add({ targets: img, alpha: 0, duration: 600, onComplete: () => img.destroy() });
-  }
-
 
   // ------------------------------------------------------------------ World 2 finale (stages 3 and 4)
 
@@ -1272,8 +1257,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       }
       this.armGlow.setScale(0.5 + g.meter / 120);
       g.bar.clear();
-      g.bar.fillStyle(0x0e101c, 0.85).fillRect(g.x - 40, g.y - 124, 80, 7);
-      g.bar.fillStyle(g.meter > 70 ? 0xffe0a0 : 0xff6e28, 1).fillRect(g.x - 39, g.y - 123, Math.min(78, (78 * g.meter) / 100), 5);
+      this.inkBar(g.bar, g.x - 40, g.y - 124, 80, 7, g.meter / 100, g.meter > 70 ? 0xffe0a0 : 0xff6e28);
       if (g.meter >= 100) this.tearGate();
       return;
     }
@@ -2338,7 +2322,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.updateLocks();
     this.updateGreatGate(dt);
     this.updateRam(dt);
-    this.updateGlimpse();
     this.updateWater();
     this.updateCrumbles();
     if (this.state === 'play') this.updateWorldChecks(dt);
@@ -2352,6 +2335,14 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private hpBars!: Phaser.GameObjects.Graphics;
 
   /** Health bars over hurt / alert enemies (the boss has its own bar in the HUD). */
+  /** A small inked meter (docs/ART_STYLE.md section 10): ink rim, rounded dark trough, flat fill. */
+  private inkBar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, f: number, color: number): void {
+    g.fillStyle(0x120e14, 0.95).fillRoundedRect(x - 1.5, y - 1.5, w + 3, h + 3, (h + 3) / 2);
+    g.fillStyle(0x2a1a22, 1).fillRoundedRect(x, y, w, h, h / 2);
+    const fw = Math.max(0, Math.min(1, f)) * w;
+    if (fw > 1) g.fillStyle(color, 1).fillRoundedRect(x, y, fw, h, h / 2);
+  }
+
   private drawEnemyBars(): void {
     const g = this.hpBars;
     g.clear();

@@ -229,16 +229,19 @@ export class Puppet {
   readonly rig: Rig;
   private clock = Math.random() * 10;
   private lastState = '';
+  /** `<prefix><variant>_<state>`: a boss's phases are variants (champion, champion2, champion3) */
+  private readonly keyRe: RegExp;
 
   constructor(
     scene: Phaser.Scene,
     readonly sprite: Shadowed,
     spec: RigSpec,
     parts: Record<string, PartInfo>,
-    private readonly prefix: string,
+    prefix: string,
     /** extra game state for the pose (see RigCtx) */
     private readonly ctx: () => RigCtx = () => ({}),
   ) {
+    this.keyRe = new RegExp(`^${prefix}([0-9]*)_(.+)$`);
     this.rig = new Rig(scene, spec, parts);
     (sprite as unknown as { willRender: () => boolean }).willRender = () => false;
   }
@@ -252,11 +255,16 @@ export class Puppet {
     this.clock += dt;
     const [key = '', skin = ''] = s.texture.key.split('@');
     this.rig.setSkin(skin);
-    const state = key.startsWith(this.prefix + '_') ? key.slice(this.prefix.length + 1) : 'idle';
+    const m = this.keyRe.exec(key);
+    const state = m ? m[2]! : 'idle';
+    const variant = m ? m[1]! : '';
     const frames = Math.max(1, s.texture.frameTotal - 1);
     const idx = Number(s.frame.name) || 0;
     const t = frames > 1 ? idx / (frames - 1) : 1;
-    const { pose, fx, snap } = this.rig.spec.pose(state, t, this.clock, frames, this.ctx());
+    const { pose, fx, snap } = this.rig.spec.pose(state, t, this.clock, frames, {
+      ...this.ctx(),
+      variant,
+    });
     const k = state !== this.lastState && snap ? snap : 1 - Math.exp(-dt * 26);
     this.lastState = state;
     this.rig.apply(pose, k, fx);
