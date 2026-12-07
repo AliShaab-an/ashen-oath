@@ -68,10 +68,22 @@ export class Rig {
   private byName = new Map<string, Bone>();
   private cur: Pose = {};
 
-  constructor(scene: Phaser.Scene, readonly spec: RigSpec, parts: Record<string, PartInfo>) {
+  constructor(
+    scene: Phaser.Scene,
+    readonly spec: RigSpec,
+    parts: Record<string, PartInfo>,
+  ) {
     this.c = scene.add.container(0, 0);
     for (const def of spec.bones) {
-      const b: Bone = { def, p: def.parent ? this.bones.indexOf(this.byName.get(def.parent)!) : -1, a: 0, wx: 0, wy: 0, wa: 0, tint: def.back ? BACK_TINT : 0xffffff };
+      const b: Bone = {
+        def,
+        p: def.parent ? this.bones.indexOf(this.byName.get(def.parent)!) : -1,
+        a: 0,
+        wx: 0,
+        wy: 0,
+        wa: 0,
+        tint: def.back ? BACK_TINT : 0xffffff,
+      };
       if (def.tex) {
         const pi = parts[def.tex]!;
         b.img = scene.add.image(0, 0, `hd_${def.tex}`).setOrigin(pi.ox, pi.oy);
@@ -154,7 +166,8 @@ function mul(a: number, b: number): number {
 /** Linear mix of two poses. */
 export function mix(a: Pose, b: Pose, f: number): Pose {
   const out: Pose = {};
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * f;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+    out[k] = (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * f;
   return out;
 }
 
@@ -213,7 +226,11 @@ export class Puppet {
     this.rig.apply(pose, k, fx);
     const c = this.rig.c;
     const sc = this.rig.spec.scale;
-    c.setPosition(s.x, s.y).setScale(s.flipX ? -sc : sc, sc).setDepth(s.depth).setAlpha(s.alpha).setVisible(s.visible);
+    c.setPosition(s.x, s.y)
+      .setScale(s.flipX ? -sc : sc, sc)
+      .setDepth(s.depth)
+      .setAlpha(s.alpha)
+      .setVisible(s.visible);
     this.rig.tint(s.tintFill, s.isTinted ? s.tintTopLeft : null);
   }
 

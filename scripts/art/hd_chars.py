@@ -1,4 +1,4 @@
-"""HD cartoon style test: vector art for public/assets/styletest_hd/ (key 0 in level 1-1, dev only).
+"""Ashen Oath art (the final style, see docs/ART_STYLE.md): vector characters for public/assets/hd/.
 
 Round 1 (2026-12-07): Rakan, Sand Husk, Cursed Archer as cutout rigs, a tomb tileset, two foggy layers.
 Round 2 (2026-12-07): everything visible in 1-1 in ONE style. Interior line work on every character
@@ -11,14 +11,15 @@ Our own characters and palette (sand/ochre, bone, deep blue-black, ember red); n
 traced from any reference. Character parts: SVG at 4x world scale, pivot = SVG origin (parts.json).
 World sheets: same frames as the pixel textures, in a grid (sheets.json).
 
-usage: python scripts/art/styletest_hd.py
+usage: python scripts/art/hd_chars.py   (also writes everything in hd_world.py)
 """
 import json
 import math
 import random
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'styletest_hd'
+OUT = Path(__file__).resolve().parents[2] / 'public' / 'assets' / 'hd'
+DATA = Path(__file__).resolve().parents[2] / 'src' / 'hd'
 
 INK = '#120E14'  # the one outline colour
 SW = 13  # character outline (under the fill: 6.5 HD px = 1.6 world px show outside)
@@ -529,7 +530,7 @@ def bg_near() -> None:
 
 
 if __name__ == '__main__':
-    import styletest_hd_world as world  # noqa: E402  (shares the helpers above)
+    import hd_world as world  # noqa: E402  (shares the helpers above)
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob('*.svg'):
         old.unlink()
@@ -544,6 +545,7 @@ if __name__ == '__main__':
     bg_far()
     bg_near()
     sheets = world.world()
-    (OUT / 'parts.json').write_text(json.dumps(_parts, indent=1), encoding='utf-8')
-    (OUT / 'sheets.json').write_text(json.dumps(sheets, indent=1), encoding='utf-8')
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / 'parts.json').write_text(json.dumps(_parts, indent=1), encoding='utf-8')
+    (DATA / 'sheets.json').write_text(json.dumps(sheets, indent=1), encoding='utf-8')
     print(len(_parts), 'parts,', len(sheets), 'sheets ->', OUT)

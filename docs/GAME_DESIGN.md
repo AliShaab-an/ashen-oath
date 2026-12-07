@@ -1,5 +1,8 @@
 # Ashen Oath — Game Design
 
+> **All art must follow [docs/ART_STYLE.md](ART_STYLE.md).** (The HD ink style; what is still to
+> convert is in [ART_CONVERSION_PLAN.md](ART_CONVERSION_PLAN.md).)
+
 > **Source of truth.** This document defines what the game is. Every phase in
 > [ROADMAP.md](ROADMAP.md) follows it. If code, the roadmap, or an older note disagrees
 > with this file, this file wins. Change the design here first, then update the roadmap.
@@ -185,3 +188,8 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   (hand-drawn stone terrain and faded back walls, every prop, decor piece, trap, pickup, effect,
   HUD icon, the Fredoka font, rigs for all seven 1-1 enemy types); pixel textures are re-pointed at
   HD sheets frame by frame. Report: docs/styletest_hd/round2/README.md.
+- **D17 · The HD ink style is the final art style (2026-12-07).** Locked in from the D16 test: the
+  game always renders at 4x with every camera zoomed 4x (world units, physics, levels and hitboxes
+  unchanged), characters are cutout rigs, every texture with HD art is re-pointed at it at boot, and
+  text is Fredoka. The old pixel art only remains for assets not converted yet. Rules and exact values:
+  [ART_STYLE.md](ART_STYLE.md); order of the remaining work: [ART_CONVERSION_PLAN.md](ART_CONVERSION_PLAN.md).

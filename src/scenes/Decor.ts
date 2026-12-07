@@ -184,8 +184,8 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
   const worldW = W * TILE;
   for (let x = rnd.between(80, 200); x < worldW; x += rnd.between(220, 420)) {
     const r = scene.add.image(x, 30, 'ray').setOrigin(0.5, 0).setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(0.85, 1).setDepth(DEPTH.deco - 3);
-    r.setScale(rnd.realInRange(1.4, 2.4), rnd.realInRange(1.1, 1.5)).setAngle(rnd.realInRange(-10, 10)).setAlpha(0.22);
-    scene.tweens.add({ targets: r, alpha: { from: 0.12, to: 0.28 }, duration: rnd.between(2400, 4200), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    r.setScale(rnd.realInRange(1.4, 2.4), rnd.realInRange(1.1, 1.5)).setAngle(rnd.realInRange(-10, 10)).setAlpha(0.14);
+    scene.tweens.add({ targets: r, alpha: { from: 0.07, to: 0.16 }, duration: rnd.between(2400, 4200), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
   // dust motes drifting through the light
   const dust = scene.add.particles(0, 0, 'particles', {

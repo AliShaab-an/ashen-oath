@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { queueHdAssets, skinTextures } from '../hd/assets';
 import { initServices, services } from '../ads/services';
 import { GAME_H, GAME_W } from '../core/depth';
 import { save } from '../core/Save';
@@ -33,6 +34,7 @@ export class BootScene extends Phaser.Scene {
     for (const set of Object.values(BACKGROUNDS)) for (const b of set) this.load.image(b.key, b.path);
     for (const s of SHEETS) this.load.spritesheet(s.key, s.path, { frameWidth: s.fw, frameHeight: s.fh });
     for (const l of [...ALL_LEVELS, ...TRIAL_ROOMS]) this.load.tilemapTiledJSON(l.id, `maps/${l.map}`);
+    queueHdAssets(this.load);
   }
 
   create(): void {
@@ -66,6 +68,7 @@ export class BootScene extends Phaser.Scene {
         c.refresh();
       }
     }
+    skinTextures(this.textures); // pixel textures that have HD art now draw it (src/hd)
     // iOS / Safari: resume audio inside the first touch, click or key
     const unlock = (): void => unlockAudio();
     window.addEventListener('touchend', unlock, { passive: true });

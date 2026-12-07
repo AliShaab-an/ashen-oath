@@ -75,7 +75,7 @@ export class Tablet extends Phaser.GameObjects.Image {
 export function torch(scene: Phaser.Scene, x: number, y: number): void {
   scene.add.sprite(x, y, 'torch').setDepth(DEPTH.deco).play({ key: 'torch_burn', startFrame: Phaser.Math.Between(0, 3) });
   const glow = scene.add.image(x, y - 4, 'glow').setDepth(DEPTH.deco - 1).setBlendMode(Phaser.BlendModes.ADD);
-  glow.setTint(0xff6e28).setAlpha(0.45).setScale(1.6);
+  glow.setTint(0xff8a3c).setAlpha(0.45).setScale(1.25);
   scene.tweens.add({
     targets: glow,
     alpha: { from: 0.32, to: 0.5 },

@@ -6,6 +6,8 @@
 | --- | --- | --- | --- | --- |
 | **Cave and Desert Tileset (1.0)** — `public/assets/tiles/foozle/` | Brick tiles (via `tilesets/ashen_desert.png`), underground and desert parallax backgrounds, wall torches, spikes | Baldur (commissioned by Foozle, distributed by Foozle) | https://www.foozle.io / https://foozlecc.itch.io/ | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) — attribution not required |
 | **pixelfx** effects library — sheets in `public/assets/fx/fx_slash*.png`, `fx_spark_ember.png`, `fx_death_poof.png`, `fx_collect.png` | Khopesh slash arcs, hit sparks, death poof, coin collect burst (rendered from `melee/sword-slash`, `impacts/hit-spark`, `spawn/poof`, `pickups/collect-burst`, recoloured to the game palette) | Patch and Hugo Duprez (Sprite Fusion) | https://github.com/patch-gg/pixelfx | MIT — Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez |
+| **`public/assets/hd/`** (the HD ink art: characters, terrain, props, effects, HUD) | The game's art style (`docs/ART_STYLE.md`) | Original assets made for this game (`scripts/art/hd_chars.py`, `hd_world.py`) | — | Original — owned by the project author |
+| **Fredoka** font — `public/assets/hd/fonts/Fredoka.ttf` | All in-game text | The Fredoka Project Authors | https://github.com/google/fonts/tree/main/ofl/fredoka | SIL Open Font License 1.1 (`public/assets/hd/fonts/OFL.txt`) |
 | **`public/assets/hero/rakan/`** | Rakan, the hero (all animations) | Original assets made for this game (`scripts/art/rakan.py`) | — | Original — owned by the project author |
 | **`public/assets/enemies/`** (`sand_husk`, `cursed_archer`, `shieldbearer`, `dune_scorpion`, `carrion_swarm`, `hollow_warden`) | All enemies and the boss (both phases) | Original assets made for this game (`scripts/art/enemies.py`, `enemies2.py`, `warden.py`) | — | Original — owned by the project author |
 | **`public/assets/props/`** | Pot, Oath stele (checkpoint), inscription tablet, tomb door, weapon shrines, lever, gate, crumbling block, heart, weapon icons | Original assets made for this game (`scripts/art/props.py`) | — | Original — owned by the project author |
@@ -33,7 +35,5 @@ using system fonts to make static images, but confirm it for your case or swap `
 | Warrior — `public/assets/hero/*.png` | fixels | Previous hero, replaced by the original Rakan. License/link never confirmed. |
 | Mummy — `public/assets/enemies/mummy/` | raincstudios | Previous Sand Husk. License/link never confirmed. |
 | Free desert enemies — `public/assets/enemies/craftpix/` | CraftPix | Old scorpion / vulture art, replaced by original sprites. https://craftpix.net/file-licenses/ |
-| HD style test — `public/assets/styletest_hd/` | Original (`scripts/art/styletest_hd.py`) | Dev-only art test (key 0 in level 1-1). |
-| Fredoka font — `public/assets/styletest_hd/fonts/Fredoka.ttf` | The Fredoka Project Authors | HUD font of the HD style test. SIL Open Font License 1.1 (`fonts/OFL.txt`), https://github.com/google/fonts/tree/main/ofl/fredoka |
 
 > If any of these come back into the game, confirm their licenses first (web portals, ads).

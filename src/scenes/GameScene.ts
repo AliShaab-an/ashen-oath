@@ -17,7 +17,7 @@ import { BACKGROUNDS } from '../data/assets';
 import { createEnemy, type Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
-import { HdStyleTest } from '../styletest/HdStyleTest';
+import { HdLevel } from '../hd/HdLevel';
 import {
   Arrow,
   Checkpoint,
@@ -314,6 +314,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.winds = [];
     this.spikes = [];
     this.bg = [];
+    this.fgImgs = [];
+    // the darkness belongs to the previous level's display list (destroyed with it)
+    this.dark = undefined;
+    this.lightImg = undefined;
     this.exitZone = this.arenaZone = undefined;
     this.boss = null;
     this.frozenUntil = 0;
@@ -625,7 +629,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     ph.add.collider(this.fireballs, this.ground, (f) => this.popFireball(f as Fireball));
 
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.camSnap = true;
     cam.setRoundPixels(true);
     cam.setBackgroundColor('#0E101C');
@@ -649,16 +652,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground', lights: this.lamps });
     this.setupLighting();
     this.debug = new Debug(this);
-    // art style test (key 0, level 1-1, dev builds only: the art is pruned from dist): HD vector art
-    // over the same world (src/styletest)
-    this.hd = undefined;
-    if (import.meta.env.DEV && this.level.id === 'tomb1' && !this.run) {
-      const hd = new HdStyleTest({
+    // the HD ink art (docs/ART_STYLE.md): rigs for the characters; HD terrain, back wall and backdrop
+    // where this terrain theme has been converted (the tomb so far, see docs/ART_CONVERSION_PLAN.md)
+    this.hd = new HdLevel(
+      {
         scene: this,
         ground: this.ground,
-        cell: (x, y) => (this.ground.getTileAt(x, y)?.index ?? -1) > 0 ? (this.kinds[y * this.mapW + x] === K_WOOD ? 2 : 1) : 0,
+        cell: (x, y) => ((this.ground.getTileAt(x, y)?.index ?? -1) > 0 ? (this.kinds[y * this.mapW + x] === K_WOOD ? 2 : 1) : 0),
         back: () => this.children.list.find((o): o is Phaser.Tilemaps.TilemapLayer => o instanceof Phaser.Tilemaps.TilemapLayer && o.layer.name === 'back'),
-        pixelArt: () => [
+        pixelTerrain: () => [
           this.ground,
           ...this.bg.map((l) => l.s),
           ...this.children.list.filter(
@@ -666,12 +668,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           ),
         ],
         dark: () => this.dark,
+        foreground: () => this.fgImgs,
         player: () => this.player,
         enemies: () => this.enemies,
-      });
-      this.hd = hd;
-      this.input.keyboard?.on('keydown-ZERO', () => hd.toggle());
-    }
+      },
+      this.terrainRow === 0 && this.level.bg === 'underground',
+    );
     this.hpBars = this.add.graphics().setDepth(DEPTH.fx + 2);
     const kb = this.input.keyboard;
     kb?.on('keydown-BACKTICK', () => this.debug.toggle());
@@ -772,7 +774,9 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.dark?.setSize(GAME_W, GAME_H);
   }
 
-  private hd?: HdStyleTest;
+  private hd!: HdLevel;
+  /** dark foreground silhouettes (underground levels) */
+  private fgImgs: Phaser.GameObjects.Image[] = [];
   private terrainRow = 0;
   /** Material kind per cell (0 masonry, 1 rock, 2 pillar, 3 one-way wood). */
   private kinds = new Uint8Array(0);
@@ -2338,7 +2342,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (this.state === 'play') this.updateWorldChecks(dt);
     this.updateCamera(dt);
     this.updateArm();
-    this.hd?.update(dt);
+    this.hd.update(dt);
     this.debug.draw(this.player, this.enemies);
     this.emitHud();
   }
@@ -2777,7 +2781,10 @@ ${caption}`);
     cam.scrollX += (tx - cam.scrollX) * k;
     cam.scrollY += (ty - cam.scrollY) * k;
     this.camSnap = false;
-    this.hd?.clamp(cam);
+    // camera bounds by hand: every camera is zoomed from its top-left (src/hd/render.ts), which
+    // Phaser's own bounds do not support
+    cam.scrollX = Phaser.Math.Clamp(cam.scrollX, 0, Math.max(0, this.mapW * TILE - GAME_W));
+    cam.scrollY = Phaser.Math.Clamp(cam.scrollY, 0, Math.max(0, this.mapH * TILE - GAME_H));
     const prog = Phaser.Math.Clamp(cam.scrollY / Math.max(1, this.mapH * TILE - GAME_H), 0, 1);
     for (const l of this.bg) {
       l.s.tilePositionX = cam.scrollX * l.f;
@@ -2839,6 +2846,7 @@ ${caption}`);
       const sx = rnd.between(10, GAME_W - 30);
       const img = this.add.image(sx + 1.15 * cx, key === 'fg_col' || key === 'fg_rock' ? GAME_H : 0, key).setOrigin(0.5, key === 'fg_col' || key === 'fg_rock' ? 1 : 0);
       img.setScrollFactor(1.15, 0).setTint(0x08050e).setAlpha(0.88).setDepth(DEPTH.fx - 4);
+      this.fgImgs.push(img);
       if (key === 'fg_cloth') this.tweens.add({ targets: img, angle: { from: -2, to: 2 }, duration: rnd.between(2400, 3600), yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
   }

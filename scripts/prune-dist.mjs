@@ -26,7 +26,8 @@ const walk = (dir) => {
       if (fs.readdirSync(full).length === 0) fs.rmdirSync(full);
     } else {
       const rel = path.relative(dist, full).split(path.sep).join('/');
-      if (keep.has(rel)) kept++;
+      // the HD art (docs/ART_STYLE.md) is listed in src/hd/*.json, not in assets.ts: keep it all
+      if (keep.has(rel) || rel.startsWith('hd/')) kept++;
       else {
         fs.rmSync(full);
         removed++;

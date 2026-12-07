@@ -1,16 +1,16 @@
-"""HD style test, round 2 (2026-12-07): everything else visible in level 1-1, in the same ink style.
+"""Ashen Oath art (the final style, see docs/ART_STYLE.md): terrain, props, effects and HUD sheets.
 
 Terrain and back walls (individual hand-drawn stones), props, decor, traps, pickups, Sefa and the
 portraits, effects, HUD icons and the dark foreground silhouettes. Each pixel-art texture gets an HD
 twin with the same frames in a grid (4x, effects 2x); the game re-points the original frames at the
 HD cells while the test is on (src/styletest/HdStyleTest.ts), so no gameplay code changes.
 
-Written by scripts/art/styletest_hd.py (run that).
+Written by scripts/art/hd_chars.py (run that).
 """
 import math
 import random
 
-from styletest_hd import C, EMBER, EMBER_DK, EMBER_HI, INK, OUT, capsule, ell, shape
+from hd_chars import C, EMBER, EMBER_DK, EMBER_HI, INK, OUT, capsule, ell, shape
 
 SHEETS: dict[str, dict] = {}
 G = 2  # gutter (HD px) round every cell
@@ -116,17 +116,17 @@ def _stone_svg(d, base, sh, shade, det, lw):
             f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{lw:.1f}" stroke-linejoin="round"/>')
 
 
-def masonry(rnd, x0, y0, x1, y1, tone, gap=2.6, lw=4.2, crack=0.3):
-    """Rows of stones of varied sizes inside a rect (mortar shows between them)."""
+def masonry(rnd, x0, y0, x1, y1, tone, gap=2.6, lw=4.2, crack=0.3, big=False):
+    """Rows of stones of varied sizes inside a rect (mortar shows between them). big: deep rock."""
     out = ''
     y = y0
     while y < y1 - 4:
-        h = rnd.choice((14, 18, 21, 26, 32))
-        if y1 - (y + h) < 11:
+        h = rnd.choice((32, 32, 64) if big else (21, 26, 32))
+        if y1 - (y + h) < 14:
             h = y1 - y
         x = x0
         while x < x1 - 4:
-            w = rnd.choice((16, 22, 27, 34, 42, 50))
+            w = rnd.choice((32, 48, 64) if big else (27, 34, 42, 50))
             if x1 - (x + w) < 13:
                 w = x1 - x
             out += stone(rnd, x + gap, y + gap, x + w - gap, y + h - gap, tone, lw, crack)
@@ -176,9 +176,10 @@ def ttile(mask, corners, rnd, tone='edge'):
     _sid[0] += 1
     body = f'<clipPath id="{k}"><path d="{d}"/></clipPath><path d="{d}" fill="{MORTAR}"/><g clip-path="url(#{k})">'
     top = 0 if not n else -1
-    body += masonry(rnd, -2 if w else 0, 27 if not n else -2, T + 2 if e else T, T + 2 if s_ else T, tone)
+    body += masonry(rnd, -2 if w else 0, 30 if not n else -2, T + 2 if e else T, T + 2 if s_ else T, tone,
+                    crack=0.12 if tone != 'edge' else 0.25, big=tone != 'edge')
     if top == 0:  # the worn lip on every top: slabs, chips, a crack, a sand drift, debris
-        ly = 28 + jit(rnd, 1.5)
+        ly = 31 + jit(rnd, 1.5)
         lip = pg([(-30, -2), (T + 30, -2), (T + 30, ly + jit(rnd, 1.5)), (T * 0.66, ly + jit(rnd, 2)), (T * 0.33, ly + jit(rnd, 2)), (-30, ly)])
         body += f'<path d="{lip}" fill="{CAP}"/><path d="M-30,{ly - 6} H{T + 30} V{ly + 3} H-30 Z" fill="{CAP_SH}"/>'
         body += ln([(-30, ly), (T * 0.33, ly + jit(rnd, 1.5)), (T * 0.66, ly + jit(rnd, 1.5)), (T + 30, ly)], INK, 4.4)
@@ -228,18 +229,16 @@ def plank(kind, rnd):
 
 
 def backwall(rnd):
-    """Faded, thin-lined wall stones (behind everything): low contrast, no black ink."""
-    tone = ('#8A8694', '#7A7684')
-    out = f'<rect x="-4" y="-4" width="{T + 8}" height="{T + 8}" fill="#64606E"/>'
-    y = 0
-    while y < T - 2:
-        h = rnd.choice((16, 21, 32))
-        if T - (y + h) < 12:
-            h = T - y
-        x = -rnd.choice((0, 10, 20))
+    """Back wall: big soft stones, low contrast, close to light fog (it never competes with gameplay)."""
+    tone = ('#ACA79F', '#A39E96')
+    out = f'<rect x="-4" y="-4" width="{T + 8}" height="{T + 8}" fill="#99948C"/>'
+    y = -rnd.choice((0, 8, 16))
+    while y < T:
+        h = rnd.choice((24, 32, 40))
+        x = -rnd.choice((0, 14, 28, 40))
         while x < T:
-            w = rnd.choice((26, 34, 44))
-            out += stone(rnd, x + 1.6, y + 1.6, x + w - 1.6, y + h - 1.6, tone, lw=2.0, crack=0.15).replace(f'stroke="{INK}"', 'stroke="#55515F"')
+            w = rnd.choice((40, 52, 64))
+            out += stone(rnd, x + 1.4, y + 1.4, x + w - 1.4, y + h - 1.4, tone, lw=1.6, crack=0.04).replace(f'stroke="{INK}"', 'stroke="#8F8A83"')
             x += w
         y += h
     return out
@@ -274,17 +273,17 @@ def terrain():
                  f'<g transform="translate({cx},{cy})" clip-path="url(#{k})">{svg}</g>')
     W, H = cols * CELL, rows * CELL
     (OUT / 'terrain2.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{body}</svg>', encoding='utf-8')
-    back = [backwall(rnd) for _ in range(8)]
+    back = [backwall(rnd) for _ in range(12)]
     bb = ''
     for i, svg in enumerate(back):
         cx = i * CELL + G
         k = f'bc{i}'
         bb += (f'<clipPath id="{k}"><rect x="{-G}" y="{-G}" width="{CELL}" height="{CELL}"/></clipPath>'
                f'<g transform="translate({cx},{G})" clip-path="url(#{k})">{svg}</g>')
-    (OUT / 'backwall2.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{8 * CELL}" height="{CELL}" viewBox="0 0 {8 * CELL} {CELL}">{bb}</svg>', encoding='utf-8')
+    (OUT / 'backwall2.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{12 * CELL}" height="{CELL}" viewBox="0 0 {12 * CELL} {CELL}">{bb}</svg>', encoding='utf-8')
     SHEETS['__terrain'] = {'file': 'terrain2', 'tile': T, 'margin': G, 'spacing': 2 * G, 'cols': cols, 'w': W, 'h': H,
                            'blob': canon, 'interior': interior, 'planks': planks}
-    SHEETS['__backwall'] = {'file': 'backwall2', 'tile': T, 'margin': G, 'spacing': 2 * G, 'n': 8, 'w': 8 * CELL, 'h': CELL}
+    SHEETS['__backwall'] = {'file': 'backwall2', 'tile': T, 'margin': G, 'spacing': 2 * G, 'n': 12, 'w': 12 * CELL, 'h': CELL}
 
 
 # ============================================================================ props and pickups
@@ -472,8 +471,10 @@ def portraits(i):
 
 
 def glow(_):
-    return ('<defs><radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.55"/>'
-            '<stop offset="0.7" stop-color="#fff" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+    """Warm, small, soft light pool (the game tints it; ADD blend)."""
+    return ('<defs><radialGradient id="gl"><stop offset="0" stop-color="#FFE6B8" stop-opacity="0.8"/>'
+            '<stop offset="0.25" stop-color="#FFD9A0" stop-opacity="0.45"/><stop offset="0.5" stop-color="#FFC888" stop-opacity="0.14"/>'
+            '<stop offset="0.66" stop-color="#FFC080" stop-opacity="0"/></radialGradient></defs>'
             '<circle cx="32" cy="32" r="32" fill="url(#gl)"/>')
 
 
@@ -552,21 +553,36 @@ def ash_fill(_):
             f'<rect x="0" y="0" width="60" height="6" rx="2.6" fill="url(#af)"/><rect x="1" y="0.8" width="58" height="1.4" rx="0.7" fill="#FFE6A0" opacity="0.8"/>')
 
 
-# foreground silhouettes: white shapes (the game tints them near-black)
+# foreground silhouettes: white shapes (the game tints them near-black and fades them when Rakan is behind)
 def fg_col(_):
-    return '<path d="M5,0 H25 V9 H29 V12 H25 V203 H29 V216 H1 V203 H5 V12 H1 V9 H5 Z" fill="#fff"/>' + '<path d="M9,30 V190" stroke="#e8e8e8" stroke-width="2"/>'
+    """A broken column: plinth, fluted shaft, snapped jagged top, a fallen drum leaning on it."""
+    return ('<path d="M1,216 V204 H4 V198 H26 V204 H29 V216 Z" fill="#fff"/>'
+            '<path d="M6,198 V92 L9,84 L12,90 L15,78 L18,88 L21,80 L24,94 V198 Z" fill="#fff"/>'
+            '<path d="M24,150 L30,146 L30,176 L24,180 Z" fill="#fff"/>'
+            '<path d="M10,104 V190 M15,98 V190 M20,100 V190" stroke="#e6e6e6" stroke-width="1.6"/>')
 
 
 def fg_cloth(_):
-    return '<path d="M0,0 H34 V6 Q32,40 26,80 Q22,104 17,126 Q13,100 9,80 Q6,96 4,90 Q1,50 0,6 Z" fill="#fff"/>'
+    """Hanging roots with a torn rag caught in them."""
+    roots = ''.join(f'<path d="M{x},0 Q{x + d},{L * 0.45} {x + d * 0.4},{L} L{x + d * 0.4 + 1.6},{L} Q{x + d + 3},{L * 0.45} {x + 3.4},0 Z" fill="#fff"/>'
+                    for x, d, L in ((2, 4, 96), (9, -3, 128), (16, 5, 74), (23, -2, 110), (29, 3, 60)))
+    twigs = ''.join(f'<path d="M{x},{y} L{x + dx},{y + 14}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' for x, y, dx in ((8, 40, -6), (14, 64, 6), (21, 50, -5), (24, 80, 6)))
+    rag = '<path d="M6,10 H28 L26,36 L21,30 L17,44 L13,32 L8,38 Z" fill="#fff"/>'
+    return roots + twigs + rag
 
 
 def fg_chain(_):
-    return ''.join(f'<rect x="1.4" y="{y}" width="5.2" height="9" rx="2.6" fill="none" stroke="#fff" stroke-width="2.2"/>' for y in range(0, 116, 8))
+    links = ''.join(f'<rect x="1.4" y="{y}" width="5.2" height="9" rx="2.6" fill="none" stroke="#fff" stroke-width="2.2"/>' for y in range(0, 104, 8))
+    return links + '<path d="M4,104 V112 Q4,118 0.6,116 M4,112 Q7.4,118 7.4,114" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
 
 
 def fg_rock(_):
-    return '<path d="M2,46 Q4,26 14,22 L22,6 Q28,2 32,10 L36,20 Q50,16 60,26 Q68,34 69,46 Z" fill="#fff"/>'
+    """A rubble pile: broken blocks and a fallen column drum."""
+    return ('<path d="M0,46 L4,32 L16,28 L20,36 Z" fill="#fff"/>'
+            '<path d="M14,46 L18,22 L34,18 L40,30 L36,46 Z" fill="#fff"/>'
+            '<ellipse cx="50" cy="36" rx="12" ry="9" fill="#fff"/><rect x="44" y="27" width="22" height="18" fill="#fff"/>'
+            '<path d="M58,46 L62,38 L70,40 L70,46 Z" fill="#fff"/>'
+            '<path d="M28,18 L31,10 L35,16 Z" fill="#fff"/>')
 
 
 # ----------------------------------------------------------------------------- decor (32x56 cells)
