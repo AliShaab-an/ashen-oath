@@ -244,7 +244,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // ------------------------------------------------------------------ weapons
 
   swapWeapon(): void {
-    const owned = WEAPON_ORDER.filter((w) => save.hasWeapon(w));
+    const owned = WEAPON_ORDER.filter((w) => save.hasWeapon(w) && !(w === 'khopesh' && save.data.khopeshBroken));
     if (owned.length < 2 || this.mode === 'attack') return;
     const i = owned.indexOf(this.weaponId);
     this.weaponId = owned[(i + 1) % owned.length]!;

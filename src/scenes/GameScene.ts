@@ -1447,6 +1447,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       save.data.weapons.push('sayf');
       save.save();
     }
+    save.data.khopeshBroken = true; // the Arabian sword is gone for good
+    save.save();
     this.player.equip('sayf');
     this.events.emit('card', 'The Forked Sword', 'Twin arcs. Special: Forked Strike {special}. Switch weapons: Q'.replace('{special}', keyHints('{special}')));
   }

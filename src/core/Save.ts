@@ -58,6 +58,8 @@ export interface SaveData {
   cutscenes: string[];
   /** The World 1 shield was sold (end of World 1): block is gone and the parry is stronger. */
   shieldSold: boolean;
+  /** The Arabian sword broke defending the light (1-6): the forked sword is the main weapon from then on. */
+  khopeshBroken: boolean;
   /** Memories of Nizar found in World 1's secret areas (ids in story.json `memories`). */
   memories: string[];
 }
@@ -88,6 +90,7 @@ const DEFAULT: SaveData = {
   story: [],
   cutscenes: [],
   shieldSold: false,
+  khopeshBroken: false,
   memories: [],
 };
 
@@ -338,6 +341,7 @@ function sanitize(d: Partial<SaveData>): SaveData {
   if (Array.isArray(d.cutscenes)) s.cutscenes = d.cutscenes.filter((a): a is string => typeof a === 'string');
   // saves that already finished World 1 (the shield is sold at its end) have no shield
   s.shieldSold = typeof d.shieldSold === 'boolean' ? d.shieldSold : s.unlocked >= 10;
+  s.khopeshBroken = typeof d.khopeshBroken === 'boolean' ? d.khopeshBroken : false;
   if (Array.isArray(d.memories)) s.memories = d.memories.filter((a): a is string => typeof a === 'string');
   return s;
 }

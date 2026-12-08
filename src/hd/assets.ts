@@ -65,12 +65,30 @@ export function skinTextures(textures: Phaser.Textures.TextureManager): void {
       textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
   const r = (reskin.all ??= new Reskin(textures));
+  // The re-skin swaps GL texture coordinates, which only WebGL honours. Without WebGL (a Canvas fallback) the pixel
+  // sheets keep their pixel art, and the HD-only sheets are drawn into their canvas at pixel size, so nothing is cut up.
+  const canvas = textures.game.renderer.type === Phaser.CANVAS;
   for (const [key, info] of Object.entries(HD_SHEETS)) {
     if (key.startsWith('__')) continue;
-    if (info.hdOnly && !textures.exists(key) && textures.exists(`hd2_${key}`))
+    if (info.hdOnly && !textures.exists(key) && textures.exists(`hd2_${key}`)) {
       makeFrames(textures, key, info);
-    r.sheet(key, `hd2_${key}`, info);
+      if (canvas) paintHdOnly(textures, key, info);
+    }
+    if (!canvas) r.sheet(key, `hd2_${key}`, info);
   }
+}
+
+/** Canvas fallback: copy each cell of an HD-only sheet, scaled down, into the sheet's own canvas. */
+function paintHdOnly(textures: Phaser.Textures.TextureManager, key: string, info: SheetInfo): void {
+  const tex = textures.get(key) as Phaser.Textures.CanvasTexture;
+  const hd = textures.get(`hd2_${key}`).source[0]!.image as CanvasImageSource;
+  const ctx = tex.getContext?.();
+  if (!ctx) return;
+  const cw = info.fw * info.k + 2 * info.g;
+  const ch = info.fh * info.k + 2 * info.g;
+  for (let i = 0; i < info.n; i++)
+    ctx.drawImage(hd, info.g + (i % info.cols) * cw, info.g + Math.floor(i / info.cols) * ch, info.fw * info.k, info.fh * info.k, (i % info.cols) * info.fw, Math.floor(i / info.cols) * info.fh, info.fw, info.fh);
+  tex.refresh();
 }
 
 /**
