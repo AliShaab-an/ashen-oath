@@ -278,7 +278,7 @@ export class Puppet {
     const shown = this.hidden.size ? { ...fx, show: { ...fx?.show, ...Object.fromEntries([...this.hidden].map((n) => [n, false])) } } : fx;
     this.rig.apply(pose, k, shown);
     const c = this.rig.c;
-    const sc = this.rig.spec.scale;
+    const sc = this.rig.spec.scale * ((s as unknown as { rigScale?: number }).rigScale ?? 1);
     c.setPosition(s.x, s.y)
       .setScale(s.flipX ? -sc : sc, sc)
       .setDepth(s.depth)

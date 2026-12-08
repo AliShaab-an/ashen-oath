@@ -225,6 +225,41 @@ def rakan() -> None:
          + shape(ell(-16, 0, 4.2, 4.6), 'bronze', 'M-14,-5 H-8 V6 H-14 Z', '', sw=6))
 
 
+# ============================================================================ the children of the future (the Prologue's listeners)
+def kids() -> None:
+    """Heads for the young listeners: round faces, big eyes, a smile, and hair instead of a turban and litham.
+    a = a girl with two braids, b = a boy with short spiky hair, c = a little one with a top-knot and a headband."""
+    C.update({'hairbr': ('#7A4A2A', '#56321C'), 'hairdk': ('#3A2A22', '#241812'), 'hairbk': ('#241E2A', '#14101A'), 'ribbon': ('#D8503A', '#A8341E')})
+
+    def head(v: str, mode: str) -> str:
+        face = shape(ell(3, -28, 26, 27), 'skin', 'M-30,-12 Q4,0 30,-8 V4 H-30 Z', '')
+        cheeks = f'<circle cx="8" cy="-17" r="5" fill="#E8907C" opacity="0.5"/><circle cx="27" cy="-18" r="4" fill="#E8907C" opacity="0.5"/>'
+        if mode == 'blink':
+            eyes = line(7, -27, 18, -27, INK, 3.6) + line(21, -27, 30, -27, INK, 3.6)
+        else:
+            eyes = eye(13, -27, 6, 6.8, look=1.4) + eye(25.6, -27.5, 4.6, 6.2, look=1)
+        brows = line(7, -39, 18, -37.4, INK, 4.2) + line(21, -37.4, 31, -39, INK, 4.2)
+        smile = curve('M13,-12 Q21,-5 29,-12', INK, 3.2)
+        if v == 'a':
+            hair = (shape('M-28,-34 Q-32,-68 3,-69 Q36,-68 33,-38 Q30,-48 24,-47 Q14,-52 2,-47 Q-10,-50 -20,-40 Z', 'hairbr', 'M-6,-68 H36 V-36 H-6 Z',
+                          curve('M-18,-56 Q-8,-64 10,-62') + curve('M-4,-50 Q8,-58 22,-52', C['hairbr'][1], 2.4), sw=9)
+                    + shape(capsule(-30, -46, -20, -8, 6), 'hairbr', 'M-24,-46 H-16 V-8 H-24 Z', curve('M-26,-34 L-22,-31') + curve('M-26,-22 L-22,-19'), sw=8)
+                    + shape(ell(-26, -10, 5, 5), 'ribbon', '', '', sw=7))
+        elif v == 'b':
+            hair = shape('M-27,-36 Q-34,-60 -16,-66 L-12,-76 L-3,-67 L8,-78 L14,-67 L26,-72 L26,-62 Q36,-56 33,-40 Q30,-48 22,-47 Q10,-52 0,-46 Q-12,-50 -21,-40 Z', 'hairdk',
+                         'M0,-72 H38 V-36 H0 Z', curve('M-14,-62 Q-4,-58 4,-62') + curve('M8,-58 Q16,-54 24,-58', C['hairdk'][1], 2.4), sw=9)
+        else:
+            hair = (shape(ell(2, -73, 11, 10), 'hairbk', 'M6,-80 H18 V-62 H6 Z', curve('M-4,-76 Q2,-70 8,-76'), sw=8)
+                    + shape('M-27,-36 Q-31,-66 3,-68 Q36,-66 33,-38 Q29,-47 23,-46 Q10,-50 0,-45 Q-12,-48 -21,-39 Z', 'hairbk', 'M-6,-68 H36 V-36 H-6 Z',
+                            curve('M-16,-58 Q-6,-64 10,-62'), sw=9)
+                    + shape('M-29,-44 Q4,-54 34,-43 L33,-36 Q4,-46 -28,-36 Z', 'ribbon', 'M-28,-40 Q4,-48 34,-39 V-36 H-28 Z', '', sw=8))
+        return face + cheeks + hair + eyes + brows + smile
+
+    for v in 'abc':
+        for m in ('idle', 'blink'):
+            part(f'k_head_{v}_{m}', (-40, -82, 80, 94), head(v, m))
+
+
 # ============================================================================ Rakan's gear (Stage 2A)
 def rakan_gear() -> None:
     """Weapons (grip at (0,0), pointing +x), the block shield, the Lion's Strike burst, the Forked Strike trail."""
@@ -292,6 +327,10 @@ def armor_variants() -> dict[str, list[str]]:
         ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
         cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
         return '#' + ''.join(f'{round(x + (y - x) * t):02X}' for x, y in zip(ca, cb))
+    armors = {**armors,
+              'kid_a': {'cloak': ['#F6C2B8', '#DC8880', '#A85A5A']},
+              'kid_b': {'cloak': ['#A8CCE4', '#6498C4', '#3E6A94']},
+              'kid_c': {'cloak': ['#F6E096', '#DCB656', '#A8822E']}}
     for aid, a in armors.items():
         if not isinstance(a, dict) or aid == 'oathguard':
             continue
@@ -681,6 +720,7 @@ if __name__ == '__main__':
         old.unlink()
     rakan()
     rakan_gear()
+    kids()
     husk()
     archer()
     shieldbearer()

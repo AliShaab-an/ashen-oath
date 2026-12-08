@@ -54,13 +54,11 @@ def tent():
 
 
 def banner_pole():
-    """A war banner: a tall pole, a red pennant with a bronze sun, a crossbar."""
+    """A war banner: a tall pole, a plain red pennant (no emblem, no writing), a crossbar."""
     return (s(f'M19,{GY} V6 H21.6 V{GY} Z', 'wood', f'M20.6,4 H23 V{GY} H20.6 Z', '', sw=2.2)
             + s('M14,8 H28 V10 H14 Z', 'wood', '', '', sw=1.8)
             + s('M15,10 H27 V40 L21,35 L15,40 Z', 'red', 'M23,10 H28 V42 H23 Z',
-                f'<circle cx="21" cy="21" r="4" fill="{C["bronze"][0]}" stroke="{INK}" stroke-width="0.9"/>'
-                + ''.join(ln([(21 + math.cos(a) * 5, 21 + math.sin(a) * 5), (21 + math.cos(a) * 7, 21 + math.sin(a) * 7)], C['bronze'][0], 1)
-                          for a in [k * math.pi / 4 for k in range(8)]), sw=2.2)
+                ln([(15.6, 16), (26.4, 16)], C['red'][1], 1.2) + ln([(15.6, 30), (26.4, 30)], C['red'][1], 1.2), sw=2.2)
             + s(f'M16,{GY - 4} H26 V{GY} H16 Z', 'sandstone', '', '', sw=1.8))
 
 
@@ -148,9 +146,54 @@ def boulder():
              + ln([(9, GY - 22), (15, GY - 25)], '#D4B07C', 1.4), sw=2.6)
 
 
+def well():
+    """A desert well: a round stone rim, two posts, a crossbeam with a rope and a bucket (no marks)."""
+    return (s(f'M7,{GY} Q5,{GY - 12} 9,{GY - 15} H31 Q35,{GY - 12} 33,{GY} Z', 'sandstone', f'M26,{GY - 16} H36 V{GY} H26 Z',
+              ln([(12, GY - 10), (12, GY - 5)], INK, 0.8) + ln([(19, GY - 12), (19, GY - 7)], INK, 0.8) + ln([(25, GY - 11), (25, GY - 6)], INK, 0.8), sw=2.4)
+            + s(f'M10,{GY - 14} H30 L29,{GY - 16} H11 Z', 'night', '', '', sw=1.6)
+            + s(f'M9,{GY - 14} V{GY - 40} H11.6 V{GY - 14} Z M28.4,{GY - 14} V{GY - 40} H31 V{GY - 14} Z', 'wood', '', '', sw=1.8)
+            + s(f'M6,{GY - 42} H34 V{GY - 39} H6 Z', 'wood', '', '', sw=1.8)
+            + ln([(20, GY - 39), (20, GY - 26)], C['sand'][1], 1.1)
+            + s(f'M16.6,{GY - 26} H23.4 L22.4,{GY - 19} H17.6 Z', 'wood', f'M21,{GY - 26} H24 V{GY - 19} H21 Z', ln([(17, GY - 23), (23, GY - 23)], INK, 0.8), sw=1.8))
+
+
+def dune():
+    """A low soft dune with a few wind ripples."""
+    return (s(f'M0,{GY} Q8,{GY - 16} 20,{GY - 17} Q32,{GY - 16} 40,{GY} Z', 'sand', f'M22,{GY - 18} H40 V{GY} H18 Z',
+              ln([(8, GY - 7), (16, GY - 9)], C['sand'][1], 0.9) + ln([(20, GY - 5), (30, GY - 7)], C['sand'][1], 0.9), sw=2.2))
+
+
+def bigtent():
+    """A commander's tent: a round ochre canopy on a pole, a dark doorway, a plain pennant."""
+    return (ln([(2, GY), (7, GY - 20)], C['wood'][1], 0.8) + ln([(38, GY), (33, GY - 20)], C['wood'][1], 0.8)
+            + s(f'M3,{GY} Q4,{GY - 28} 20,{GY - 42} Q36,{GY - 28} 37,{GY} Z', 'clay', f'M20,{GY - 42} Q36,{GY - 28} 37,{GY} H24 Z',
+                ln([(20, GY - 42), (12, GY)], C['clay'][1], 0.8) + ln([(20, GY - 42), (28, GY)], C['clay'][1], 0.8)
+                + s(f'M7,{GY - 12} Q20,{GY - 8} 33,{GY - 12} L34,{GY - 8} Q20,{GY - 4} 6,{GY - 8} Z', 'cream', '', '', sw=0.8), sw=2.6)
+            + s(f'M15,{GY} Q16,{GY - 19} 20,{GY - 21} Q24,{GY - 19} 25,{GY} Z', 'night', '', '', sw=1.8)
+            + s(f'M19,{GY - 50} H21 V{GY - 41} H19 Z', 'wood', '', '', sw=1.6)
+            + s(f'M21,{GY - 50} L29,{GY - 47} L21,{GY - 44} Z', 'cream', '', '', sw=1.4))
+
+
+def planks():
+    """Planks laid for a crossing: two boards and a spare, with a rope."""
+    return (s(f'M2,{GY} V{GY - 4} H38 V{GY} Z', 'wood', f'M2,{GY - 1.6} H38 V{GY} H2 Z', ln([(10, GY - 4), (10, GY)], INK, 0.8) + ln([(26, GY - 4), (26, GY)], INK, 0.8), sw=2)
+            + s(f'M5,{GY - 4} V{GY - 8} H33 V{GY - 4} Z', 'wood', f'M5,{GY - 5.6} H33 V{GY - 4} H5 Z', ln([(16, GY - 8), (16, GY - 4)], INK, 0.8), sw=2)
+            + ln([(33, GY - 7), (38, GY - 3), (36, GY)], C['sand'][1], 1.1))
+
+
+def cart():
+    """A supply cart: a flat bed, one big wheel, sacks."""
+    return (s(f'M4,{GY - 14} H34 V{GY - 10} H4 Z', 'wood', f'M4,{GY - 11.6} H34 V{GY - 10} H4 Z', '', sw=2)
+            + s(f'M30,{GY - 14} L39,{GY - 18} L39.6,{GY - 16.4} L32,{GY - 12} Z', 'wood', '', '', sw=1.6)
+            + s(f'M8,{GY - 14} Q7,{GY - 22} 12,{GY - 23} Q18,{GY - 24} 18,{GY - 14} Z', 'sand', f'M14,{GY - 24} H20 V{GY - 14} H14 Z', ln([(11, GY - 22), (15, GY - 22)], INK, 0.8), sw=2)
+            + s(f'M18,{GY - 14} Q18,{GY - 20} 24,{GY - 20} Q29,{GY - 19} 28,{GY - 14} Z', 'sand', '', '', sw=2)
+            + f'<circle cx="19" cy="{GY - 6}" r="7.4" fill="{C["wood"][0]}" stroke="{INK}" stroke-width="2.4"/><circle cx="19" cy="{GY - 6}" r="2" fill="{C["bronze"][0]}" stroke="{INK}" stroke-width="1"/>'
+            + ''.join(ln([(19, GY - 6), (19 + math.cos(a) * 7, GY - 6 + math.sin(a) * 7)], INK, 0.9) for a in [k * math.pi / 3 for k in range(6)]))
+
+
 DESERT_DECO = [
     lambda: palm(20, 68, 3, 1), lambda: palm(20, 50, -3, 2), tent, banner_pole, spear_rack, jars, supplies, stakes,
-    rocks, grass, shrub, skull, brazier, lantern, cloth, boulder,
+    rocks, grass, shrub, skull, brazier, lantern, cloth, boulder, well, dune, bigtent, planks, cart,
 ]
 
 

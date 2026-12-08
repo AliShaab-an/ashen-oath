@@ -14,6 +14,8 @@ export class RakanPreview {
   private skin: string;
   /** hide the weapon (listeners in a cutscene carry none) */
   noWeapon = false;
+  /** a child of the future: hair instead of a turban (head set `a`, `b` or `c`), a big head, no cloth tail */
+  kid = '';
 
   /** (x, y) = where his feet stand; k = size relative to the game (1 = life size). */
   constructor(
@@ -42,7 +44,11 @@ export class RakanPreview {
     this.clock += dtMs / 1000;
     this.rig.setSkin(this.skin);
     const { pose, fx } = RAKAN_RIG.pose(this.state, 0, this.clock, 1, { mode: '', carry: 'none', ...this.ctx });
-    const f = this.noWeapon ? { ...fx, show: { ...fx?.show, weapon: false } } : fx;
+    let f = this.noWeapon ? { ...fx, show: { ...fx?.show, weapon: false } } : fx;
+    if (this.kid) {
+      const blink = String(fx?.heads?.head ?? '').includes('blink');
+      f = { ...f, heads: { ...f?.heads, head: `k_head_${this.kid}_${blink ? 'blink' : 'idle'}` }, show: { ...f?.show, tails: false }, scale: { head: [1.12, 1.12] } };
+    }
     this.rig.apply(pose, 1 - Math.exp(-dtMs / 1000 * 26), f);
     this.rig.tint(false, null);
   }

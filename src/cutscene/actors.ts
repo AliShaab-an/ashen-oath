@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { RakanPreview } from '../hd/preview';
 import { DEPTH } from '../core/depth';
+import type { Enemy } from '../entities/Enemy';
 
 /**
  * Things a cutscene moves around. The mentor is only ever a LightActor: a warm glow with soft
@@ -34,6 +35,8 @@ export interface ActorSpec {
   anim?: string;
   /** rig: no weapon in hand */
   noWeapon?: boolean;
+  /** rig: a child of the future (hair set a / b / c) */
+  kid?: string;
   scale?: number;
   flip?: boolean;
   origin?: [number, number];
@@ -53,6 +56,7 @@ export class RigActor implements Actor {
     this.p = new RakanPreview(scene, spec.x ?? 0, spec.y ?? 0, spec.skin ?? 'wanderer', spec.scale ?? 1);
     this.p.container.setDepth(spec.depth ?? DEPTH.player);
     this.p.noWeapon = !!spec.noWeapon;
+    this.p.kid = spec.kid ?? '';
     if (spec.flip) this.face(-1);
   }
   get x(): number {
@@ -95,11 +99,48 @@ export class RigActor implements Actor {
   }
 }
 
+/** A real foe of the level (a champion) that a cutscene walks and poses; the game's AI sleeps meanwhile. */
+export class EnemyActor implements Actor {
+  readonly selfWalk = false;
+  constructor(
+    readonly id: string,
+    private readonly e: Enemy,
+  ) {
+    e.scripted = true;
+  }
+  get x(): number {
+    return this.e.x;
+  }
+  set x(v: number) {
+    this.e.arcade.reset(v, this.e.y);
+    this.e.arcade.setAllowGravity(false);
+  }
+  get y(): number {
+    return this.e.y;
+  }
+  set y(_v: number) {}
+  face(dir: 1 | -1): void {
+    this.e.scriptFace(dir);
+  }
+  pose(name: string): void {
+    this.e.scriptAnim = name === 'run' || name === 'walk' ? 'move' : name;
+  }
+  show(v: boolean): void {
+    this.e.setVisible(v);
+  }
+  walking(on: boolean, dir: 1 | -1): void {
+    if (on) this.e.scriptFace(dir);
+    this.e.scriptAnim = on ? 'move' : 'idle';
+  }
+  update(): void {}
+  destroy(): void {}
+}
+
 /** A sprite or image (Sefa, the gate, the ram). Pose = an animation key, or `frame:<n>`. */
 export class SpriteActor implements Actor {
   readonly s: Phaser.GameObjects.Sprite;
   constructor(scene: Phaser.Scene, readonly id: string, spec: ActorSpec, existing?: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image) {
-    this.s = (existing as Phaser.GameObjects.Sprite) ?? scene.add.sprite(spec.x ?? 0, spec.y ?? 0, spec.texture ?? 'sefa', spec.frame ?? 0);
+    this.s = (existing as Phaser.GameObjects.Sprite) ?? scene.add.sprite(spec.x ?? 0, spec.y ?? 0, spec.texture ?? 'sefa', spec.frame ?? (scene.textures.get(spec.texture ?? 'sefa').has('0') ? 0 : '__BASE'));
     if (!existing) {
       const o = spec.origin ?? [0.5, 1];
       this.s.setOrigin(o[0], o[1]).setDepth(spec.depth ?? DEPTH.player).setScale(spec.scale ?? 1).setFlipX(!!spec.flip);

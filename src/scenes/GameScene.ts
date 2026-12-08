@@ -9,7 +9,7 @@ import { abilityDamage, armorMult, companion, effectOf, ensureSkin, parryStunMul
 import { achieve } from '../core/Achievements';
 import { save } from '../core/Save';
 import { playAmbience, playMusic, sfx } from '../core/Sfx';
-import { decorate } from './Decor';
+import { decorate, DESERT_PROPS } from './Decor';
 import { enemyDef, ALL_LEVELS, LEVELS, TRIAL_ROOMS, WEAPONS, type AttackDef, type LevelDef } from '../data';
 import { ABILITY_BY_ID, ECONOMY } from '../data/catalog';
 import { Companion, type CompanionWorld } from '../entities/Companion';
@@ -20,7 +20,8 @@ import { wantsTouch } from '../ui/Touch';
 import { skinTextures } from '../hd/assets';
 import { LionStrike, type CutTarget } from '../core/LionStrike';
 import { tuning, worldOf } from '../data/difficulty';
-import { SpriteActor } from '../cutscene/actors';
+import { EnemyActor, SpriteActor } from '../cutscene/actors';
+import type { DuelChampion } from '../entities/Enemy';
 import { CUTSCENES } from '../cutscene/data';
 import type { CutsceneUI } from '../cutscene/CutsceneUI';
 import { Director, type Cam } from '../cutscene/Director';
@@ -303,6 +304,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.npcs = [];
     this.talking = false;
     this.levers = [];
+    this.cutZones = [];
+    this.enemyActors.clear();
     this.elitesMade = 0;
     this.killTimes = [];
     this.deathSlow = { f: 1, left: 0 };
@@ -491,6 +494,16 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           this.ladders.push(new Phaser.Geom.Rectangle(x, y, w, h));
           const key = `hd2___ladder_${this.hdTheme() ?? 'tomb'}`;
           if (this.textures.exists(key)) this.add.tileSprite(x, y, w, h, key).setOrigin(0).setTileScale(1 / RENDER.scale).setDepth(DEPTH.props - 1);
+          break;
+        }
+        case 'cutscene':
+          // a trigger for a story scene: plays once when Rakan steps in (auto: at the start of the level)
+          this.cutZones.push({ rect: new Phaser.Geom.Rectangle(x, y - h, w || TILE, h || TILE), id: String(props.id), auto: !!props.auto, done: false });
+          break;
+        case 'prop': {
+          // a piece of the desert camp placed by hand (well, tent, banner, palm ...)
+          const f = DESERT_PROPS[String(props.what)] ?? 0;
+          if (this.textures.exists('deco_desert')) this.add.image(x, y, 'deco_desert', f).setOrigin(0.5, 1).setDepth(DEPTH.props - 2 + Number(props.layer ?? 0));
           break;
         }
         case 'cavebg':
@@ -1330,7 +1343,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const ui = this.scene.get('CutsceneUI') as CutsceneUI;
     const bridge: LevelBridge = {
       scene: this,
-      named: (n) => (n === 'rakan' ? this.playerActor : n === 'gate' && this.gg ? this.gateActor() : undefined),
+      named: (n) => (n === 'rakan' ? this.playerActor : n === 'gate' && this.gg ? this.gateActor() : n === 'champion' && this.boss ? this.enemyActor(this.boss) : undefined),
       setCam: (c) => (this.cutCam = c),
       currentCam: () => {
         const cam = this.cameras.main;
@@ -1364,6 +1377,27 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     else ui.events.once('ready', begin);
   }
 
+  private cutZones: { rect: Phaser.Geom.Rectangle; id: string; auto: boolean; done: boolean }[] = [];
+  private enemyActors = new Map<Enemy, EnemyActor>();
+  private enemyActor(e: Enemy): EnemyActor {
+    let a = this.enemyActors.get(e);
+    if (!a) this.enemyActors.set(e, (a = new EnemyActor('champion', e)));
+    return a;
+  }
+
+  /** Story scenes placed in the level (object 'cutscene'): start when Rakan steps into the zone. */
+  private updateCutZones(): void {
+    if (!this.cutZones.length || this.cutDirector || this.talking || this.player.dead) return;
+    const p = this.player.arcade;
+    const pr = new Phaser.Geom.Rectangle(p.x, p.y, p.width, p.height);
+    for (const z of this.cutZones) {
+      if (z.done || !(z.auto ? this.now > 3300 && this.player.grounded : Phaser.Geom.Intersects.RectangleToRectangle(pr, z.rect))) continue;
+      z.done = true;
+      this.playCutscene(z.id, () => {});
+      return;
+    }
+  }
+
   private playerActorObj?: PlayerActor;
   private get playerActor(): PlayerActor {
     return (this.playerActorObj ??= new PlayerActor(this.player, this.controls));
@@ -1376,6 +1410,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   /** The game-changing hooks a cutscene script can call. */
   private cutCall(name: string): void {
     if (name === 'gateTear' && this.gg && this.gg.state !== 'carried') this.tearGate();
+    else if (name === 'duelStart') (this.boss as DuelChampion | null)?.begin?.();
   }
 
   private throwGate(): void {
@@ -2286,6 +2321,20 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       });
       return;
     }
+    if (e.def.kind === 'duelist') {
+      // the duel is won: the whisper breaks, the way on opens
+      const first = !save.level(this.level.id).done;
+      if (first) {
+        this.shards += 1;
+        this.time.delayedCall(600, () => this.shardFx(this.player.x, this.player.y - 30, 1));
+      }
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'arena') g.open();
+      playMusic(this.level.music === 'boss' ? 'battle' : this.level.music);
+      services.platform.happytime();
+      this.feel.burst('sand', e.x, e.y - 20, 30);
+      this.toast('The champion crumbles to sand. The way on is open.');
+      return;
+    }
     if (e.def.kind === 'gatekeeper') {
       // a mini-boss: the way on opens, the level goes on
       const first = !save.level(this.level.id).done;
@@ -2454,6 +2503,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.updateCamp();
     this.updateLocks();
     this.updateGreatGate(dt);
+    if (this.state === 'play') this.updateCutZones();
     this.updateRam(dt);
     this.updateWater();
     this.updateCrumbles();

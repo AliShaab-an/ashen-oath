@@ -7,36 +7,188 @@
     "stage": {
       "preset": "camp",
       "actors": {
-        "sefa": { "kind": "sprite", "texture": "sefa", "anim": "sefa_idle", "ref": "fire", "dx": 30, "flip": true, "scale": 1.15 },
-        "kid1": { "kind": "rig", "noWeapon": true, "skin": "trader", "ref": "fire", "dx": -34, "scale": 0.6 },
-        "kid2": { "kind": "rig", "noWeapon": true, "skin": "nightrider", "ref": "fire", "dx": -52, "scale": 0.55 },
-        "kid3": { "kind": "rig", "noWeapon": true, "skin": "mail", "ref": "fire", "dx": -70, "scale": 0.58 },
-        "mentor": { "kind": "light", "ref": "fire", "dx": 6, "dy": -86, "radius": 62, "intensity": 0.85, "color": 16771496 }
+        "sefa": {
+          "kind": "sprite",
+          "texture": "sefa",
+          "anim": "sefa_idle",
+          "ref": "fire",
+          "dx": 30,
+          "flip": true,
+          "scale": 1.15
+        },
+        "kid1": {
+          "kind": "rig",
+          "noWeapon": true,
+          "skin": "kid_a",
+          "ref": "fire",
+          "dx": -34,
+          "scale": 0.7,
+          "kid": "a"
+        },
+        "kid2": {
+          "kind": "rig",
+          "noWeapon": true,
+          "skin": "kid_b",
+          "ref": "fire",
+          "dx": -52,
+          "scale": 0.64,
+          "kid": "b"
+        },
+        "kid3": {
+          "kind": "rig",
+          "noWeapon": true,
+          "skin": "kid_c",
+          "ref": "fire",
+          "dx": -70,
+          "scale": 0.6,
+          "kid": "c"
+        },
+        "mentor": {
+          "kind": "light",
+          "ref": "fire",
+          "dx": 6,
+          "dy": -86,
+          "radius": 62,
+          "intensity": 0.85,
+          "color": 16771496
+        }
       }
     },
     "steps": [
-      { "at": 0, "do": "fade", "to": "black", "ms": 1 },
-      { "at": 0, "do": "bars", "on": true, "ms": 900 },
-      { "at": 0, "do": "pose", "actor": "mentor", "name": "off" },
-      { "at": 0, "do": "face", "actor": "kid1", "dir": 1 },
-      { "at": 0, "do": "face", "actor": "kid2", "dir": 1 },
-      { "at": 0, "do": "face", "actor": "kid3", "dir": 1 },
-      { "at": 200, "do": "fade", "to": "clear", "ms": 2200 },
-      { "at": 400, "do": "caption", "text": "The eve of the final war.", "ms": 3600 },
-      { "at": 2400, "do": "cam", "ref": "fire", "dx": 8, "dy": -8, "zoom": 1.5, "ms": 11000, "ease": "inout" },
-      { "at": 3200, "do": "line", "who": "sefa", "text": "Come closer, little ones. The fire is warm, and the night is long." },
-      { "at": 3210, "do": "line", "who": "sefa", "text": "Before the last war, before the last gate, there was a warrior of green and sand. His name was Rakan." },
-      { "at": 3220, "do": "line", "who": "child", "text": "Was he the strongest, Sefa?" },
-      { "at": 3225, "do": "sound", "name": "secret" },
-      { "at": 3225, "do": "pose", "actor": "mentor", "name": "on" },
-      { "at": 3230, "do": "line", "who": "sefa", "text": "He was the most faithful. He was raised by the Teacher of the Lantern. None of us ever saw the Teacher's face. We saw only the light." },
-            { "at": 3250, "do": "line", "who": "sefa", "text": "Where that light fell, ordinary people stood taller. It burns in this lantern still." },
-      { "at": 3260, "do": "line", "who": "child", "text": "Tell it from the beginning!" },
-      { "at": 3270, "do": "line", "who": "sefa", "text": "From the beginning, then: the wells, the hill, the trench. Listen well. The war you face tomorrow was fought once before.", "last": true },
-      { "at": 3280, "do": "caption", "text": "THE YEARS OF LIGHT", "ms": 3200 },
-      { "at": 3290, "do": "pose", "actor": "mentor", "name": "off" },
-      { "at": 4800, "do": "fade", "to": "black", "ms": 1600 },
-      { "at": 6600, "do": "end" }
+      {
+        "at": 0,
+        "do": "fade",
+        "to": "black",
+        "ms": 1
+      },
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 900
+      },
+      {
+        "at": 0,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "off"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "kid1",
+        "dir": 1
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "kid2",
+        "dir": 1
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "kid3",
+        "dir": 1
+      },
+      {
+        "at": 200,
+        "do": "fade",
+        "to": "clear",
+        "ms": 2200
+      },
+      {
+        "at": 400,
+        "do": "caption",
+        "text": "The eve of the final war.",
+        "ms": 3600
+      },
+      {
+        "at": 2400,
+        "do": "cam",
+        "ref": "fire",
+        "dx": 8,
+        "dy": -8,
+        "zoom": 1.5,
+        "ms": 11000,
+        "ease": "inout"
+      },
+      {
+        "at": 3200,
+        "do": "line",
+        "who": "sefa",
+        "text": "Come closer, little ones. The fire is warm, and the night is long."
+      },
+      {
+        "at": 3210,
+        "do": "line",
+        "who": "sefa",
+        "text": "Before the last war, before the last gate, there was a warrior of green and sand. His name was Rakan."
+      },
+      {
+        "at": 3220,
+        "do": "line",
+        "who": "child",
+        "text": "Was he the strongest, Sefa?"
+      },
+      {
+        "at": 3225,
+        "do": "sound",
+        "name": "secret"
+      },
+      {
+        "at": 3225,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "on"
+      },
+      {
+        "at": 3230,
+        "do": "line",
+        "who": "sefa",
+        "text": "He was the most faithful. He was raised by the Teacher of the Lantern. None of us ever saw the Teacher's face. We saw only the light."
+      },
+      {
+        "at": 3250,
+        "do": "line",
+        "who": "sefa",
+        "text": "Where that light fell, ordinary people stood taller. It burns in this lantern still."
+      },
+      {
+        "at": 3260,
+        "do": "line",
+        "who": "child",
+        "text": "Tell it from the beginning!"
+      },
+      {
+        "at": 3270,
+        "do": "line",
+        "who": "sefa",
+        "text": "From the beginning, then: the wells, the hill, the trench. Listen well. The war you face tomorrow was fought once before.",
+        "last": true
+      },
+      {
+        "at": 3280,
+        "do": "caption",
+        "text": "THE YEARS OF LIGHT",
+        "ms": 3200
+      },
+      {
+        "at": 3290,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "off"
+      },
+      {
+        "at": 4800,
+        "do": "fade",
+        "to": "black",
+        "ms": 1600
+      },
+      {
+        "at": 6600,
+        "do": "end"
+      }
     ]
   },
   "gate_pull": {
@@ -46,47 +198,573 @@
     "stage": {
       "preset": "gate",
       "actors": {
-        "rakan": { "kind": "rig", "skin": "wanderer", "ref": "gate", "dx": -150, "scale": 1 }
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "gate",
+          "dx": -150,
+          "scale": 1
+        }
       }
     },
     "steps": [
-      { "at": 0, "do": "bars", "on": true, "ms": 700 },
-      { "at": 0, "do": "cam", "ref": "gate", "dx": -64, "dy": -52, "zoom": 1.35, "ms": 1100, "ease": "inout" },
-      { "at": 0, "do": "face", "actor": "rakan", "dir": 1 },
-      { "at": 0, "do": "walk", "actor": "rakan", "ref": "gate", "dx": -60, "speed": 60 },
-      { "at": 900, "do": "spawn", "id": "ram", "ref": "gate", "dx": -210, "spec": { "kind": "sprite", "texture": "ram", "frame": 0, "origin": [0.5, 1], "depth": 6 } },
-      { "at": 950, "do": "sound", "name": "alert" },
-      { "at": 1300, "do": "move", "actor": "ram", "ref": "gate", "dx": -30, "ms": 700, "ease": "in" },
-      { "at": 2020, "do": "shake", "amount": 4, "ms": 500 },
-      { "at": 2020, "do": "sound", "name": "wallBreak" },
-      { "at": 2020, "do": "flash", "ms": 140 },
-      { "at": 2020, "do": "burst", "kind": "sand", "ref": "gate", "dx": -30, "dy": -22, "n": 28 },
-      { "at": 2020, "do": "burst", "kind": "dust", "ref": "gate", "dx": -30, "dy": -10, "n": 16 },
-      { "at": 2020, "do": "destroy", "actor": "ram" },
-      { "at": 2800, "do": "line", "who": "rakan", "text": "It will not break from outside. Then I will take hold of it.", "last": true },
-      { "at": 2810, "do": "walk", "actor": "rakan", "ref": "gate", "dx": -42, "speed": 60, "wait": true },
-      { "at": 2820, "do": "face", "actor": "rakan", "dir": 1 },
-      { "at": 2820, "do": "pose", "actor": "rakan", "name": "pull" },
-      { "at": 2830, "do": "cam", "ref": "gate", "dx": -30, "dy": -30, "zoom": 1.6, "ms": 1800, "ease": "inout" },
-      { "at": 2900, "do": "slow", "factor": 0.3, "ms": 500 },
-      { "at": 2950, "do": "sound", "name": "quake" },
-      { "at": 2950, "do": "shake", "amount": 1.6, "ms": 1900 },
-      { "at": 3800, "do": "burst", "kind": "sand", "ref": "gate", "dx": -12, "dy": -52, "n": 10 },
-      { "at": 4300, "do": "shake", "amount": 3.4, "ms": 900 },
-      { "at": 4300, "do": "sound", "name": "quake" },
-      { "at": 4300, "do": "burst", "kind": "dust", "ref": "gate", "dx": 0, "dy": -100, "n": 16 },
-      { "at": 5200, "do": "flash", "ms": 240 },
-      { "at": 5200, "do": "shake", "amount": 6, "ms": 700 },
-      { "at": 5200, "do": "sound", "name": "wallBreak" },
-      { "at": 5200, "do": "burst", "kind": "sand", "ref": "gate", "dx": -8, "dy": -100, "n": 30 },
-      { "at": 5200, "do": "burst", "kind": "sand", "ref": "gate", "dx": -8, "dy": -8, "n": 24 },
-      { "at": 5200, "do": "call", "name": "gateTear", "essential": true },
-      { "at": 5300, "do": "slow", "factor": 1, "ms": 800 },
-      { "at": 5300, "do": "pose", "actor": "rakan", "name": "carry" },
-      { "at": 6100, "do": "line", "who": "sefa", "text": "Carry it as a shield, Rakan. Beyond the barricade there is a trench. Throw it across.", "last": true },
-      { "at": 6110, "do": "camRelease" },
-      { "at": 6110, "do": "bars", "on": false, "ms": 700 },
-      { "at": 6900, "do": "end" }
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "gate",
+        "dx": -64,
+        "dy": -52,
+        "zoom": 1.35,
+        "ms": 1100,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 0,
+        "do": "walk",
+        "actor": "rakan",
+        "ref": "gate",
+        "dx": -60,
+        "speed": 60
+      },
+      {
+        "at": 900,
+        "do": "spawn",
+        "id": "ram",
+        "ref": "gate",
+        "dx": -210,
+        "spec": {
+          "kind": "sprite",
+          "texture": "ram",
+          "frame": 0,
+          "origin": [
+            0.5,
+            1
+          ],
+          "depth": 6
+        }
+      },
+      {
+        "at": 950,
+        "do": "sound",
+        "name": "alert"
+      },
+      {
+        "at": 1300,
+        "do": "move",
+        "actor": "ram",
+        "ref": "gate",
+        "dx": -30,
+        "ms": 700,
+        "ease": "in"
+      },
+      {
+        "at": 2020,
+        "do": "shake",
+        "amount": 4,
+        "ms": 500
+      },
+      {
+        "at": 2020,
+        "do": "sound",
+        "name": "wallBreak"
+      },
+      {
+        "at": 2020,
+        "do": "flash",
+        "ms": 140
+      },
+      {
+        "at": 2020,
+        "do": "burst",
+        "kind": "sand",
+        "ref": "gate",
+        "dx": -30,
+        "dy": -22,
+        "n": 28
+      },
+      {
+        "at": 2020,
+        "do": "burst",
+        "kind": "dust",
+        "ref": "gate",
+        "dx": -30,
+        "dy": -10,
+        "n": 16
+      },
+      {
+        "at": 2020,
+        "do": "destroy",
+        "actor": "ram"
+      },
+      {
+        "at": 2800,
+        "do": "line",
+        "who": "rakan",
+        "text": "It will not break from outside. Then I will take hold of it.",
+        "last": true
+      },
+      {
+        "at": 2810,
+        "do": "walk",
+        "actor": "rakan",
+        "ref": "gate",
+        "dx": -42,
+        "speed": 60,
+        "wait": true
+      },
+      {
+        "at": 2820,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 2820,
+        "do": "pose",
+        "actor": "rakan",
+        "name": "pull"
+      },
+      {
+        "at": 2830,
+        "do": "cam",
+        "ref": "gate",
+        "dx": -30,
+        "dy": -30,
+        "zoom": 1.6,
+        "ms": 1800,
+        "ease": "inout"
+      },
+      {
+        "at": 2900,
+        "do": "slow",
+        "factor": 0.3,
+        "ms": 500
+      },
+      {
+        "at": 2950,
+        "do": "sound",
+        "name": "quake"
+      },
+      {
+        "at": 2950,
+        "do": "shake",
+        "amount": 1.6,
+        "ms": 1900
+      },
+      {
+        "at": 3800,
+        "do": "burst",
+        "kind": "sand",
+        "ref": "gate",
+        "dx": -12,
+        "dy": -52,
+        "n": 10
+      },
+      {
+        "at": 4300,
+        "do": "shake",
+        "amount": 3.4,
+        "ms": 900
+      },
+      {
+        "at": 4300,
+        "do": "sound",
+        "name": "quake"
+      },
+      {
+        "at": 4300,
+        "do": "burst",
+        "kind": "dust",
+        "ref": "gate",
+        "dx": 0,
+        "dy": -100,
+        "n": 16
+      },
+      {
+        "at": 5200,
+        "do": "flash",
+        "ms": 240
+      },
+      {
+        "at": 5200,
+        "do": "shake",
+        "amount": 6,
+        "ms": 700
+      },
+      {
+        "at": 5200,
+        "do": "sound",
+        "name": "wallBreak"
+      },
+      {
+        "at": 5200,
+        "do": "burst",
+        "kind": "sand",
+        "ref": "gate",
+        "dx": -8,
+        "dy": -100,
+        "n": 30
+      },
+      {
+        "at": 5200,
+        "do": "burst",
+        "kind": "sand",
+        "ref": "gate",
+        "dx": -8,
+        "dy": -8,
+        "n": 24
+      },
+      {
+        "at": 5200,
+        "do": "call",
+        "name": "gateTear",
+        "essential": true
+      },
+      {
+        "at": 5300,
+        "do": "slow",
+        "factor": 1,
+        "ms": 800
+      },
+      {
+        "at": 5300,
+        "do": "pose",
+        "actor": "rakan",
+        "name": "carry"
+      },
+      {
+        "at": 6100,
+        "do": "line",
+        "who": "sefa",
+        "text": "Carry it as a shield, Rakan. Beyond the barricade there is a trench. Throw it across.",
+        "last": true
+      },
+      {
+        "at": 6110,
+        "do": "camRelease"
+      },
+      {
+        "at": 6110,
+        "do": "bars",
+        "on": false,
+        "ms": 700
+      },
+      {
+        "at": 6900,
+        "do": "end"
+      }
     ]
+  },
+  "shield_gift": {
+    "id": "shield_gift",
+    "title": "The Shield",
+    "blurb": "At dawn, a light finds the young warrior and gives him a shield.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -40,
+          "scale": 1
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 36,
+        "dy": 10,
+        "zoom": 1.5,
+        "ms": 1400,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 300,
+        "do": "spawn",
+        "id": "mentor",
+        "ref": "rakan",
+        "dx": 84,
+        "dy": -52,
+        "spec": {
+          "kind": "light",
+          "radius": 58,
+          "intensity": 0.9,
+          "color": 16771496
+        }
+      },
+      {
+        "at": 300,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "off"
+      },
+      {
+        "at": 900,
+        "do": "caption",
+        "text": "Dawn. The camp was waking, and one young warrior was already awake.",
+        "ms": 3600
+      },
+      {
+        "at": 1600,
+        "do": "sound",
+        "name": "secret"
+      },
+      {
+        "at": 1600,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "on"
+      },
+      {
+        "at": 2200,
+        "do": "line",
+        "who": "mentor",
+        "text": "Rakan. You are early, as always."
+      },
+      {
+        "at": 2210,
+        "do": "line",
+        "who": "rakan",
+        "text": "I could not sleep, Teacher. Today they come."
+      },
+      {
+        "at": 2220,
+        "do": "line",
+        "who": "mentor",
+        "text": "They do. A sword answers a blow. A shield answers it first. Take this."
+      },
+      {
+        "at": 2230,
+        "do": "spawn",
+        "id": "shield",
+        "ref": "mentor",
+        "dx": 0,
+        "dy": 0,
+        "spec": {
+          "kind": "sprite",
+          "texture": "hd_r_shield",
+          "scale": 0.25,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": 30
+        }
+      },
+      {
+        "at": 2230,
+        "do": "move",
+        "actor": "shield",
+        "ref": "rakan",
+        "dx": 14,
+        "dy": -22,
+        "ms": 1500,
+        "ease": "inout"
+      },
+      {
+        "at": 2240,
+        "do": "line",
+        "who": "rakan",
+        "text": "It is warm.",
+        "last": true
+      },
+      {
+        "at": 4500,
+        "do": "flash",
+        "ms": 500,
+        "r": 255,
+        "g": 240,
+        "b": 200
+      },
+      {
+        "at": 4700,
+        "do": "destroy",
+        "actor": "shield"
+      },
+      {
+        "at": 4800,
+        "do": "sound",
+        "name": "pickup"
+      },
+      {
+        "at": 4900,
+        "do": "line",
+        "who": "mentor",
+        "text": "It will not make you brave. It will make you stand. Go and meet the day.",
+        "last": true
+      },
+      {
+        "at": 5200,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "off"
+      },
+      {
+        "at": 6200,
+        "do": "destroy",
+        "actor": "mentor"
+      },
+      {
+        "at": 6400,
+        "do": "bars",
+        "on": false,
+        "ms": 500
+      },
+      {
+        "at": 6900,
+        "do": "end"
+      }
+    ]
+  },
+  "duel": {
+    "id": "duel",
+    "title": "The Duel of Champions",
+    "blurb": "Before the battle at the wells, each army sends out its best.",
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 150,
+        "dy": 10,
+        "zoom": 1.0,
+        "ms": 1200,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "caption",
+        "text": "Before the battle, each army sent out its best.",
+        "ms": 3200
+      },
+      {
+        "at": 300,
+        "do": "face",
+        "actor": "champion",
+        "dir": -1
+      },
+      {
+        "at": 400,
+        "do": "walk",
+        "actor": "champion",
+        "ref": "rakan",
+        "dx": 96,
+        "speed": 44
+      },
+      {
+        "at": 1400,
+        "do": "walk",
+        "actor": "rakan",
+        "ref": "rakan",
+        "dx": 30,
+        "speed": 50
+      },
+      {
+        "at": 3800,
+        "do": "face",
+        "actor": "champion",
+        "dir": -1
+      },
+      {
+        "at": 3800,
+        "do": "pose",
+        "actor": "champion",
+        "name": "idle"
+      },
+      {
+        "at": 3900,
+        "do": "line",
+        "who": "wells_champion",
+        "text": "A thousand of ours, a thousand of yours. Why spill all of it? One against one."
+      },
+      {
+        "at": 3910,
+        "do": "line",
+        "who": "rakan",
+        "text": "Then I will answer."
+      },
+      {
+        "at": 3920,
+        "do": "line",
+        "who": "mentor",
+        "text": "Steady, Rakan. Let him tire himself on your shield.",
+        "last": true
+      },
+      {
+        "at": 5200,
+        "do": "sound",
+        "name": "alert"
+      },
+      {
+        "at": 5300,
+        "do": "call",
+        "name": "duelStart",
+        "essential": true
+      },
+      {
+        "at": 5400,
+        "do": "bars",
+        "on": false,
+        "ms": 400
+      },
+      {
+        "at": 5800,
+        "do": "end"
+      }
+    ],
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -70,
+          "scale": 1
+        },
+        "champion": {
+          "kind": "rig",
+          "skin": "nightrider",
+          "ref": "fire",
+          "dx": 120,
+          "scale": 1.28,
+          "flip": true
+        }
+      }
+    }
   }
 }

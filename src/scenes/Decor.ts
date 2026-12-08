@@ -34,6 +34,8 @@ const TALL_V: Record<number, number> = { [V.palm]: 5, [V.palm2]: 4, [V.tent]: 3,
 
 /** Frames in the HD desert sheet (scripts/art/hd_desert.py, 40x80 cells): generic camps and oases. */
 const DS = { palm: 0, palmSmall: 1, tent: 2, banner: 3, spears: 4, jars: 5, supplies: 6, stakes: 7, rocks: 8, grass: 9, shrub: 10, skull: 11, brazier: 12, lantern: 13, cloth: 14, boulder: 15 } as const;
+/** Frames of deco_desert by name (the 'prop' object of a level). */
+export const DESERT_PROPS: Record<string, number> = { palm: 0, palmSmall: 1, tent: 2, banner: 3, spears: 4, jars: 5, supplies: 6, stakes: 7, rocks: 8, grass: 9, shrub: 10, skull: 11, brazier: 12, lantern: 13, cloth: 14, boulder: 15, well: 16, dune: 17, bigtent: 18, planks: 19, cart: 20 };
 const TALL_DS: Record<number, number> = { [DS.palm]: 5, [DS.palmSmall]: 4, [DS.tent]: 3, [DS.banner]: 5, [DS.boulder]: 2, [DS.spears]: 3 };
 /** The desert outdoors (theme 1 above ground): the camp and oasis sheet. */
 const DESERT_POOL = {

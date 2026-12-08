@@ -531,5 +531,32 @@
     "volley": 1,
     "volleyGapMs": 0,
     "heavy": true
+  },
+  "duel_champion": {
+    "name": "The Champion of the Wells",
+    "kind": "duelist",
+    "hp": 14,
+    "body": {
+      "w": 17,
+      "h": 36
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 52,
+    "sight": 300,
+    "attackRange": 40,
+    "windupMs": 640,
+    "attackMs": 240,
+    "lungeSpeed": 150,
+    "recoverMs": 1000,
+    "damage": 24,
+    "hitbox": {
+      "x": 2,
+      "y": -34,
+      "w": 36,
+      "h": 28
+    },
+    "hitstunMs": 0,
+    "knockbackResist": 0.8,
+    "coins": 25
   }
 }

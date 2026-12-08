@@ -661,6 +661,11 @@ def warden():
 
 if __name__ == '__main__':
     # the old run-based builders above are kept for reference only; World 1 is built from room chunks now
-    new_tomb1.build().save()
+    # World 1 is being rebuilt as 'The Years of Light' (world1_v3.py); the tomb levels (tomb1 / tomb2 / tomb3) are archived
+    # in archive/maps and no longer generated. The rest of the old levels stay until Stage 5B / 5C replace them.
+    import world1_v3  # noqa: E402
+    for name in world1_v3.ALL:
+        world1_v3.ALL[name]().save()
     for name in world1_v2.ALL:
-        world1_v2.ALL[name]().save()
+        if name not in ('tomb2', 'tomb3'):
+            world1_v2.ALL[name]().save()

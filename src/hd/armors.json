@@ -64,5 +64,35 @@
   "r_maul",
   "r_javelin",
   "r_shield"
+ ],
+ "kid_a": [
+  "r_thigh",
+  "r_shin",
+  "r_torso",
+  "r_cape",
+  "r_uarm_b",
+  "r_farm_b",
+  "r_uarm_f",
+  "r_farm_f"
+ ],
+ "kid_b": [
+  "r_thigh",
+  "r_shin",
+  "r_torso",
+  "r_cape",
+  "r_uarm_b",
+  "r_farm_b",
+  "r_uarm_f",
+  "r_farm_f"
+ ],
+ "kid_c": [
+  "r_thigh",
+  "r_shin",
+  "r_torso",
+  "r_cape",
+  "r_uarm_b",
+  "r_farm_b",
+  "r_uarm_f",
+  "r_farm_f"
  ]
 }

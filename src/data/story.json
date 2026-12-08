@@ -2,7 +2,7 @@
   "_doc": "Conversations with Sefa, the Lantern Keeper (and Rakan's thread: his son Nizar, kept burning inside the Hollow Flame). Placed in levels with L.npc(x, id) (scripts/levels). Each line: [speaker, text]. Speakers: sefa, rakan, warden. Heard once (save.story); afterwards she says one of her barks.",
   "speakers": {
     "sefa": {
-      "name": "Sefa, the Lantern Keeper",
+      "name": "Sefa, the Chronicler",
       "portrait": 0,
       "color": "#C8A0FF"
     },
@@ -30,6 +30,21 @@
       "name": "A young listener",
       "portrait": -1,
       "color": "#9AD0FF"
+    },
+    "mentor": {
+      "name": "The Voice of the Light",
+      "portrait": -1,
+      "color": "#FFE9A8"
+    },
+    "wells_champion": {
+      "name": "The Champion of the Wells",
+      "portrait": 3,
+      "color": "#E0A878"
+    },
+    "soldier": {
+      "name": "A soldier",
+      "portrait": -1,
+      "color": "#C8D0B8"
     }
   },
   "talks": {

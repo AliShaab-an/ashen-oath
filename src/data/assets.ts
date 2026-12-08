@@ -264,6 +264,7 @@ export const ENEMY_ART: Record<string, CharArt> = {
   },
 };
 
+Object.defineProperty(ENEMY_ART, 'duel_champion', { value: ENEMY_ART.pact_raider, enumerable: false });
 for (const id of ['crossbowman', 'wall_turret']) Object.defineProperty(ENEMY_ART, id, { value: ENEMY_ART.wall_archer, enumerable: false });
 
 /** Boss phase 2 uses the same frames with the burning art. */

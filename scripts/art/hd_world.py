@@ -22,6 +22,7 @@ PAL = {
     'gold': ('#F2C440', '#C08A1E'), 'clay': ('#B8643A', '#86421E'), 'plum': ('#6E4080', '#4A2A5C'),
     'stone': ('#857462', '#5E5042'), 'slate': ('#3A4258', '#262C3E'), 'flame': ('#FF8A2A', '#E05A18'),
     'cream': ('#F0E2C0', '#C8B48C'), 'moss': ('#5E7A3A', '#405628'), 'iron': ('#5A5C66', '#3C3E48'),
+    'shawl': ('#3F8088', '#2C5A62'), 'dress': ('#B98258', '#8A5C3A'), 'silver': ('#E8E4E0', '#B4B0B8'),
 }
 C.update(PAL)
 
@@ -472,26 +473,42 @@ def door(_):
 
 
 def sefa(i):
-    b = math.sin(i / 6 * math.pi * 2) * 0.8
-    sw_ = math.sin(i / 6 * math.pi * 2 + 1) * 1.4
-    staff = s(f'M27,{47} L28.6,{10 + b} L30,{10 + b} L28.6,47 Z', 'wood', '', '', sw=2.2)
-    lamp = s(capsule(27.4 + sw_, 12 + b, 33.4 + sw_, 20 + b, 1.2), 'bronze', '', f'<path d="{capsule(28.6 + sw_, 13.6 + b, 32.2 + sw_, 18.6 + b, 1)}" fill="{EMBER_HI}"/>', sw=2)
-    glow = f'<circle cx="{30.4 + sw_}" cy="{16 + b}" r="7" fill="{EMBER}" opacity="0.2"/>'
-    robe = s(f'M8,47 Q8,30 11,22 Q12,{12 + b} 19,{10 + b} Q26,{12 + b} 27,22 Q30,32 30,47 L26,45 L22,47.6 L18,45.4 L14,47.6 L10,45.4 Z', 'plum',
-             'M21,8 H34 V48 H21 Z', ln([(14, 30), (13, 44)], INK, W_IN) + ln([(19, 32), (19, 46)], C['plum'][1], 1.2), sw=2.8)
-    belt = s(f'M11,{31 + b} Q19,{33 + b} 28,{31 + b} L28,{33.6 + b} Q19,{35.6 + b} 11,{33.6 + b} Z', 'cream', '', ln([(16, 33 + b), (16, 37 + b)], INK, 0.8), sw=1.6)
-    hood = s(f'M11,{24 + b} Q10,{9 + b} 19,{7 + b} Q28,{8 + b} 28,{20 + b} Q25,{14 + b} 19,{15 + b} Q14,{16 + b} 11,{24 + b} Z', 'plum', '', '', sw=2.8)
-    face = s(f'M14.6,{22 + b} Q15,{15.4 + b} 20,{15.4 + b} Q25,{16 + b} 25,{21 + b} Q22,{25 + b} 18,{25 + b} Q15.4,{24.6 + b} 14.6,{22 + b} Z', 'night', '',
-             f'<circle cx="18" cy="{19.6 + b}" r="1" fill="{EMBER_HI}"/><circle cx="22.4" cy="{19.6 + b}" r="1" fill="{EMBER_HI}"/>', sw=1.4)
-    hand = s(ell(27.6, 27 + b, 2, 2), 'cream', '', '', sw=1.6)
-    return glow + staff + robe + belt + hood + face + hand + lamp
+    """Sefa, the old chronicler of the future: a kind, wise grandmother in a teal shawl, the Lantern in her hand."""
+    b = math.sin(i / 6 * math.pi * 2) * 0.7
+    sw_ = math.sin(i / 6 * math.pi * 2 + 1) * 1.2
+    glow = f'<circle cx="{30 + sw_}" cy="{30 + b}" r="9" fill="#FFD878" opacity="0.22"/><circle cx="{30 + sw_}" cy="{30 + b}" r="5" fill="#FFE9A8" opacity="0.25"/>'
+    dress = s(f'M10,47.6 Q10,34 12.4,26 Q14,21 19,20.4 Q24,21 26,26 Q29,36 29,47.6 L25,46 L21.6,47.8 L18,46 L14.4,47.8 Z', 'dress',
+              'M22,20 H32 V48 H22 Z', ln([(14, 34), (13, 46)], INK, W_IN) + ln([(19, 30), (19, 46)], C['dress'][1], 1.1), sw=2.8)
+    # the shawl: over the head and shoulders, falling to the waist
+    shawl = s(f'M11.6,{27 + b} Q10.4,{13 + b} 19,{10.4 + b} Q27.4,{12 + b} 27,{25 + b} Q28,{31 + b} 26.4,{35 + b} Q19,{32 + b} 12.6,{35 + b} Q11,{31 + b} 11.6,{27 + b} Z',
+              'shawl', f'M21,{10 + b} H30 V{36 + b} H22 Z', ln([(15, 30 + b), (14.4, 34 + b)], INK, 0.8) + ln([(23, 29 + b), (23.6, 33 + b)], C['shawl'][1], 0.9), sw=2.6)
+    hairline = s(f'M12.6,{22 + b} Q12.4,{12 + b} 19.4,{11.6 + b} Q26.4,{12 + b} 26,{22 + b} Q24.6,{17.4 + b} 19.4,{16.6 + b} Q14,{17.4 + b} 12.6,{22 + b} Z', 'silver', '', '', sw=1.4)
+    face = s(f'M14.6,{20 + b} Q14.6,{15.8 + b} 19.2,{15.6 + b} Q23.8,{15.8 + b} 24,{20 + b} Q23.6,{24.6 + b} 19.2,{25 + b} Q15,{24.6 + b} 14.6,{20 + b} Z', 'skin',
+             f'M20.6,{15.6 + b} H25 V{26 + b} H20.6 Z',
+             ln([(16.4, 19.6 + b), (17.8, 19 + b), (19, 19.6 + b)], INK, 0.8) + ln([(20.6, 19.6 + b), (21.8, 19 + b), (23, 19.6 + b)], INK, 0.8)
+             + ln([(17.6, 22.6 + b), (19.2, 23.6 + b), (21.2, 22.6 + b)], INK, 0.8)
+             + ln([(15.8, 17.6 + b), (16.8, 17.8 + b)], '#B89A80', 0.5) + ln([(22.6, 17.8 + b), (23.6, 17.6 + b)], '#B89A80', 0.5)
+             + f'<circle cx="16.4" cy="22" r="1.1" fill="#E8A090" opacity="0.5"/><circle cx="22.4" cy="22" r="1.1" fill="#E8A090" opacity="0.5"/>', sw=1.6)
+    arm = s(f'M24,{27 + b} Q27,{29 + b} {29 + sw_ * 0.6},{30 + b} L{29 + sw_ * 0.6},{32 + b} Q25,{31 + b} 22.6,{29 + b} Z', 'shawl', '', '', sw=2)
+    hand = s(ell(29.4 + sw_ * 0.6, 31 + b, 1.7, 1.7), 'skin', '', '', sw=1.4)
+    lamp = (ln([(29.6 + sw_, 31 + b), (30 + sw_, 33 + b)], INK, 0.8)
+            + s(capsule(28 + sw_, 33 + b, 32 + sw_, 39 + b, 1.2), 'bronze', '', f'<path d="{capsule(29 + sw_, 34.4 + b, 31 + sw_, 38 + b, 0.8)}" fill="#FFF0B0"/>', sw=1.8))
+    return glow + dress + shawl + hairline + face + arm + hand + lamp
 
 
 def portraits(i):
     bg = f'<rect x="0" y="0" width="48" height="48" fill="{("#3A2A48", "#2A2430", "#3A3634", "#3C3430", "#40201A")[i]}"/>'
-    if i == 0:  # Sefa
-        return bg + s('M6,48 Q8,20 24,10 Q40,20 42,48 Z', 'plum', 'M30,10 H48 V48 H30 Z', '') + s('M15,34 Q14,20 24,19 Q34,20 33,34 Q28,40 24,40 Q19,40 15,34 Z', 'night', '',
-                                                                                              '<circle cx="20" cy="29" r="2" fill="#FFD25A"/><circle cx="28" cy="29" r="2" fill="#FFD25A"/>', sw=2.4)
+    if i == 0:  # Sefa, the old chronicler: a kind face under a teal shawl, grey hair, a warm Lantern glow
+        return (bg + f'<circle cx="38" cy="36" r="13" fill="#FFD878" opacity="0.25"/>'
+                + s('M4,48 Q8,34 24,32 Q40,34 44,48 Z', 'dress', 'M30,32 H48 V48 H30 Z', '')
+                + s('M7,48 Q9,28 24,10 Q39,28 41,48 Q32,40 24,42 Q16,40 7,48 Z', 'shawl', 'M30,10 H48 V48 H30 Z', ln([(13, 36), (12, 46)], C['shawl'][1], 1.2))
+                + s('M13,28 Q13,14 24,13 Q35,14 35,28 Q30,20 24,20 Q18,20 13,28 Z', 'silver', '', '', sw=2)
+                + s('M14.4,30 Q13.6,20 24,19.4 Q34.4,20 33.6,30 Q31,38 24,39.6 Q17,38 14.4,30 Z', 'skin', 'M27,19 H36 V40 H27 Z',
+                    ln([(17, 27.4), (20.4, 26), (22.4, 27.4)], INK, 1.3) + ln([(26, 27.4), (28.6, 26), (31.4, 27.4)], INK, 1.3)
+                    + ln([(20, 33.6), (24, 36), (28.4, 33.6)], INK, 1.3)
+                    + ln([(16.6, 24), (19, 23.4)], '#B89A80', 0.8) + ln([(29, 23.4), (31.6, 24)], '#B89A80', 0.8)
+                    + ln([(15.4, 32), (17, 33.6)], '#B89A80', 0.7)
+                    + '<circle cx="18.4" cy="31" r="2" fill="#E8A090" opacity="0.45"/><circle cx="30.4" cy="31" r="2" fill="#E8A090" opacity="0.45"/>', sw=2.2))
     if i == 1:  # Rakan: a green turban and litham (only the eyes and brows show), a cream thobe, a brown aba
         return (bg + s('M2,48 Q6,35 24,33 Q42,35 46,48 Z', 'robe', 'M30,32 H48 V48 H30 Z', ln([(14, 40), (12, 48)], C['robe'][1], 1.2))
                 + s('M5,48 Q8,36 17,34 L24,43 L31,34 Q40,36 43,48 Z', 'aba', 'M30,33 H48 V48 H30 Z', ln([(11, 41), (10, 48)], INK, 1))

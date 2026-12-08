@@ -112,6 +112,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** A colour the rig always carries (elites are steel-blue, the Crossbowman too). */
   baseTint: number | null = null;
   protected followed = false;
+  /** A cutscene moves this foe: no thinking, it only shows the pose it is given. */
+  scripted = false;
+  scriptAnim = 'idle';
+  /** The rig is drawn this much larger (a champion). */
+  rigScale = 1;
   /** Cut apart by Lion's Strike: no body is left behind. */
   cutDown = false;
   private flashTimer?: Phaser.Time.TimerEvent;
@@ -145,7 +150,12 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.ai !== 'dead';
   }
   get isBoss(): boolean {
-    return this.def.kind === 'boss' || this.def.kind === 'gatekeeper' || this.def.kind === 'champion';
+    return this.def.kind === 'boss' || this.def.kind === 'gatekeeper' || this.def.kind === 'champion' || this.def.kind === 'duelist';
+  }
+
+  /** For a cutscene: face a direction, whatever the AI says. */
+  scriptFace(dir: 1 | -1): void {
+    this.face(dir, true);
   }
 
   protected face(dir: 1 | -1, force = false): void {
@@ -324,6 +334,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   tick(): void {
     if (this.ai === 'dead') return;
+    if (this.scripted) {
+      this.arcade.setVelocityX(0);
+      this.anim(this.scriptAnim);
+      return;
+    }
     const hb = this.activeHitbox();
     if (hb) {
       const p = this.lvl.player;
@@ -1627,9 +1642,79 @@ export class Warden extends Enemy {
   }
 }
 
+// =========================================================================== The duel of champions (mini-boss of 1-3)
+
+/**
+ * One champion of the other army, a head taller than the rest. Phase 1: slow, readable sword blows (parry or
+ * step back). Phase 2 (half health): faster, and a second blow right behind the first. He waits (and cannot be
+ * hurt) until the cutscene ends and `begin()` is called; after a defeat the rematch starts when Rakan comes near.
+ */
+export class DuelChampion extends Husk {
+  begun = false;
+  private rematch = false;
+  private phase2 = false;
+  private readonly base: EnemyDef;
+
+  constructor(lvl: EnemyWorld, scene: Phaser.Scene, x: number, feetY: number, id: string, def: EnemyDef) {
+    super(lvl, scene, x, feetY, id, def);
+    this.base = def;
+    this.rigScale = 1.28;
+  }
+
+  begin(): void {
+    if (this.begun || !this.alive) return;
+    this.begun = true;
+    this.scripted = false;
+    this.arcade.setAllowGravity(true);
+    this.setAi('chase');
+    this.lvl.onBoss(this, 'start');
+  }
+
+  protected override think(): void {
+    if (!this.begun) {
+      this.anim('idle');
+      this.face(this.dirToPlayer());
+      if (this.rematch && Math.abs(this.lvl.player.x - this.x) < 150) {
+        this.rematch = false;
+        this.begin();
+      }
+      return;
+    }
+    this.elite = this.phase2; // the second blow right behind the first (Husk's follow-up)
+    super.think();
+    this.elite = false;
+  }
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
+    if (!this.begun || this.ai === 'dead') return false;
+    const killed = super.takeHit(damage, fromX, knockback, launch, guardBreak);
+    this.lvl.onBoss(this, 'hit');
+    if (!killed && !this.phase2 && this.hp <= this.base.hp / 2) {
+      this.phase2 = true;
+      (this as unknown as { def: EnemyDef }).def = { ...this.base, windupMs: this.base.windupMs * 0.78, recoverMs: this.base.recoverMs * 0.75, chaseSpeed: this.base.chaseSpeed * 1.3 };
+      this.arcade.setVelocityX(0);
+      this.lvl.feel.burst('sand', this.x, this.y - 20, 12);
+      this.lvl.toast?.('He fights in earnest now.');
+      sfx('roar');
+    }
+    return killed;
+  }
+
+  override reset(): void {
+    this.phase2 = false;
+    (this as unknown as { def: EnemyDef }).def = this.base;
+    this.begun = false;
+    this.rematch = true;
+    super.reset();
+  }
+}
+
 function approach0(v: number, step: number): number {
   return Math.abs(v) <= step ? 0 : v - Math.sign(v) * step;
 }
+
+/** World 1's soldiers are recoloured from World 2's roster: sand, dust and rust, never the valley's steel and violet. */
+const W1_WASH: Record<string, number> = { pact_raider: 0xf0c890, spear_guard: 0xdcc8a0, wall_archer: 0xe8d0a8, shieldbearer: 0xe0c0a0, crossbowman: 0xd8c0a0, duel_champion: 0xd89078 };
 
 export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, base: EnemyDef): Enemy {
   const elite = canBeElite(base.kind) && !!w.rollElite?.(id, x);
@@ -1639,6 +1724,7 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
     e.elite = true;
     e.baseTint = 0xb4c6ee; // armored: a steel-blue cast on the rig
   } else if (def.kind === 'crossbow') e.baseTint = 0xd4dae6;
+  else if ((w.worldNum?.() ?? 1) === 1 && W1_WASH[id] !== undefined) e.baseTint = W1_WASH[id]!; // World 1: the whispered soldiers look their own
   return e;
 }
 
@@ -1672,6 +1758,8 @@ function make(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: 
       return new Swarm(w, scene, x, feetY, id, def);
     case 'boss':
       return new Warden(w, scene, x, feetY, id, def);
+    case 'duelist':
+      return new DuelChampion(w, scene, x, feetY, id, def);
     default:
       return new Husk(w, scene, x, feetY, id, def);
   }

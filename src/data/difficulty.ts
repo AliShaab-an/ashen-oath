@@ -34,7 +34,7 @@ export function canBeElite(kind: EnemyKind): boolean {
 export function applyDifficulty(def: EnemyDef, world: number, elite: boolean): EnemyDef {
   const w = tuning(world);
   const e = elite ? ELITE : { hp: 1, damage: 1, speed: 1, telegraph: 1, recover: 1, coins: 0, armor: 1 };
-  const boss = def.kind === 'boss' || def.kind === 'gatekeeper' || def.kind === 'champion';
+  const boss = def.kind === 'boss' || def.kind === 'gatekeeper' || def.kind === 'champion' || def.kind === 'duelist';
   // bosses have their own tuning (their fights are designed by hand): only their damage grows a little
   if (boss) return { ...def, damage: Math.round(def.damage * (1 + (w.damage - 1) * 0.5)) };
   return {

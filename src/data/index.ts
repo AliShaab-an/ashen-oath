@@ -71,7 +71,7 @@ export interface WeaponDef {
   plunge: AttackDef;
 }
 
-export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper' | 'champion' | 'crossbow' | 'turret';
+export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper' | 'champion' | 'crossbow' | 'turret' | 'duelist';
 
 export interface EnemyDef {
   name: string;
@@ -137,9 +137,9 @@ export interface LevelDef {
 
 /** World 1, The Sunken City: levels 1-1 to 1-10 (boss on 1-10). Maps: public/assets/maps (scripts/levels/*). */
 export const LEVELS: LevelDef[] = [
-  { id: 'tomb1', num: '1-1', name: 'The Waking Tomb', map: 'tomb1.json', bg: 'underground', tint: 0xffffff, music: 'tomb', intro: 'Beneath Ur-Saba, the last Oathguard wakes.' },
-  { id: 'tomb2', num: '1-2', name: 'Halls of the Sleepers', map: 'tomb2.json', bg: 'underground', tint: 0xe8d8ff, music: 'tomb', intro: 'The dead here do not sleep. Mind the floor.' },
-  { id: 'tomb3', num: '1-3', name: 'The Maul Vault', map: 'tomb3.json', bg: 'underground', tint: 0xffe0c8, music: 'battle', intro: 'A weapon heavy enough to break a king\'s walls.' },
+  { id: 'camp1', num: '1-1', name: 'The Young Warrior', map: 'camp1.json', bg: 'desert', tint: 0xf0d8b8, music: 'oasis', intro: 'Sefa: The camp woke before the sun, and one young warrior was already awake.' },
+  { id: 'march', num: '1-2', name: 'The Road to the Wells', map: 'march.json', bg: 'desert', tint: 0xe8c8a0, music: 'battle', intro: 'Sefa: Two days of sand lay between the camp and the wells.' },
+  { id: 'wells', num: '1-3', name: 'The Wells', map: 'wells.json', bg: 'desert', tint: 0xe0b890, music: 'battle', intro: 'Sefa: Both armies wanted the water. Before a blade was drawn, the champions stepped out.' },
   { id: 'market1', num: '1-4', name: 'Collapsed Market', map: 'market1.json', bg: 'desert', tint: 0xd8b8a0, music: 'battle', intro: 'The city square, buried in one night.' },
   { id: 'market2', num: '1-5', name: 'Market Depths', map: 'market2.json', bg: 'desert', tint: 0xc8a890, music: 'battle', intro: 'Spears of the Oath. Throw true, take them back.' },
   { id: 'temple1', num: '1-6', name: 'Temple of the Drought', map: 'temple1.json', bg: 'underground', tint: 0xffd0a0, music: 'tomb', intro: 'Here the king made his bargain with fire.' },
