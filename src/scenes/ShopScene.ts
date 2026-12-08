@@ -19,6 +19,7 @@ import {
   costText,
   type Cost,
 } from '../data/catalog';
+import { InkRect } from '../ui/InkRect';
 import { Menu, panel, type ButtonSpec } from '../ui/Menu';
 import { makeCompanionTextures } from '../entities/Props';
 import { shardIcon } from './HudScene';
@@ -170,7 +171,7 @@ export class ShopScene extends Phaser.Scene {
       return t;
     };
     // preview box (left part of the panel)
-    this.right.push(this.add.rectangle(RIGHT_X + 26, 74, 44, 52, 0x161a30, 1).setStrokeStyle(1, 0x3a4066).setDepth(DEPTH.hud + 2));
+    this.right.push(new InkRect(this, RIGHT_X + 26, 74, 44, 52, 0x232a44, 1, { radius: 4 }).setDepth(DEPTH.hud + 2));
     it.preview();
     txt(RIGHT_X + 54, 50, it.title, '#FF6E28', '10px');
     let y = 64;
@@ -205,7 +206,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private previewRakan(armorId: string): void {
-    const p = new RakanPreview(this, RIGHT_X + 25, 98, armorId, 1.25);
+    const p = new RakanPreview(this, RIGHT_X + 25, 98, armorId, 1.0);
     p.container.setDepth(DEPTH.hud + 3);
     this.right.push(p.container);
   }

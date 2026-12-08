@@ -4,7 +4,7 @@ This lists every asset still in the old pixel-art style, in the order to convert
 
 **The story changed** (see `docs/GAME_DESIGN.md`): World 1 will be rebuilt as "The Years of Light" (desert battles: the Wells, the Hill, the Trench). Only assets that survive the new story are converted; the rest are listed under **Postponed – old story** at the end.
 
-**Step 2 stages:** 2A leftovers + Rakan complete (**done**), 2B generic desert theme (**done**), 2C World 2 complete (**done**), 2D menus and screens.
+**Step 2 stages:** 2A leftovers + Rakan complete (**done**), 2B generic desert theme (**done**), 2C World 2 complete (**done**), 2D menus and screens (**done**, store covers skipped).
 
 ## How conversion works
 
@@ -81,15 +81,15 @@ The Nizar glimpse was removed from World 2 in 2C (that thread no longer exists i
 | Water (`addWater` graphics) | 2-4 | Inked surface line and fog |
 | Stone-Helm Champion, 3 phases (`champion_*`, `champion2_*`, `champion3_*`) | 2-10 | Boss rig, one pose set per phase |
 
-### 5. Menus, shop and level select (2D)
+### 5. Menus, shop and level select (2D, done)
 
-| Screen | What is still old |
+| Screen | Was old; now |
 |---|---|
-| Main menu (`MenuScene`) | Pixel Rakan sprite and the pixel underground backdrop. Use the HD rig (a non-gameplay puppet) and the HD backdrop |
-| Level select (`LevelSelectScene`) | Level cards, panels and lock badges are flat vector rectangles (not pixel art, but not inked): redraw as inked panels with a level thumbnail per world |
-| Shop / loadout (`ShopScene`) | Pixel Rakan preview per armor (convert after the armor skins in step 2); companion icons (`companions`). Weapon icons are converted |
-| Results (`ResultsScene`) | Chests are converted; panels and stats boxes are flat rectangles: redraw inked |
-| Boot / loading screen | Title and bar: redo with the HD logo |
+| Main menu (`MenuScene`) | **Done:** HD Rakan puppet, the HD backdrop (`menuBackdrop`, shared by every menu screen), the code-drawn logo (`ui/Logo.ts`), inked buttons |
+| Level select (`LevelSelectScene`) | **Done:** inked world nodes, inked level cards, inked padlock badges, a framed backdrop thumbnail per world |
+| Shop / loadout (`ShopScene`) | **Done:** HD Rakan preview per armor in an inked box, inked cards and buttons; companion and weapon icons were already HD |
+| Results (`ResultsScene`) | **Done:** inked panel and an inked stat box; chests were already converted |
+| Boot / loading screen | **Done:** the HD logo and an inked loading bar (drawn in code, so it shows before any asset loads) |
 | Store covers (`scripts/make-covers.py`) | Built from pixel art: rebuild from HD screenshots (skipped for now) |
 
 ### 6. Cutscene portraits and story art (postponed: see below)

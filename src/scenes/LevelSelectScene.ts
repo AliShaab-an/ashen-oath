@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { services } from '../ads/services';
-import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
+import { DEPTH, FONT, GAME_H, GAME_W, RENDER } from '../core/depth';
 import { save } from '../core/Save';
 import { playMusic, sfx } from '../core/Sfx';
 import { ALL_LEVELS, LEVELS, WORLDS } from '../data';
 import { ECONOMY } from '../data/catalog';
 import { MEMORY_COUNT, WORLD_MEMORIES } from '../entities/Props';
+import { BRONZE_RIM, INK, InkRect } from '../ui/InkRect';
 import { Menu } from '../ui/Menu';
 import { shardIcon } from './HudScene';
 import { LEVEL_COUNTS, completion, menuBackdrop } from './MenuScene';
@@ -44,7 +45,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add.text(GAME_W - 83, 26, `${save.data.gold}`, { ...FONT, color: '#FFC060' }).setOrigin(0, 0.5);
     shardIcon(this, GAME_W - 38, 26);
     this.add.text(GAME_W - 31, 26, `${save.data.shards}`, { ...FONT, color: '#FF9EC0' }).setOrigin(0, 0.5);
-    this.info = this.add.text(GAME_W / 2, 152, '', { ...FONT, color: '#E8DEC4', align: 'center' }).setOrigin(0.5);
+    this.thumb(GAME_W / 2 - 138, 160);
+    this.info = this.add.text(GAME_W / 2 + 28, 160, '', { ...FONT, color: '#E8DEC4', align: 'center', wordWrap: { width: 250 } }).setOrigin(0.5);
     this.build();
   }
 
@@ -58,16 +60,20 @@ export class LevelSelectScene extends Phaser.Scene {
     const step = 34;
     const x0 = GAME_W / 2 - (step * (WORLDS.length - 1)) / 2;
     for (let i = 0; i < WORLDS.length - 1; i++) {
-      for (let x = x0 + i * step + 9; x < x0 + (i + 1) * step - 8; x += 4) g.fillStyle(0xb08048, i === 0 && save.data.levels.warden?.done ? 1 : 0.4).fillRect(x, y, 2, 1);
+      for (let x = x0 + i * step + 9; x < x0 + (i + 1) * step - 8; x += 4) g.fillStyle(0xa87830, i === 0 && save.data.levels.warden?.done ? 1 : 0.4).fillRect(x, y, 2, 1);
     }
     WORLDS.forEach((w, i) => {
       const x = x0 + i * step;
       const open = !w.sealed;
       const here = i === this.world;
-      const c = this.add.circle(x, y, 7, open ? 0xbe281e : 0x1c1a2c).setStrokeStyle(1, open ? 0xffc060 : 0x6e6a7a);
-      this.add.text(x, y, open ? String(w.num) : '?', { ...FONT, color: open ? '#FFE6A8' : '#6e6a7a' }).setOrigin(0.5);
-      if (open) this.tweens.add({ targets: c, scale: 1.12, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      c.setInteractive(new Phaser.Geom.Circle(7, 7, 12), Phaser.Geom.Circle.Contains);
+      const c = this.add.graphics({ x, y });
+      c.fillStyle(INK, 1).fillCircle(0, 0, 8.6);
+      c.fillStyle(open ? 0xbe281e : 0x1c1a2c, 1).fillCircle(0, 0, 7);
+      c.lineStyle(0.7, open ? 0xffc060 : BRONZE_RIM, open ? 1 : 0.7).strokeCircle(0, 0, 6.2);
+      c.setDepth(DEPTH.hud);
+      this.add.text(x, y, open ? String(w.num) : '?', { ...FONT, color: open ? '#FFE6A8' : '#8a8498' }).setOrigin(0.5).setDepth(DEPTH.hud + 1);
+      if (open) this.tweens.add({ targets: c, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      c.setInteractive(new Phaser.Geom.Circle(0, 0, 12), Phaser.Geom.Circle.Contains);
       c.on('pointerup', () => {
         if (open && !here && (i === 0 || save.data.unlocked >= LEVELS.length)) {
           this.scene.restart({ world: i, blessing: this.blessing });
@@ -82,6 +88,19 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
         );
       });
     });
+  }
+
+  /** An inked thumbnail of this world's backdrop (the same layers the levels use). */
+  private thumb(x: number, y: number): void {
+    const keys: [string, string][] = [['hd_bg_far', 'hd_bg_near'], ['hd_bg_valley_far', 'hd_bg_valley_near']];
+    const [far, near] = keys[Math.min(this.world, keys.length - 1)]!;
+    const w = 64;
+    const h = 36;
+    new InkRect(this, x, y, w + 3, h + 3, 0x18182a, 1, { radius: 3 }).setDepth(DEPTH.hud);
+    for (const [k, d] of [[far, 1], [near, 2]] as [string, number][]) {
+      if (!this.textures.exists(k)) continue;
+      this.add.tileSprite(x - w / 2, y - h / 2, w, h, k).setOrigin(0).setDepth(DEPTH.hud + d).setTileScale(1 / RENDER.scale).setTilePosition(200, 560);
+    }
   }
 
   private build(): void {
@@ -111,7 +130,16 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
         onPick: () => this.start(i),
       };
     });
-    new Menu(this, GAME_W / 2, 50, specs, { columns: 5, gap: 4 });
+    const menu = new Menu(this, GAME_W / 2, 50, specs, { columns: 5, gap: 4 });
+    menu.buttons.forEach((b, j) => {
+      if (specs[j]!.enabled) return;
+      const g = this.add.graphics({ x: b.bg.x - 26, y: b.bg.y }).setDepth(DEPTH.hud + 3).setAlpha(0.85);
+      g.lineStyle(2.6, INK, 1).strokeRoundedRect(-3, -6, 6, 6, 2.4); // the shackle's outline, then its bronze core
+      g.lineStyle(1, BRONZE_RIM, 1).strokeRoundedRect(-3, -6, 6, 6, 2.4);
+      g.fillStyle(INK, 1).fillRoundedRect(-5.2, -2.6, 10.4, 8.6, 1.6);
+      g.fillStyle(BRONZE_RIM, 1).fillRoundedRect(-4, -1.4, 8, 6.2, 1.2);
+      g.fillStyle(INK, 1).fillRect(-0.6, 0.6, 1.2, 2.2);
+    });
     this.add.text(GAME_W / 2, 132, '+ cleared     * 100%: every chest and both secrets', { ...FONT, color: '#6e6a7a' }).setOrigin(0.5);
 
     const unlockAt = ECONOMY.trialUnlockLevel;
@@ -122,7 +150,7 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
         label: 'Trial of the Sands',
         sub: trialOpen ? `one life - best streak ${save.data.bestStreak}` : `clear 1-${unlockAt} first`,
         enabled: trialOpen,
-        width: 140,
+        width: 120,
         onPick: () => this.startTrial(),
       },
       ...(services.platform.rewardedAvailable()
@@ -132,7 +160,7 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
               sub: this.blessing ? 'next run: full Ash' : 'ad: start with full Ash',
               accent: true,
               enabled: !this.blessing,
-              width: 112,
+              width: 120,
               onPick: () => void this.bless(),
             },
           ]

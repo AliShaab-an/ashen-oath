@@ -6,6 +6,8 @@ import { save } from '../core/Save';
 import { setAudioFlags, unlockAudio } from '../core/Sfx';
 import { ALL_LEVELS, TRIAL_ROOMS } from '../data';
 import { LEVEL_COUNTS } from './MenuScene';
+import { InkRect, NIGHT as INK_NIGHT } from '../ui/InkRect';
+import { drawLogo } from '../ui/Logo';
 import { ANIMS, BACKGROUNDS, IMAGES, SHEETS } from '../data/assets';
 
 /**
@@ -24,9 +26,11 @@ export class BootScene extends Phaser.Scene {
       services.platform.loadingStart();
       save.load();
     });
-    const bar = this.add.rectangle(GAME_W / 2 - 60, GAME_H / 2, 0, 3, 0xff6e28).setOrigin(0, 0.5);
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, 122, 5).setStrokeStyle(1, 0xb08048);
-    this.add.text(GAME_W / 2, GAME_H / 2 - 14, 'ASHEN OATH', { fontFamily: 'monospace', fontSize: '10px', color: '#B08048' }).setOrigin(0.5);
+    this.cameras.main.setBackgroundColor(0x18182a);
+    drawLogo(this, GAME_W / 2, GAME_H / 2 - 22, 1);
+    // an inked loading bar: night trough, ember fill
+    new InkRect(this, GAME_W / 2, GAME_H / 2 + 14, 124, 7, INK_NIGHT, 1, { radius: 3.5 });
+    const bar = new InkRect(this, GAME_W / 2 - 60, GAME_H / 2 + 14, 0, 4, 0xff8a3c, 1, { ink: false, rim: null, radius: 2 }).setOrigin(0, 0.5);
     this.load.on('progress', (p: number) => (bar.width = 120 * p));
     this.load.on('loaderror', (f: Phaser.Loader.File) => console.error('[assets] failed', f.url));
     this.load.setPath('assets/');

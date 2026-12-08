@@ -7,6 +7,7 @@ import { playMusic, sfx } from '../core/Sfx';
 import { ALL_LEVELS } from '../data';
 import { ADS } from '../data/catalog';
 import { makeChestTexture } from '../entities/Props';
+import { InkRect } from '../ui/InkRect';
 import { Menu, panel, type ButtonSpec } from '../ui/Menu';
 import type { Results, TrialRun } from './GameScene';
 import { shardIcon } from './HudScene';
@@ -105,6 +106,8 @@ export class ResultsScene extends Phaser.Scene {
     shardIcon(this, x1 + 3, y, DEPTH.hud + 2);
     t(x1 + 10, y, `+${r.shards * mult}`, '#FF9EC0', '8px', 0);
     y += 14;
+    // the stat rows sit in an inked box
+    new InkRect(this, GAME_W / 2, (y + 39) / 2, 262, y - 52, 0x232a44, 0.85, { radius: 4 }).setDepth(DEPTH.hud + 1.5);
     if (last) t(GAME_W / 2, y, r.levelIndex === 9 ? 'Nizar burns somewhere beyond the gate. Follow Azhar into the valley.' : 'Nizar burns on. World 3 is coming.', '#B08048');
     if (r.sealed) this.add.sprite(GAME_W / 2 + 140, 70, 'chest', 3).setDepth(DEPTH.hud + 2).setScale(2);
     this.buildMenu(y + 14);

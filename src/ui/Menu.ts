@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, FONT } from '../core/depth';
 import { sfx, unlockAudio } from '../core/Sfx';
-import { InkRect } from './InkRect';
+import { BRONZE_RIM, InkRect } from './InkRect';
 
 export interface ButtonSpec {
   label: string;
@@ -19,7 +19,7 @@ export interface ButtonSpec {
 }
 
 export interface Button {
-  bg: Phaser.GameObjects.Rectangle;
+  bg: InkRect;
   text: Phaser.GameObjects.Text;
   sub?: Phaser.GameObjects.Text;
   spec: ButtonSpec;
@@ -55,11 +55,10 @@ export class Menu {
       const n = Math.min(cols, specs.length);
       const cx = x + col * colW - ((n - 1) * colW) / 2;
       const cy = y + row * rowH;
-      const bg = scene.add
-        .rectangle(cx, cy, w, h, 0x0e101c, 0.9)
-        .setStrokeStyle(1, spec.accent ? 0xff6e28 : 0xb08048)
+      const bg = new InkRect(scene, cx, cy, w, h, 0x18182a, 0.94, { radius: 3, rim: spec.accent ? 0xff8a3c : BRONZE_RIM })
         .setDepth(depth)
-        .setInteractive({ useHandCursor: true });
+        .setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+      bg.input!.cursor = 'pointer';
       const text = scene.add
         .text(cx, spec.sub ? cy - 4 : cy, spec.label, { ...FONT, color: spec.color ?? (spec.accent ? '#FF6E28' : '#E8DEC4') })
         .setOrigin(0.5)
@@ -109,7 +108,7 @@ export class Menu {
     this.buttons.forEach((b, j) => {
       const on = j === i;
       const enabled = b.spec.enabled !== false;
-      b.bg.setFillStyle(on && enabled ? 0x3a2418 : 0x0e101c, 0.9);
+      b.bg.setFillStyle(on && enabled ? 0x4a2c1a : 0x18182a, 0.94);
       b.text.setAlpha(enabled ? 1 : 0.4);
       b.sub?.setAlpha(enabled ? 1 : 0.4);
     });

@@ -288,6 +288,7 @@ Characters are not frame-by-frame art. Each one is a set of SVG parts (head, tor
 - **Icons:** 20 × 20 world px, ink outline 3 world px stroke (1.5 shows). Symbols are cream `#F0E2C0` with shade `#C8B48C`; objects use their props colours. One idea per icon.
 - **Meters:** rounded bar in `night`, a bronze rim and an ember gradient fill (`#C83A1A` → `#FFB040`).
 - **Panels and bars drawn in code** (health bar, boss bar, inscriptions, dialogue, menus): use `InkRect` (`src/ui/InkRect.ts`): a rounded `night` box with a 1.5 world px ink outline and a thin bronze rim. Bars inside a frame are rounded fills with no outline. Never a flat square rectangle.
+- **Menus and logo (Stage 2D):** every menu screen sits on the HD backdrop (`menuBackdrop`: `hd_bg_far` + `hd_bg_near` at 4× under a 35% `night` veil). `Menu` buttons are `InkRect`s (night fill, bronze rim; ember rim for ad buttons; focus fill `#4A2C1A`). Locked cards get an inked bronze padlock; level select shows a framed backdrop thumbnail of the world. The logo (`src/ui/Logo.ts`) is code-drawn: Fredoka 700 ember `#FF8A3C` with a bronze under-copy, ink outline, and a bronze rule with diamond ends. It needs no assets, so the boot screen uses it with an inked loading bar.
 - **Enemy health bars:** an ink rim, a rounded dark trough and a flat fill with one shade line (`GameScene.drawEnemyBars`).
 - **Touch buttons:** translucent dark circles with the HUD icons, kept clear of the notch (`viewport.ts` SAFE).
 

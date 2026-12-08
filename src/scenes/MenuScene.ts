@@ -1,20 +1,29 @@
 import Phaser from 'phaser';
 import { services } from '../ads/services';
-import { DEPTH, FONT, GAME_H, GAME_W } from '../core/depth';
+import { DEPTH, FONT, GAME_H, GAME_W, RENDER } from '../core/depth';
 import { armor } from '../core/Loadout';
 import { RakanPreview } from '../hd/preview';
 import { save } from '../core/Save';
 import { playMusic, setAudioFlags } from '../core/Sfx';
 import { ALL_LEVELS, LEVELS, type LevelDef } from '../data';
-import { BACKGROUNDS } from '../data/assets';
 import { Menu } from '../ui/Menu';
+import { drawLogo } from '../ui/Logo';
 import { wantsTouch } from '../ui/Touch';
 
 /** Draws the shared tomb backdrop used by every menu screen. */
 export function menuBackdrop(scene: Phaser.Scene): void {
-  for (const l of BACKGROUNDS.underground) {
-    scene.add.tileSprite(0, 0, GAME_W, GAME_H, l.key).setOrigin(0).setDepth(DEPTH.bg).setTilePosition(0, 170);
+  // the HD inked backdrop (same layers as level 1-1), drawn at 4x like the levels
+  const layers: [string, number][] = [['hd_bg_far', 0], ['hd_bg_near', 1]];
+  for (const [key, d] of layers) {
+    if (!scene.textures.exists(key)) continue;
+    scene.add
+      .tileSprite(0, 0, GAME_W, GAME_H, key)
+      .setOrigin(0)
+      .setDepth(DEPTH.bg + d)
+      .setTileScale(1 / RENDER.scale);
   }
+  // a soft night veil so the inked panels and text stay readable
+  scene.add.rectangle(0, 0, GAME_W, GAME_H, 0x18182a, 0.35).setOrigin(0).setDepth(DEPTH.bg + 2);
   scene.add
     .particles(0, 0, 'particles', {
       frame: [3, 5, 3],
@@ -41,10 +50,8 @@ export class MenuScene extends Phaser.Scene {
   create(): void {
     menuBackdrop(this);
     playMusic('menu');
-    this.add
-      .text(GAME_W / 2, 36, 'ASHEN OATH', { ...FONT, fontSize: '24px', color: '#FF6E28', stroke: '#0E101C', strokeThickness: 4 })
-      .setOrigin(0.5);
-    this.add.text(GAME_W / 2, 58, 'Beneath Ur-Saba, the last of the Oathguard wakes.', { ...FONT }).setOrigin(0.5);
+    drawLogo(this, GAME_W / 2, 38, 1);
+    this.add.text(GAME_W / 2, 66, 'Beneath Ur-Saba, the last of the Oathguard wakes.', { ...FONT, color: '#E8DEC4' }).setOrigin(0.5);
     new RakanPreview(this, 78, 160, armor(), 1.15);
     // Sefa, the Lantern Keeper, waits at his side with her lantern
     this.add.sprite(112, 158, 'sefa', 0).setOrigin(22 / 40, 47 / 48).setFlipX(true).play('sefa_idle');
