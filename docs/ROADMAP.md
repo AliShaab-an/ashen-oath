@@ -7,6 +7,9 @@ and the **feel checklist** passes:
 > tight controls · hit-stop · screen shake · enemy flash · readable telegraphs ·
 > quick respawn (<1s) · constant small rewards · secrets that feel clever to find
 
+> **Story rewritten 2026-12-08 (Step 3A).** The story, rules and powers are in GAME_DESIGN.md; the plan for
+> applying them is at the bottom of this file ("The new story: plan"). Phases below are history.
+
 Originality: systems and feel are inspired by Apple Knight 2. All names, art, levels and story
 are our own. Copy none of its assets, names or level layouts.
 
@@ -226,14 +229,154 @@ From the third play-test: levels were short (~21 s), 50-60% solid, one strip, fl
 - **Stage 4 (done):** 2-10 the Stone-Helm Champion (boast, 3 phases, ending talk with Azhar), World 2 memories, Valley
   Scout armor, Palm Sprite companion, level select page, World 2 complete screen. World 3 (the Crimson Plain) is next.
 
-## Phase 12: World 3, The Crimson Plain (planned)
+## The new story: plan (Step 3A, written 2026-12-08; nothing below is built yet)
 
-- Rakan finds Nizar and frees his name from the fire.
-- Final boss: a giant three-headed infernal red camel (no rider) that summons soldiers.
-- 3-9: Rakan is badly wounded. 3-10: the player controls **NIZAR** with a new weapon, the **Spear of
-  Dawn** (long reach, a charging thrust, the charged throw "Dawn Pierce"); he brings the beast down by
-  driving the spear into its ember heart.
-- Ship it only when all 10 levels are done.
+The story and powers were rewritten in [GAME_DESIGN.md](GAME_DESIGN.md) ("Story rules", "Story & the
+journey"). The old story is kept in its "Archived story" section. Phases 0-11 above are history and
+describe what is **built**; where they mention Ur-Saba, Azhar's curse, Nizar as a hostage or the Hollow
+Warden, the design now says otherwise and the next steps change the build to match. The old "Phase 12"
+(World 3 with the hostage Nizar) is replaced by the plan here.
 
-(Worlds 4-7, Mirefen, the Frostforge Peaks, the Sky Bazaar and the Hollow Throne, stay unplanned.)
+### Planned features (the list to follow)
+**Keep:** ladders, death animations for every enemy, a difficulty curve with elite enemies, the
+**Crossbowman** enemy and wall **crossbow turrets** (enemies only), and the in-engine **skippable
+cutscene system with a Chronicles menu**.
+**Drop:** the player pushing or riding the battering ram, and the player using a ballista (story
+moments get no new mechanics).
 
+### Steps
+| Step | Content | State |
+|---|---|---|
+| 3A | Story and powers in the docs (this) | done |
+| 3B | Apply the new powers to Worlds 1-2 (impact list below) | planned |
+| 4 | Not specified yet. Natural candidate: the cutscene system and the Chronicles menu, needed by every story event | to define |
+| 5 | Rebuild World 1 as The Years of Light (Wells, Hill, Trench) with its cutscenes | planned |
+| later | World 2 text pass and the 2-9 gate-pull cutscene; Interlude; Worlds 3-7 | planned |
+
+### Step 3B impact list: the new powers in Worlds 1-2
+Goal: Arabian sword, forked sword, War Mace, Throwing Spears, Shield (W1), Lion's Strike, Resolve, Spear
+Volley, War Cry, five outfits, Saluki and Fox. Work list by area (a file named once is not repeated
+under every item):
+
+**Data (`src/data/`)**
+- `weapons.json`: `khopesh` becomes the Arabian sword (new stats and a basic special); `maul` becomes
+  the War Mace; `javelins` becomes Throwing Spears (ammo, pick-up, no ember); `sayf` becomes the forked
+  sword (no longer "found at 2-8": granted at the Hill, 2-8 gives an upgrade). Forged versions
+  (`flame`, `wind`, ember versions) are re-themed (no fire).
+- `abilities.json`: `ash` becomes Lion's Strike (Resolve), `bolt` becomes Spear Volley, `veil` becomes War
+  Cry; add the shield/parry upgrade flag.
+- `armors.json` (+ `src/hd/armors.json`): replace the seven armors with the five outfits; keep each
+  skin's palette swap entries.
+- `companions.json`: remove `wisp` and `sprite`, add Saluki and Fox (keep `falcon`; decide `scarab`).
+- `index.ts` (WORLDS blurbs, level intros), `story.json`, `catalog.ts` (RAKAN_RAMPS, economy text),
+  `assets.ts` (icon frames), `achievements.json` and `core/Achievements.ts` (names that mention ember,
+  ash, djinn).
+
+**Code**
+- `entities/Player.ts`: weapon moves (Arabian sword combo and special, mace, spears with ammo and
+  pick-up), Lion's Strike (replacing the Ash Strike branch), War Cry and Spear Volley (replacing
+  Veil and Bolt), the W1 shield block and the sold-shield parry upgrade (wider window, stronger stun).
+- `scenes/GameScene.ts`: Lion's Strike presentation (slow motion, camera push-in, white slash line),
+  the enemy cut and crumble effect, Resolve gain rules (hits, perfect parries, standing your ground),
+  Resolve glow tint on Rakan, ability and weapon wiring, the shield state.
+- `entities/Enemy.ts`: a way to be cut (horizontal for regular, vertical for tall/armored), bosses
+  take heavy damage and a stagger instead; crumble-to-sand death for all (also removes gore-like
+  fx); eye ember glow (Shaitan's whisper) stays or is added on every soldier.
+- `entities/Companion.ts`, `entities/Props.ts`: Saluki attack AI, Fox gold pickup (reuse the gold
+  collector logic of the Scarab / Sprite), remove Wisp and Sprite.
+- `core/Save.ts` and `core/Loadout.ts`: **save migration**: armors (oathguard, wanderer -> Wanderer's
+  Thobe; sentinel, sunguard -> Mail Coat; wraith, djinn -> Veteran's Cloak; scout -> Night Rider's
+  Robe; Trader's Cloak is new), companions (wisp -> Saluki; sprite, scarab -> Fox; falcon unchanged),
+  weapons (khopesh -> Arabian sword, maul -> War Mace, javelins -> Throwing Spears, sayf keeps its
+  level), abilities (ash -> Lion's Strike, bolt -> Spear Volley, veil -> War Cry), equipped ids, and
+  upgrade levels (kept per family); the Ash meter value becomes Resolve.
+- `config/tuning.ts`, `core/Feel.ts`, `core/Sfx.ts`: renamed tunables, new sounds (slash line, War Cry),
+  Ash-themed audio becomes gold/white.
+- `scenes/HudScene.ts`, `ui/Touch.ts`: the Ash bar becomes the Resolve meter (gold/white, inked); the
+  ability button icons and labels; the shield state indicator.
+- `scenes/ShopScene.ts`: tabs, item lists and previews for the new weapons, outfits, companions; the
+  "Ember Shards" name if renamed; the shield shown as "sold" after World 1.
+- Scenes that print Ash / ember / Oathguard text: `MenuScene.ts` (subtitle), `ResultsScene.ts` (world
+  complete lines), `LevelSelectScene.ts` (blurbs).
+
+**Art (all per ART_STYLE.md)**
+- Rakan rig (`scripts/art/hd_chars.py`, `src/hd/characters.ts`, `parts.json`): a new **Arabian sword**
+  part with hold, attack, parry and dash poses (replaces the `khopesh` part and its attack/parry poses);
+  the broken sword is a cutscene prop; the forked sword keeps its part; **War Mace** part and slam
+  poses (replace `maul`); **Throwing Spear** part (replaces `javelin`, no ember tint); the shield part
+  and block pose already exist (built for the new World 1).
+- Five outfit skins (`hd/armor/<id>/`, `armors.json`) as palette/part swaps of the v2 rig parts.
+- Lion's Strike effects: the white slash line, the cut edge (an inked edge on the two halves), sand and
+  dust crumble; a Resolve glow replacing the ember arm glow (the ember glow is already removed).
+- Icons (`hd_world.py`, `ui.py`): weapon icons, ability icons, the Resolve meter icon, companion icons
+  (Saluki, Fox), outfit icons. Companion rigs or sprites for the Saluki and the Fox.
+- Remove ember from the heroes: weapons and abilities that glow ember become gold/white. Enemy eyes
+  keep the ember glow.
+
+**Verification:** old saves open and map correctly; every weapon works in 1-1 and in a desert level; Lion's
+Strike on regular, tall and boss enemies; no blood visible anywhere; the HUD fits every phone width.
+
+### Step 5 impact list: rebuilding World 1 as The Years of Light
+World 1 has 10 levels today (1-1 .. 1-10). Proposed shape: **The Wells 1-1..1-4, The Hill 1-5..1-7, The
+Trench 1-8..1-10** (to confirm). What can be reused:
+
+| Current level | Setting | Verdict | Goes to |
+|---|---|---|---|
+| 1-4 Collapsed Market | Open sky, rooftops over pits, desert theme (HD done) | **Reuse** as a layout (re-dress: well, tents, dunes) | The Wells |
+| 1-5 Market Depths | Open desert with cellars, quicksand | **Reuse** (remove the old javelin shrine) | The Wells |
+| 1-8 Sandstorm Bridges | Desert, long rope bridges, wind | **Reuse** (the bridge/wind set pieces) | The Wells (late) or the Hill approach |
+| 1-9 The King's Road | Open desert run, many soldiers | **Reuse** as a long march and outnumbered fight | The Wells finale / the Trench approach |
+| 1-1 Waking Tomb, 1-2 Halls of the Sleepers, 1-3 Maul Vault, 1-6 Temple of the Drought, 1-7 The Sanctum | Underground tomb and temple (old-story art, postponed, never converted to HD) | **Rebuild** (the settings are wrong for the new story). Their room-chunk code (`scripts/levels/rooms.py`, validator) is reused | The Hill (needs a slope with an archer ridge: new), the Trench |
+| 1-10 The Hollow Warden | Sealed three-tier arena with fire jets | **Rebuild** as the Trench duel arena (the three-tier arena shape is reusable, the fire jets and the Warden go) | The Trench |
+
+Needed that does not exist yet: a hill/slope tileset use of the HD desert theme, an archers' ridge with
+abandoning archers (scripted, no new mechanic), a **trench** (a wide gap the champion leaps in a
+cutscene), the giant champion boss (the Stone-Helm Champion rig is the nearest base; a new look is
+needed), Sefa's new talks, the mentor's light (an off-screen light source and a voice caption, never a
+figure), and the cutscenes: the sword breaks and the forked sword gift (the Hill), the champion's leap
+and challenge (the Trench), selling the shield (end). The old tomb back walls and the Hollow Warden
+stay under "Postponed - old story" in ART_CONVERSION_PLAN.md until deleted.
+
+### World 2 impact list: text, the shrine and the gate
+World 2 keeps its levels, layouts, enemies and art. The Valley's story changes from "Azhar fled with
+Nizar" to "Shaitan's pact-bound forces hold the fortresses on the road, and Rakan fights on after the
+Hill".
+
+**Text that must change**
+- `story.json` talks: `valley1_arrival`, `valley3_fort`, `valley5_climb`, `valley8_shrine`,
+  `valley8_taken` (Nizar taken: remove), `valley9_gate`, `valley10_boast`, `valley10_end` (Azhar flees with
+  Nizar: becomes Azhar's whisper and a retreat), plus the memories `scorched_sandal`, `palm_sling`,
+  `mud_note` (Nizar is no longer a hostage: remove the keepsakes and the "Memories X/3" page counter,
+  or re-theme them as relics of the Years of Light) and the barks that mention the lantern's old role.
+- `data/index.ts`: the intro line of each level 2-1 .. 2-10 (Ember Gate, the boy, Azhar), the WORLDS
+  blurb of World 2 ("Where Azhar fled with the boy. The gates never open.") and of the sealed worlds
+  3-7 (names change: The Crimson Plain, The Thirsting River, The Inheritors, The Hollow Throne).
+- `scenes/ResultsScene.ts`: "World 2 complete. Azhar fled to the Crimson Plain." and the
+  "Nizar burns on" lines; `scenes/MenuScene.ts` subtitle ("Beneath Ur-Saba, the last of the Oathguard
+  wakes."); `LevelSelectScene.ts` text.
+- 2-8 The Shrine of the Oath: three trial halls stay, but the reward becomes an **upgrade of the forked
+  sword** (it already owns it from the Hill); the shop's forged versions follow the re-theme.
+- 2-10 Stone-Helm Champion: the boast and the ending lines (no Nizar, no hostage; the Champion falls and
+  the whisper in his eyes goes out). The Champion's name stays.
+
+**2-9, the gate pull becomes a cutscene, then the existing carry / throw / bridge**
+1. When Rakan reaches the gate zone, a skippable cutscene plays: the battering ram (the 2-7 ram art)
+   shatters on the gate, Rakan grips it, the hinges burst, in slow motion.
+2. Control returns with Rakan already carrying the gate: the existing `carry` state (slower, no dash or
+   special, ATTACK throws, blocks arrows and oil from the front), the throw zone and the bridge are
+   unchanged.
+3. Remove the **grip and mash** step: the `'pull'` state of `Input.carry`, `Input.presses` and the
+   UP / mash-ATTACK prompt and meter ("ram and gate meters" in the HUD) in `GameScene.ts`, `Player.ts`
+   and the touch HUD. Gate attacks, javelin/maul bounces stay as they are until the pull.
+4. The cutscene reuses the cutscene system (Step 4). Until it exists the pull stays as built.
+
+(Also removed from the plan: the player pushing or riding the ram in 2-7; the ram stays an escort
+object only, as built.)
+
+## Phase 12 (old): World 3, The Crimson Plain: replaced
+
+Replaced by the new plan: World 3 follows the Interlude. Nizar fights beside Rakan; the boss is Shaitan's
+riderless three-headed red camel, finished by Nizar's Spear of Dawn in a cutscene; Rakan falls at dawn in
+a cutscene and Nizar is poisoned in a later one. World 4 (The Thirsting River, Sayyid), Worlds 5-6 (The
+Inheritors) and World 7 (The Hollow Throne, Shaitan) are planned in GAME_DESIGN.md and will be broken
+into phases when their step is specified. Ship each world only when all its levels are done.

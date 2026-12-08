@@ -26,12 +26,13 @@
 - Enemy AI: enemies notice the player approaching from behind after a short delay, telegraph every attack, patrol and chase — but can be lured into spike pits and traps. Traps (spikes, falling stones, sand pits, fire jets) damage enemies too.
 
 ## Levels
-- Story mode: worlds with numbered levels (1-1, 1-2…). World 1 = The Sunken City (10 levels, boss on 1-10).
+- Story mode: worlds with numbered levels (1-1, 1-2…). World 1 is being rebuilt as The Years of Light (see Story); the shipped build still has the archived Sunken City (10 levels, boss on 1-10).
 - Every level: exactly 2 secret areas (behind cracked walls, hidden ledges, fake walls) with treasure; several chests (gold), checkpoints, traps.
 - Level-complete screen shows: chests found X/Y, secrets found X/2, time, gold earned. Level select shows completion per level so players replay for 100%.
 - Only ship complete worlds — never a world without its final level.
 
 ## Loadout & progression (shop screen with tabs, like a character screen)
+> **Powers changed 2026-12-08 (Step 3A).** The item names below (Khopesh, Stone Maul, Oath Javelins, Ember Bolt, Sand Veil, Ash Strike, the old armors and companions) describe the **shipped build**. The target powers are in "Powers" under Story & the journey; Step 3B applies them. The structure (tabs, two currencies, data-driven stats, family upgrades) stays.
 Tabs: ARMORS (skins) · WEAPONS · ABILITIES · COMPANIONS. Grid of items on the left, preview + stats + upgrade buttons on the right, "Equipped" label, play button.
 - Two currencies: Gold (common: chests, enemies, levels) and Ember Shards (rare: secret areas, bosses, Trial mode, achievements). Both earnable only by playing — no pay-to-win.
 - ARMORS (passive boosts, upgradable levels 1–5, each level increases the bonus): e.g. Oathguard (default), Sand Wanderer (+move speed), Bronze Sentinel (+armor), Ash Wraith (+ash meter gain), Djinn-Touched (+ability damage). Start with 6 armors; each is a recolor/variant of the Rakan sprite with distinct details.
@@ -52,59 +53,138 @@ Tabs: ARMORS (skins) · WEAPONS · ABILITIES · COMPANIONS. Grid of items on the
 ## Feel checklist (verify every phase)
 Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick respawn (<1s), constant small rewards, secrets that feel clever to find.
 
-## Story & the journey (added 2026-12-05, user request)
-- **Premise.** Long ago the Oathguard swore to guard the world's Ember Gates. In a drought, the king
-  of Ur-Saba bargained with **Azhar of the Hollow Flame**, a djinn who eats names: rain fell for a
-  year, then the city was buried in a single night and forgotten. **Rakan**, the last Oathguard,
-  wakes in its tomb with a piece of Azhar's fire caught in his arm: the oath he never finished.
-- **The guide.** **Sefa, the Lantern Keeper**, a small spirit-woman with the Last Lantern, woke him.
-  She appears in levels to tell the story and point the way (she also keeps the camp: the loadout
-  screen). Conversations live in `src/data/story.json`; place her with `L.npc(x, id)`.
-- **The journey.** Azhar walks from world to world through the Ember Gates; Rakan follows him to
-  fight the evil in each. Each world = a land Azhar bargained with, 10 levels, a boss on x-10.
-  1. The Sunken City (Ur-Saba) - shipped. Boss: the Hollow Warden, Rakan's old commander (freed).
-  2. The Valley of Fortresses. 3. The Crimson Plain. 4. Mirefen, the Drowned Wood. 5. The Frostforge
-  Peaks. 6. The Sky Bazaar. 7. The Hollow Throne.
-  Unshipped worlds show on the level select as sealed gates (names + one line), never as playable stubs.
-- **Nizar (story update 2026-12-06).** Rakan has a son, **Nizar**, a young Oathguard squire he trained
-  with the spear. When the king offered the Oathguard to Azhar and Rakan resisted, Azhar took Nizar and
-  did NOT eat his name: he keeps it burning inside the Hollow Flame as a hostage against the oath. Nizar
-  is frozen in ember, unaging, carried by Azhar from world to world. Rakan's goal is now: finish the
-  oath AND bring his son back. Where it is told: `tomb1_wake` (Rakan asks for his son), `market2_memory`
-  (Rakan remembers teaching him the spear), `temple1_gates` (Sefa: Azhar keeps some names burning, a
-  chain on those who resist), `warden_gate` (the Warden reveals the truth and where Azhar fled).
-- **Memories (World 1 collectible).** Three keepsakes of Nizar, one glowing item each, in existing
-  secret areas: a worn wooden toy horse (1-1), a child's practice spear with a cloth-blunted tip (1-5), a
-  carving of a warrior and a boy holding one spear (1-7). Picked up once (a 1-2 line caption), saved in
-  `save.memories`, shown as "Memories X/3" on the World 1 level select. Captions live in
-  `src/data/story.json` (`memories`); levels place them with `Map.secret_pocket(..., memory=id)`.
-- **World 2, The Valley of Fortresses - shipped (10 levels).** An oasis valley under a night sky, a chain of mudbrick
-  fortresses held by Azhar's pact-bound forces (grey, ember-eyed soldiers, raiders, hounds; never a real people).
-  Levels: 2-1 The Palm Road (night approach), 2-2 The Siege Camp (defend three tents in waves), 2-3 The First Fort
-  (crossfire galleries, deflect arrows), 2-4 The Cisterns (dark, shallow water), 2-5 The Tower Fort (the
-  Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols), 2-7 Rams and Ramparts (escort the ram),
-  2-8 The Shrine of the Oath (three trial halls; earn Sayf al-Ahd), 2-9 The Great Gate (grip, pull, carry, throw, bridge),
-  2-10 The Stone-Helm Champion (the only level inside the citadel).
-  New enemies (`enemies.json`, same telegraphed AI): Pact Raider (hops back from a swing), Spear Guard (long thrust,
-  frontal block), Wall Archer (volleys of three), Oil Pourer (burning column, glow marks it), Siege Brute (charge that
-  shatters cracked stone), Ember Hound (pack call), the Gatekeeper (halberd slam, shield bash, calls two Spear Guards
-  at half health) and the Stone-Helm Champion (3 phases: duel, pact, helm split).
-  **Sayf al-Ahd** (`weapons.json`, 4th family): twin-tipped forked bronze sword, a faster combo with a taller hitbox, special
-  **Forked Strike** (two arcs hit two foes, arrows caught by it split in two and both go home). Found at the 2-8 shrine,
-  forged in the shop (Flame Sayf: burn, Wind Sayf: swift). It reuses the khopesh pose art (a tinted slash), not new Rakan frames.
-  **The Great Gate (2-9):** attacks, javelins and the maul bounce off it; UP (or standing still) grips it, mashing ATTACK
-  pulls until the chains burst; carrying it (slower, no dash/special, ATTACK throws) blocks arrows and oil from the
-  front; thrown inside the throw zone it flattens foes, smashes the cracked barricade and lands across the trench as a
-  bridge. Input is `Input.carry` ('pull' | 'carry'); the scene counts attack presses in `Input.presses`.
-  **Memories (World 2):** a small sandal, ember-scorched (2-3); a sling Nizar made from a palm rope (2-6); a note scratched
-  in mudbrick, "Father will come." (2-8). Shown as "Memories X/3" on the World 2 page.
-  **Gear:** Valley Scout armor (stat `dash`: faster dash recharge), Palm Sprite companion (gathers gold from far away).
-  Ending: the Champion falls, the ember leaves him, Azhar's laugh echoes and he flees with Nizar to the Crimson Plain.
-- **PLANNED, not built - World 3, The Crimson Plain.** Rakan finds Nizar and frees his name from the
-  fire. Final boss: a giant three-headed infernal red camel (no rider) that summons soldiers. In 3-9
-  Rakan is badly wounded; in 3-10 the player controls **NIZAR** with a new weapon, the **Spear of Dawn**
-  (long reach, a charging thrust, and the charged throw "Dawn Pierce"), who brings the beast down by
-  driving the spear into its ember heart.
+## Story rules (binding for every task, added 2026-12-08, Step 3A)
+
+These rules apply to every future story, art, level, dialogue and code task. If a task seems to need
+a rule broken, stop and ask.
+
+1. **Inspiration, no names.** The game is openly inspired by the history of the Prophet's family. It
+   is told **without any real names** (people, places, battles, animals or objects).
+2. **The mentor is never drawn or shown.** Only light, a voice, or other characters reacting to him
+   (looking up, lowering their heads, a warm light on a face). No sprite, silhouette, shadow or portrait.
+3. **No verses or religious text on screen.** No quotations, no scripture, no calligraphy that quotes
+   anything. Names of game terms (such as Resolve) are fine.
+4. **Shaitan is the true enemy behind every battle.** Enemy soldiers show his "whisper" as an **ember
+   glow in the eyes**. Enemies are never presented as a people, a religion or an ethnicity: they are
+   anonymous, pact-bound soldiers, beasts and spirits.
+5. **The heroes' deaths happen only in cutscenes**, never as a player game over. Tone: brave, solemn,
+   respectful.
+6. **Story events are told with cutscenes, not new mechanics.** Big moments (the sword breaking, the
+   forked sword gift, selling the shield, the champion leaping the trench, the Great Gate pull, the
+   heroes' deaths) are short, **skippable**, in-engine cutscenes. Do not invent new control schemes
+   for story moments.
+7. **No gore, no blood.** Defeated enemies crumble into sand and dust. (Lion's Strike cuts are inked
+   edges, never wounds.)
+8. **All art follows [ART_STYLE.md](ART_STYLE.md).**
+
+## Story & the journey (rewritten 2026-12-08, Step 3A; replaces the story of 2026-12-05/06)
+
+> **Status.** This is the target story. The shipped build still contains the archived story (see
+> "Archived story" at the bottom). Code, data, levels and art change in the steps listed in
+> [ROADMAP.md](ROADMAP.md); until then this section is the plan, not the current build.
+
+### Frame story
+The game opens in a fictional future. An old chronicler, **Sefa, keeper of the Lantern** (the
+Lantern is the mentor's light), tells the story to young believers on the eve of the final war. Each
+world is a chapter she tells. In the last worlds the story reaches the present and the listeners
+become the heroes. Sefa is also the camp keeper (the loadout screen) and the voice of the barks.
+
+### Characters
+| Character | Who | Notes |
+|---|---|---|
+| **Rakan** | A brave warrior raised and taught by the mentor | Green turban with litham, cream thobe, brown aba and sash (the Rakan v2 design, already in the game). Playable in Worlds 1-2 (and the start of 3) |
+| **Nizar** | Rakan's elder son (World 3) | Wields the **Spear of Dawn**. Same family look, his own turban colour. Playable in World 3 |
+| **Sayyid** (سيد) | Rakan's younger son, hero of World 4 | His name means "master / noble one". Same family look, his own turban colour. Playable in World 4 |
+| **Azhar** | A jinn lieutenant of Shaitan | Appears across the chapters as a recurring voice and presence, never a person's face |
+| **Shaitan** | The true enemy, final boss (World 7) | Behind every battle; his whisper is the ember glow in enemy eyes |
+| **The mentor** | Inspired by the Prophet | **Never shown** (rule 2): light, a voice, reactions |
+
+### Chapters
+- **Prologue, The Chronicler.** A short future cutscene: Sefa and the young believers by a fire, the
+  Lantern, the first line of the tale.
+- **World 1, The Years of Light** (battles beside the mentor). Replaces the old Sunken City.
+  - **The Wells:** Rakan and a small band, outnumbered. The mentor gives Rakan a **shield** at the start.
+  - **The Hill:** the archers abandon their post, Rakan defends the mentor. **Cutscene:** his Arabian
+    sword breaks and the mentor (light and voice only) gives him the **forked sword**.
+  - **The Trench:** **cutscene:** a giant champion leaps the trench and challenges all; only Rakan
+    answers. Then the **boss duel** is played.
+  - **End of World 1, cutscene:** Rakan **sells the shield**, because his strength no longer needs it.
+- **World 2, The Valley of Fortresses** (already built). Only the story text changes. The 2-8 shrine
+  becomes an **upgrade of the forked sword** instead of earning it. In 2-9 the gate **pull becomes a
+  cutscene** (the ram shatters on the gate, Rakan grips it, the hinges burst, slow motion), then the
+  player controls the existing carry / throw / bridge section.
+- **Interlude, The Light Fades.** The mentor's passing: a short, quiet cutscene (light and voice,
+  Rakan's lowered head, Sefa's lantern dimming).
+- **World 3, The Crimson Plain.** Nizar fights beside Rakan. Boss: a three-headed infernal red camel,
+  **Shaitan's beast, with no rider**; Nizar finishes it with the Spear of Dawn (**finishing blow as
+  a cutscene**). Ending cutscenes: Rakan is struck down at dawn while praying; later Nizar is poisoned.
+  (Both deaths are cutscenes only: rule 5.)
+- **World 4, The Thirsting River.** Sayyid and a few loyal companions against a huge army. One level is
+  carrying water to the camp through enemy lines (a tribute to the water-bearer). The chapter ends in
+  **cutscenes, not a boss victory**.
+- **Worlds 5-6, The Inheritors** (fictional future). Years later, believers carry on with new
+  technology and what they have: ember engines, sand-ships, the forked sword and the spear as relics.
+  The old "Sky Bazaar" can become the future city. (The heroes' light is warm gold/white; "ember" is
+  Shaitan's colour, so the future engines are re-themed when these worlds are designed.)
+- **World 7, The Hollow Throne.** The final battle against Shaitan.
+
+Unshipped worlds show on the level select as sealed gates (name + one line), never as playable stubs.
+Only complete worlds ship (see Levels).
+
+### Powers (replace the old ember / ash / djinn powers; planned)
+**Resolve (العزم)** replaces the Ash meter. It fills from hits, **perfect parries** and **standing your
+ground**. Its light is warm gold/white, not ember red. (The Arabic word is for this document; the
+game's font has no Arabic glyphs and the HUD says "Resolve" unless an Arabic-capable font is added.)
+
+**Signature ability, LION'S STRIKE** (uses a full Resolve meter; replaces Ash Strike): time slows, the
+camera pushes in, a bright white slash line crosses the screen and every enemy in reach is cut in
+half: **horizontally** for regular enemies, **vertically** (an overhead strike) for tall or armored
+ones. No blood: the halves separate along an inked cut edge and crumble into sand and dust within a
+moment. **Bosses are not cut:** they take heavy damage and a big stagger. It is an in-engine moment on
+the existing ability button, not a new control scheme.
+
+**Rakan's weapons**
+| Weapon | Role | Special |
+|---|---|---|
+| **Arabian sword** (straight, double-edged) | The starting / default weapon NOW, replacing the khopesh. In World 1 it breaks at the Hill (cutscene) | (the old khopesh spin is replaced by a basic special, see Step 3B) |
+| **The forked sword** (the Sayf al-Ahd already in the game) | Given by the mentor at the Hill; the main weapon from then on. In World 2 the 2-8 shrine upgrades it | Forked Strike |
+| **War Mace** (replaces Stone Maul) | Heavy, staggers, breaks cracked walls | Ground Slam |
+| **Throwing Spears** (replaces Oath Javelins; no ember) | Limited ammo, picked back up | Piercing Throw |
+| **Shield** (World 1 only) | Block. Given at the start of World 1, **sold at its end (cutscene)** | On sale: block is removed and the **parry is upgraded** (wider window, stronger stun) |
+
+**Other abilities** (reskins of existing ones, no new mechanics): Ember Bolt becomes **Spear Volley**
+(a burst of throwing spears); Sand Veil becomes **War Cry** (a shout that staggers nearby enemies and
+knocks arrows away).
+
+**Armors** (outfits: palette / part swaps of the Rakan rig): **Wanderer's Thobe** (faster run and
+dash), **Mail Coat** (less damage), **Veteran's Cloak** (Resolve fills faster), **Night Rider's Robe**
+(dash recharges faster), **Trader's Cloak** (more gold). Removed: Djinn-Touched, Ash Wraith, Sun King's
+Guard. Old saves map to the closest new armor (Step 3B).
+
+**Companions:** keep the **Desert Falcon**; add the **Saluki hound** (attacks foes) and the **Desert
+Fox** (collects gold from far away). Removed: Ember Wisp and Palm Sprite. Old saves map to the closest
+new companion (Step 3B).
+
+**Nizar's and Sayyid's own weapon sets** are planned for Worlds 3 and 4 (Nizar: the Spear of Dawn).
+
+### Cutscenes
+An in-engine, skippable cutscene system (a short script of camera moves, rig poses, light, a voice
+line as a caption, and fades) tells every story event. Watched cutscenes are replayable from a
+**Chronicles** menu. Cutscenes never give a game over and never change the controls. The mentor is
+shown only as light and a voice (rule 2); text on screen is Sefa's narration and the characters'
+lines, never scripture (rule 3).
+
+### Resolved and open points
+- Open: the default (free) armor. The five new outfits have no neutral starter; proposed: **Wanderer's
+  Thobe** is the free starter.
+- Open: the **Ember Shards** currency name (ember is now Shaitan's colour). Proposed rename for Step 3B,
+  e.g. **Light Shards**. Not decided; left as is until chosen.
+- Open: the **Sand Scarab** companion is not in the user's list. Proposed: retire it (the Desert Fox
+  takes its gold-collecting role) and map old saves to the Fox.
+- Open: the forged weapon versions (Flame Sayf burns, Ember Khopesh) use ember. Proposed: re-theme as
+  light/sun-forged versions (a warm gold shimmer, no fire) in Step 3B.
+- Open: World 1 level count after the rebuild (Step 5 proposes keeping 10 levels: Wells 4, Hill 3,
+  Trench 3).
 
 ## Design decisions (added after the spec above, same authority)
 - **D1 · Forged weapon versions are weapons in their own right (2026-12-04).** Each weapon
@@ -126,7 +206,7 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   economy.json). "Rise Again" (rewarded, once per level) returns him to the checkpoint without
   the loss and with a full Ash meter. In the Trial (one life) Rise Again continues the run once.
   The choice only shows when 25+ gold is at risk (or at the boss), so respawn stays instant otherwise.
-- **D4 · Ash Strike is an ability.** It sits in an ability slot like Ember Bolt and Sand Veil
+- **D4 · Ash Strike is an ability.** *(Superseded 2026-12-08: Lion's Strike replaces Ash Strike and Resolve replaces Ash; it still sits in an ability slot on the same keys.)* It sits in an ability slot like Ember Bolt and Sand Veil
   (it fires from the full Ash meter instead of a cooldown). Slot 1 is free, slot 2 is bought.
   Keys: R weapon special, F slot 1, G slot 2 (touch: SPEC and the two ability buttons).
 - **D5 · Secret types.** Each level's two secrets mix cracked walls (break with a finisher or
@@ -193,3 +273,68 @@ Tight controls, hit-stop, screen shake, enemy flash, readable telegraphs, quick 
   unchanged), characters are cutout rigs, every texture with HD art is re-pointed at it at boot, and
   text is Fredoka. The old pixel art only remains for assets not converted yet. Rules and exact values:
   [ART_STYLE.md](ART_STYLE.md); order of the remaining work: [ART_CONVERSION_PLAN.md](ART_CONVERSION_PLAN.md).
+
+---
+
+## Archived story (replaced 2026-12-08, Step 3A)
+
+> **Archived. Not the current story.** This is the story of the shipped build before the rewrite:
+> Ur-Saba and the 300-year sleep, Azhar's ember curse on Rakan, Nizar as a hostage of the Hollow
+> Flame, and the Hollow Warden. It is kept for reference while the build is converted (Steps 3B, 5 and
+> later). Nothing here applies to new work. It is also why some build text still mentions Ur-Saba,
+> the Oathguard and the Ember Gates. The art left over from it is listed under "Postponed - old story"
+> in [ART_CONVERSION_PLAN.md](ART_CONVERSION_PLAN.md).
+
+### Story & the journey (original, added 2026-12-05 and 2026-12-06)
+- **Premise.** Long ago the Oathguard swore to guard the world's Ember Gates. In a drought, the king
+  of Ur-Saba bargained with **Azhar of the Hollow Flame**, a djinn who eats names: rain fell for a
+  year, then the city was buried in a single night and forgotten. **Rakan**, the last Oathguard,
+  wakes in its tomb with a piece of Azhar's fire caught in his arm: the oath he never finished.
+- **The guide.** **Sefa, the Lantern Keeper**, a small spirit-woman with the Last Lantern, woke him.
+  She appears in levels to tell the story and point the way (she also keeps the camp: the loadout
+  screen). Conversations live in `src/data/story.json`; place her with `L.npc(x, id)`.
+- **The journey.** Azhar walks from world to world through the Ember Gates; Rakan follows him to
+  fight the evil in each. Each world = a land Azhar bargained with, 10 levels, a boss on x-10.
+  1. The Sunken City (Ur-Saba) - shipped. Boss: the Hollow Warden, Rakan's old commander (freed).
+  2. The Valley of Fortresses. 3. The Crimson Plain. 4. Mirefen, the Drowned Wood. 5. The Frostforge
+  Peaks. 6. The Sky Bazaar. 7. The Hollow Throne.
+  Unshipped worlds show on the level select as sealed gates (names + one line), never as playable stubs.
+- **Nizar (story update 2026-12-06).** Rakan has a son, **Nizar**, a young Oathguard squire he trained
+  with the spear. When the king offered the Oathguard to Azhar and Rakan resisted, Azhar took Nizar and
+  did NOT eat his name: he keeps it burning inside the Hollow Flame as a hostage against the oath. Nizar
+  is frozen in ember, unaging, carried by Azhar from world to world. Rakan's goal is now: finish the
+  oath AND bring his son back. Where it is told: `tomb1_wake` (Rakan asks for his son), `market2_memory`
+  (Rakan remembers teaching him the spear), `temple1_gates` (Sefa: Azhar keeps some names burning, a
+  chain on those who resist), `warden_gate` (the Warden reveals the truth and where Azhar fled).
+- **Memories (World 1 collectible).** Three keepsakes of Nizar, one glowing item each, in existing
+  secret areas: a worn wooden toy horse (1-1), a child's practice spear with a cloth-blunted tip (1-5), a
+  carving of a warrior and a boy holding one spear (1-7). Picked up once (a 1-2 line caption), saved in
+  `save.memories`, shown as "Memories X/3" on the World 1 level select. Captions live in
+  `src/data/story.json` (`memories`); levels place them with `Map.secret_pocket(..., memory=id)`.
+- **World 2, The Valley of Fortresses - shipped (10 levels).** An oasis valley under a night sky, a chain of mudbrick
+  fortresses held by Azhar's pact-bound forces (grey, ember-eyed soldiers, raiders, hounds; never a real people).
+  Levels: 2-1 The Palm Road (night approach), 2-2 The Siege Camp (defend three tents in waves), 2-3 The First Fort
+  (crossfire galleries, deflect arrows), 2-4 The Cisterns (dark, shallow water), 2-5 The Tower Fort (the
+  Gatekeeper mini-boss), 2-6 Night Raid (lamplight and noise alert patrols), 2-7 Rams and Ramparts (escort the ram),
+  2-8 The Shrine of the Oath (three trial halls; earn Sayf al-Ahd), 2-9 The Great Gate (grip, pull, carry, throw, bridge),
+  2-10 The Stone-Helm Champion (the only level inside the citadel).
+  New enemies (`enemies.json`, same telegraphed AI): Pact Raider (hops back from a swing), Spear Guard (long thrust,
+  frontal block), Wall Archer (volleys of three), Oil Pourer (burning column, glow marks it), Siege Brute (charge that
+  shatters cracked stone), Ember Hound (pack call), the Gatekeeper (halberd slam, shield bash, calls two Spear Guards
+  at half health) and the Stone-Helm Champion (3 phases: duel, pact, helm split).
+  **Sayf al-Ahd** (`weapons.json`, 4th family): twin-tipped forked bronze sword, a faster combo with a taller hitbox, special
+  **Forked Strike** (two arcs hit two foes, arrows caught by it split in two and both go home). Found at the 2-8 shrine,
+  forged in the shop (Flame Sayf: burn, Wind Sayf: swift). It reuses the khopesh pose art (a tinted slash), not new Rakan frames.
+  **The Great Gate (2-9):** attacks, javelins and the maul bounce off it; UP (or standing still) grips it, mashing ATTACK
+  pulls until the chains burst; carrying it (slower, no dash/special, ATTACK throws) blocks arrows and oil from the
+  front; thrown inside the throw zone it flattens foes, smashes the cracked barricade and lands across the trench as a
+  bridge. Input is `Input.carry` ('pull' | 'carry'); the scene counts attack presses in `Input.presses`.
+  **Memories (World 2):** a small sandal, ember-scorched (2-3); a sling Nizar made from a palm rope (2-6); a note scratched
+  in mudbrick, "Father will come." (2-8). Shown as "Memories X/3" on the World 2 page.
+  **Gear:** Valley Scout armor (stat `dash`: faster dash recharge), Palm Sprite companion (gathers gold from far away).
+  Ending: the Champion falls, the ember leaves him, Azhar's laugh echoes and he flees with Nizar to the Crimson Plain.
+- **PLANNED, not built - World 3, The Crimson Plain.** Rakan finds Nizar and frees his name from the
+  fire. Final boss: a giant three-headed infernal red camel (no rider) that summons soldiers. In 3-9
+  Rakan is badly wounded; in 3-10 the player controls **NIZAR** with a new weapon, the **Spear of Dawn**
+  (long reach, a charging thrust, and the charged throw "Dawn Pierce"), who brings the beast down by
+  driving the spear into its ember heart.
