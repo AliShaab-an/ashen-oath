@@ -4,7 +4,10 @@ import { GAME_H, GAME_W, RENDER } from './core/depth';
 import { save } from './core/Save';
 import { installViewportFit } from './core/viewport';
 import { installHdRendering, loadFont } from './hd/render';
+import { CutsceneUI } from './cutscene/CutsceneUI';
 import { BootScene } from './scenes/BootScene';
+import { ChroniclesScene } from './scenes/ChroniclesScene';
+import { CutsceneScene } from './scenes/CutsceneScene';
 import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
@@ -40,7 +43,7 @@ function start(): void {
       },
     },
     fps: { target: 60, smoothStep: true },
-    scene: [BootScene, MenuScene, LevelSelectScene, ShopScene, GameScene, HudScene, ResultsScene],
+    scene: [BootScene, MenuScene, LevelSelectScene, ShopScene, GameScene, HudScene, ResultsScene, CutsceneScene, CutsceneUI, ChroniclesScene],
   });
 
   installViewportFit(game);

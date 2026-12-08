@@ -12,6 +12,8 @@ export class RakanPreview {
   readonly rig: Rig;
   private clock = Math.random() * 10;
   private skin: string;
+  /** hide the weapon (listeners in a cutscene carry none) */
+  noWeapon = false;
 
   /** (x, y) = where his feet stand; k = size relative to the game (1 = life size). */
   constructor(
@@ -20,8 +22,8 @@ export class RakanPreview {
     y: number,
     armor = BASE_ARMOR,
     k = 1,
-    private readonly state = 'idle',
-    private readonly ctx: RigCtx = { weapon: 'khopesh' },
+    public state = 'idle',
+    public ctx: RigCtx = { weapon: 'khopesh' },
   ) {
     this.rig = new Rig(scene, RAKAN_RIG, HD_PARTS);
     this.rig.c.setPosition(x, y).setScale(RAKAN_RIG.scale * k);
@@ -40,7 +42,8 @@ export class RakanPreview {
     this.clock += dtMs / 1000;
     this.rig.setSkin(this.skin);
     const { pose, fx } = RAKAN_RIG.pose(this.state, 0, this.clock, 1, { mode: '', carry: 'none', ...this.ctx });
-    this.rig.apply(pose, 1 - Math.exp(-dtMs / 1000 * 26), fx);
+    const f = this.noWeapon ? { ...fx, show: { ...fx?.show, weapon: false } } : fx;
+    this.rig.apply(pose, 1 - Math.exp(-dtMs / 1000 * 26), f);
     this.rig.tint(false, null);
   }
 }

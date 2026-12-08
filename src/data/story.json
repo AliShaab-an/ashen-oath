@@ -25,6 +25,11 @@
       "name": "Azhar of the Hollow Flame",
       "portrait": 4,
       "color": "#FF6E28"
+    },
+    "child": {
+      "name": "A young listener",
+      "portrait": -1,
+      "color": "#9AD0FF"
     }
   },
   "talks": {

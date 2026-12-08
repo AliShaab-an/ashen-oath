@@ -19,6 +19,12 @@ import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
 import { skinTextures } from '../hd/assets';
 import { LionStrike, type CutTarget } from '../core/LionStrike';
+import { SpriteActor } from '../cutscene/actors';
+import { CUTSCENES } from '../cutscene/data';
+import type { CutsceneUI } from '../cutscene/CutsceneUI';
+import { Director, type Cam } from '../cutscene/Director';
+import { LevelHost, type LevelBridge } from '../cutscene/LevelHost';
+import { PlayerActor } from '../cutscene/PlayerActor';
 import { HdLevel } from '../hd/HdLevel';
 import {
   Arrow,
@@ -176,7 +182,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     img: Phaser.GameObjects.Image;
     x: number;
     y: number;
-    state: 'sealed' | 'pulling' | 'carried' | 'thrown' | 'bridge';
+    state: 'sealed' | 'cutscene' | 'carried' | 'thrown' | 'bridge';
     meter: number;
     dwell: number;
     bounceAt: number;
@@ -1082,13 +1088,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       for (const g of this.gates.getChildren() as Gate[]) if (g.group === l.group) g.open(true);
       playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
     }
-    if (this.gg && this.gg.state === 'pulling') {
-      this.gg.state = 'sealed';
-      this.gg.meter = 0;
-      this.gg.bar.clear();
-      this.controls.carry = 'none';
-      this.controls.presses = 0;
-    }
+
   }
 
   // --- the battering ram (2-7)
@@ -1235,37 +1235,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const p = this.player;
     const inp = this.controls;
     if (g.state === 'sealed') {
-      const near = !p.dead && p.grounded && p.x > g.x - 80 && p.x < g.x - 22 && Math.abs(p.y - g.y) < 34;
-      if (near && !g.hinted && !this.talking) {
-        g.hinted = true;
-        this.toast('Press UP (or stand still) to take hold of the gate.');
+      const near = !p.dead && p.grounded && p.x > g.x - 90 && p.x < g.x - 22 && Math.abs(p.y - g.y) < 34;
+      if (near && !this.talking && !this.cutDirector) {
+        g.state = 'cutscene';
+        this.playCutscene('gate_pull', () => (g.state = 'carried'));
       }
-      g.dwell = near && Math.abs(p.arcade.velocity.x) < 8 && !this.talking ? g.dwell + dt : 0;
-      if (near && !this.talking && (inp.consume('up', this.now, 160) || g.dwell > 1.7)) {
-        g.state = 'pulling';
-        g.meter = 18;
-        inp.carry = 'pull';
-        inp.presses = 0;
-        this.toast('PULL! Mash ATTACK: hold the fire steady.');
-        sfx('alert');
-      }
-      return;
-    }
-    if (g.state === 'pulling') {
-      p.arcade.setVelocityX(0);
-      p.facing = 1;
-      g.meter += inp.presses * 11;
-      inp.presses = 0;
-      g.meter = Math.max(0, g.meter - 15 * dt);
-      if (g.meter > 25 && this.now - g.shakeAt > 160) {
-        g.shakeAt = this.now;
-        this.feel.shake(T.shakeLight * (0.6 + g.meter / 90), 110);
-        this.feel.burst('embers', g.x - 26, g.y - 36 - Math.random() * 40, 3);
-      }
-      this.armGlow.setScale(0.5 + g.meter / 120);
-      g.bar.clear();
-      this.inkBar(g.bar, g.x - 40, g.y - 124, 80, 7, g.meter / 100, g.meter > 70 ? 0xffe0a0 : 0xff6e28);
-      if (g.meter >= 100) this.tearGate();
       return;
     }
     if (g.state === 'carried') {
@@ -1283,6 +1257,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (g.state === 'thrown') this.updateThrown(dt);
   }
 
+  /** The gate comes off its hinges (the effects play in the cutscene; this is the change to the game). */
   private tearGate(): void {
     const g = this.gg!;
     g.state = 'carried';
@@ -1293,15 +1268,90 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     g.img.setOrigin(0.5, 0.5).setScale(0.55).setDepth(DEPTH.player + 1);
     this.controls.carry = 'carry';
     this.controls.presses = 0;
-    this.feel.shake(T.shakeHeavy * 1.5, 600);
-    this.feel.burst('embers', g.x, g.y - 50, 40);
-    this.feel.burst('sand', g.x, g.y - 8, 24);
-    this.cameras.main.flash(220, 255, 160, 80);
-    sfx('wallBreak');
-    this.time.delayedCall(150, () => sfx('quake'));
     services.platform.happytime();
-    this.toast('THE GATE TEARS FREE. Carry it as a shield. ATTACK throws.');
     this.events.emit('card', 'The Great Gate', 'Slower while carrying. It blocks arrows and oil from the front.');
+  }
+
+  // ------------------------------------------------------------------ cutscenes inside the level
+
+  private cutDirector: Director | null = null;
+  /** the camera while a cutscene runs (null = the follow camera) */
+  private cutCam: Cam | null = null;
+  private cutSlow = 1;
+
+  /**
+   * Plays one of src/data/cutscenes.json in the level: the hero and the props are the real ones. Seen
+   * ones are not shown again (only their changes to the game happen). Skippable.
+   */
+  playCutscene(id: string, onDone: () => void): void {
+    const def = CUTSCENES[id];
+    if (!def) {
+      onDone();
+      return;
+    }
+    if (save.data.cutscenes.includes(id)) {
+      for (const st of def.steps) if (st.essential && st.do === 'call') this.cutCall(String(st.name));
+      onDone();
+      return;
+    }
+    const p = this.player;
+    this.controls.reset();
+    this.controls.locked = true;
+    p.arcade.setVelocityX(0);
+    const god = p.godMode;
+    p.godMode = true;
+    services.ads.gameplayStop();
+    this.scene.setVisible(false, 'Hud');
+    this.scene.launch('CutsceneUI');
+    const ui = this.scene.get('CutsceneUI') as CutsceneUI;
+    const bridge: LevelBridge = {
+      scene: this,
+      named: (n) => (n === 'rakan' ? this.playerActor : n === 'gate' && this.gg ? this.gateActor() : undefined),
+      setCam: (c) => (this.cutCam = c),
+      currentCam: () => {
+        const cam = this.cameras.main;
+        const z = cam.zoom / RENDER.scale;
+        return { x: cam.scrollX + GAME_W / (2 * z), y: cam.scrollY + GAME_H / (2 * z), zoom: z };
+      },
+      setSlow: (f) => (this.cutSlow = f),
+      burst: (k, x, y, n) => this.feel.burst(k, x, y, n),
+      shake: (a, ms) => this.feel.shake(a / 1000 / (1.3 * Math.max(1, this.cutCam?.zoom ?? 1)), ms), // camera shake grows with the zoom: keep it from baring the screen edge
+      flash: (ms, r, g, b) => this.cameras.main.flash(ms, r, g, b),
+      call: (n) => this.cutCall(n),
+    };
+    const begin = (): void => {
+      this.cutDirector = new Director(new LevelHost(bridge, ui), def, () => {
+        this.cutDirector = null;
+        this.cutCam = null;
+        this.cutSlow = 1;
+        p.scriptAxis = null;
+        p.godMode = god;
+        this.controls.locked = false;
+        this.controls.reset();
+        this.scene.setVisible(true, 'Hud');
+        this.scene.stop('CutsceneUI');
+        save.data.cutscenes.push(id);
+        save.save();
+        services.ads.gameplayStart();
+        onDone();
+      });
+    };
+    if (ui.ready) begin();
+    else ui.events.once('ready', begin);
+  }
+
+  private playerActorObj?: PlayerActor;
+  private get playerActor(): PlayerActor {
+    return (this.playerActorObj ??= new PlayerActor(this.player, this.controls));
+  }
+  private gateActorObj?: SpriteActor;
+  private gateActor(): SpriteActor {
+    return (this.gateActorObj ??= new SpriteActor(this, 'gate', { kind: 'sprite' }, this.gg!.img));
+  }
+
+  /** The game-changing hooks a cutscene script can call. */
+  private cutCall(name: string): void {
+    if (name === 'gateTear' && this.gg && this.gg.state !== 'carried') this.tearGate();
   }
 
   private throwGate(): void {
@@ -2302,8 +2352,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.anims.resumeAll();
     }
     this.lion.update(delta);
-    this.setTimeScale(this.lion.slow);
-    delta *= this.lion.slow;
+    this.cutDirector?.update(delta);
+    const slow = this.lion.slow * this.cutSlow;
+    this.setTimeScale(slow);
+    delta *= slow;
     const dt = Math.min(delta, 50) / 1000;
     this.now += delta;
     this.physics.world.gravity.y = T.gravity;
@@ -2787,14 +2839,22 @@ ${caption}`);
     const fall = vy > 240 ? Math.min(44, (vy - 240) * 0.35) : 0;
     const tx = p.x - this.camLead - GAME_W / 2;
     const ty = this.camFocusY - CAM_DY + this.camPeek + fall - GAME_H / 2;
+    const cc = this.cutCam;
     const k = this.camSnap || Math.abs(tx - cam.scrollX) > 420 || Math.abs(ty - cam.scrollY) > 300 ? 1 : Math.min(1, dt * 9);
     cam.scrollX += (tx - cam.scrollX) * k;
     cam.scrollY += (ty - cam.scrollY) * k;
     this.camSnap = false;
+    if (cc) {
+      // a cutscene directs the camera: centre its point at its zoom (the map edges still hold)
+      cam.scrollX = Phaser.Math.Clamp(cc.x - GAME_W / (2 * cc.zoom), 0, Math.max(0, this.mapW * TILE - GAME_W / cc.zoom));
+      cam.scrollY = Phaser.Math.Clamp(cc.y - GAME_H / (2 * cc.zoom), 0, Math.max(0, this.mapH * TILE - GAME_H / cc.zoom));
+    }
     // camera bounds by hand: every camera is zoomed from its top-left (src/hd/render.ts), which
     // Phaser's own bounds do not support
-    cam.scrollX = Phaser.Math.Clamp(cam.scrollX, 0, Math.max(0, this.mapW * TILE - GAME_W));
-    cam.scrollY = Phaser.Math.Clamp(cam.scrollY, 0, Math.max(0, this.mapH * TILE - GAME_H));
+    if (!cc) {
+      cam.scrollX = Phaser.Math.Clamp(cam.scrollX, 0, Math.max(0, this.mapW * TILE - GAME_W));
+      cam.scrollY = Phaser.Math.Clamp(cam.scrollY, 0, Math.max(0, this.mapH * TILE - GAME_H));
+    }
     const prog = Phaser.Math.Clamp(cam.scrollY / Math.max(1, this.mapH * TILE - GAME_H), 0, 1);
     for (const l of this.bg) {
       l.s.tilePositionX = cam.scrollX * l.f;
@@ -2802,9 +2862,10 @@ ${caption}`);
     }
     this.dust?.setPosition(cam.scrollX, cam.scrollY);
     // Lion's Strike push-in: zoom about Rakan (the offset is undone at the top of the next frame)
-    const z = this.lion.push;
+    const z = cc ? cc.zoom : this.lion.push;
     cam.setZoom(RENDER.scale * z);
-    if (z !== 1) {
+    if (cc) this.pushOff.x = this.pushOff.y = 0;
+    else if (z !== 1) {
       this.pushOff.x = (p.x - cam.scrollX) * (1 - 1 / z);
       this.pushOff.y = (p.y - 14 - cam.scrollY) * (1 - 1 / z);
     } else this.pushOff.x = this.pushOff.y = 0;

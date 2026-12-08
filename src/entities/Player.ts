@@ -390,9 +390,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     sfx('land');
   }
 
+  /** A cutscene walks the hero: -1 / 1 while walking, null otherwise (the buttons are locked then). */
+  scriptAxis: number | null = null;
+
   private run(dt: number, airScale = 1): void {
     const b = this.arcade;
-    const dir = this.lvl.controls.axisX();
+    const dir = this.scriptAxis ?? this.lvl.controls.axisX();
     const target = dir * T.runSpeed * this.speedMult * (this.inSand ? 0.4 : 1);
     const reversing = dir !== 0 && Math.sign(b.velocity.x) === -dir;
     let rate: number;

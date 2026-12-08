@@ -9,6 +9,7 @@ import { ALL_LEVELS, LEVELS, type LevelDef } from '../data';
 import { Menu } from '../ui/Menu';
 import { drawLogo } from '../ui/Logo';
 import { wantsTouch } from '../ui/Touch';
+import { levelTarget } from '../cutscene/flow';
 
 /** Draws the shared tomb backdrop used by every menu screen. */
 export function menuBackdrop(scene: Phaser.Scene): void {
@@ -61,11 +62,15 @@ export class MenuScene extends Phaser.Scene {
 
     const fresh = save.data.unlocked === 0 && !Object.values(save.data.levels).some((l) => l.done);
     const next = Math.min(save.data.unlocked, ALL_LEVELS.length - 1);
-    const play = (): void => this.go('Game', { levelIndex: next });
+    const play = (): void => {
+      const t = levelTarget({ levelIndex: next });
+      this.go(t.scene, t.data);
+    };
     const build = (): void => {
-      new Menu(this, GAME_W / 2 + 40, 92, [
+      new Menu(this, GAME_W / 2 + 40, 86, [
         { label: fresh ? 'Begin' : 'Continue', sub: fresh ? undefined : `${ALL_LEVELS[next]!.num}  ${ALL_LEVELS[next]!.name}`, onPick: play, width: 150 },
         { label: 'Levels', onPick: () => this.go('LevelSelect'), width: 150 },
+        { label: 'Chronicles', onPick: () => this.go('Chronicles'), width: 150 },
         { label: 'Loadout', sub: `${save.data.gold} gold  ${save.data.shards} shards`, onPick: () => this.go('Shop'), width: 150 },
         {
           label: `Sound: ${save.data.music ? 'music on' : 'music off'} / ${save.data.sfx ? 'sfx on' : 'sfx off'}`,
@@ -80,7 +85,7 @@ export class MenuScene extends Phaser.Scene {
           },
           width: 150,
         },
-      ]);
+      ], { gap: 1 });
     };
     build();
     const touch = wantsTouch() || services.platform.isMobile();

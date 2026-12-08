@@ -251,9 +251,19 @@ moments get no new mechanics).
 | 3B-1 | New powers, data side: outfits, companions, weapon and ability names, Resolve, Spear Volley, War Cry, shield block, save migration | **done 2026-12-08** (below) |
 | 3B-2 | Lion's Strike: slow motion, camera push-in, white slash, cut and crumble | **done 2026-12-08** (below) |
 | 3B-3 | New art: Arabian sword, mace and spear rig parts, outfit palettes, ability and weapon icons, hound and fox | **done 2026-12-08** (below) |
-| 4 | Not specified yet. Natural candidate: the cutscene system and the Chronicles menu, needed by every story event | to define |
+| 4A | Cutscene system + Chronicles (Prologue, 2-9 gate pull) | **done 2026-12-08** (below) |
+| 4B | Ladders (tiles, climb state, builder and validator support, World 2 placement) | planned |
+| 4C | Combat feel: death animations, difficulty curve and elites, Crossbowman and turrets, 3B leftovers | planned |
 | 5 | Rebuild World 1 as The Years of Light (Wells, Hill, Trench) with its cutscenes | planned |
 | later | World 2 text pass and the 2-9 gate-pull cutscene; Interlude; Worlds 3-7 | planned |
+
+### Step 4A (done): the cutscene system
+- **Data:** `src/data/cutscenes.json` (ops: bars, fade, caption, line, cam, camRelease, spawn, destroy, show, face, pose, place, move, walk, slow, shake, flash, sound, burst, call, end; `essential` steps still run when skipped). **Director** (`src/cutscene/Director.ts`) sequences them on a real-time clock; dialogue lines hold the clock. **Actors** (`actors.ts`): rig puppets (the hero and young listeners, any outfit), sprites, and the **light actor** (the mentor: a warm glow with slow shafts, never a figure; his voice is a line with no portrait or a caption). **UI** (`CutsceneUI`): letterbox bars, fades, caption, dialogue box with portrait, Skip.
+- **Two hosts, one Director:** `CutsceneScene` (a stand-alone stage: `camp`, `gate`; used by the Prologue and every Chronicles replay) and `GameScene` (a cutscene inside a level, driving the real hero and props through `LevelHost`: camera override with zoom, slow motion, scripted walk via `Player.scriptAxis`, HUD hidden, controls locked, hero invulnerable).
+- **Rules:** skippable by holding X / J / Space / Z / Enter or the SKIP button (0.65 s hold); seen ids are saved (`save.data.cutscenes`); seen cutscenes do not play again in a level (only their `essential` changes happen); replay from **Chronicles** (a new main-menu button, a list of seen scenes). `services.ads.gameplayStop()` while one plays, `gameplayStart()` after.
+- **Prologue, The Chronicler** (about 40 s): night camp, Sefa with the Lantern and three young listeners (rig puppets in other outfits), the mentor's light swelling above the fire as she speaks of him. Plays before World 1 the first time (Menu, Level select and Loadout start levels through `cutscene/flow.ts`).
+- **2-9 gate pull** (about 17 s): the ram rushes the gate and shatters (sand and splinters), Rakan answers, grips the gate (the existing pull pose), slow motion, the camera pushes in, the gate shakes, the hinges burst, flash, it tears free (`tearGate` = state change only), then the existing carry / throw / bridge section. The old playable grip-and-mash (`Input.carry = 'pull'` meter, `presses` counting while pulling, the UP / stand-still prompt) is gone; `carry` stays only for the pose and the carry state.
+- Not in 4A: a Chronicles entry for cutscenes of unseen levels is shown as sealed; the mentor's voice line style (no portrait) is ready but only the Prologue uses it.
 
 ### Step 3B-1 (done): what changed
 - **Internal ids stayed** (so saves, rig parts, anims and levels keep working): weapon families `khopesh` (Arabian sword), `maul` (War Mace), `javelins` (Throwing Spears), `sayf` (forked sword); abilities `ash` (Lion's Strike), `bolt` (Spear Volley), `veil` (War Cry); the HUD/Save field `ash` is the Resolve meter. Only names, text, stats and art change. Version ids (`khopesh_ember`...) also stay; the forged versions are renamed and re-tinted gold (Gilded Sword, Radiant Sword, Bright Spears...).

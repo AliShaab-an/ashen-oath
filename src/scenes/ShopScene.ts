@@ -21,6 +21,7 @@ import {
   type Cost,
 } from '../data/catalog';
 import { InkRect } from '../ui/InkRect';
+import { levelTarget } from '../cutscene/flow';
 import { Menu, panel, type ButtonSpec } from '../ui/Menu';
 import { skinTextures } from '../hd/assets';
 import { makeCompanionTextures } from '../entities/Props';
@@ -458,7 +459,7 @@ export class ShopScene extends Phaser.Scene {
 
   private play(i: number): void {
     this.cameras.main.fadeOut(180, 14, 16, 28);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Game', { levelIndex: i }));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => { const t = levelTarget({ levelIndex: i }); this.scene.start(t.scene, t.data); });
   }
 
   private async offering(): Promise<void> {

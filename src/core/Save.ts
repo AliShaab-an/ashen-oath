@@ -54,6 +54,8 @@ export interface SaveData {
   seenIntro: boolean;
   /** Story conversations already heard (src/data/story.json ids). */
   story: string[];
+  /** Cutscenes already watched (src/data/cutscenes.json ids); the Chronicles menu lists them. */
+  cutscenes: string[];
   /** The World 1 shield was sold (end of World 1): block is gone and the parry is stronger. */
   shieldSold: boolean;
   /** Memories of Nizar found in World 1's secret areas (ids in story.json `memories`). */
@@ -84,6 +86,7 @@ const DEFAULT: SaveData = {
   sfx: true,
   seenIntro: false,
   story: [],
+  cutscenes: [],
   shieldSold: false,
   memories: [],
 };
@@ -332,6 +335,7 @@ function sanitize(d: Partial<SaveData>): SaveData {
   if (typeof d.sfx === 'boolean') s.sfx = d.sfx;
   if (typeof d.seenIntro === 'boolean') s.seenIntro = d.seenIntro;
   if (Array.isArray(d.story)) s.story = d.story.filter((a): a is string => typeof a === 'string');
+  if (Array.isArray(d.cutscenes)) s.cutscenes = d.cutscenes.filter((a): a is string => typeof a === 'string');
   // saves that already finished World 1 (the shield is sold at its end) have no shield
   s.shieldSold = typeof d.shieldSold === 'boolean' ? d.shieldSold : s.unlocked >= 10;
   if (Array.isArray(d.memories)) s.memories = d.memories.filter((a): a is string => typeof a === 'string');

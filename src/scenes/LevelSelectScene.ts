@@ -8,6 +8,7 @@ import { ECONOMY } from '../data/catalog';
 import { MEMORY_COUNT, WORLD_MEMORIES } from '../entities/Props';
 import { BRONZE_RIM, INK, InkRect } from '../ui/InkRect';
 import { Menu } from '../ui/Menu';
+import { levelTarget } from '../cutscene/flow';
 import { shardIcon } from './HudScene';
 import { LEVEL_COUNTS, completion, menuBackdrop } from './MenuScene';
 import type { TrialRun } from './GameScene';
@@ -195,6 +196,6 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
     const blessing = this.blessing;
     this.blessing = false;
     this.cameras.main.fadeOut(180, 14, 16, 28);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Game', { levelIndex: i, blessing }));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => { const t = levelTarget({ levelIndex: i, blessing }); this.scene.start(t.scene, t.data); });
   }
 }

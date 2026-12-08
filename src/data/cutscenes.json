@@ -1,0 +1,92 @@
+{
+  "_doc": "In-engine cutscenes (src/cutscene). Each step: at (ms on the cutscene clock), do, plus its own fields. Ops: bars, fade, caption, line (who, text; holds the clock until read), cam (x,y or ref+dx+dy, zoom, ms, ease), camRelease, spawn (id, ref/dx/dy, spec), destroy, show, face, pose, place, move, walk (actor, ref/dx, speed, wait), slow (factor, ms), shake, flash, sound, burst, call (name), end. `essential` steps (calls that change the game) still run when the cutscene is skipped. The mentor is only ever a light actor: a glow with shafts, never a figure. No verses or scripture. Skippable by holding attack / jump / Enter, or the SKIP button. Seen ids are saved (save.data.cutscenes) and replayable from Chronicles.",
+  "prologue": {
+    "id": "prologue",
+    "title": "Prologue: The Chronicler",
+    "blurb": "On the eve of the final war, an old chronicler tells young listeners how the light was kept.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "sefa": { "kind": "sprite", "texture": "sefa", "anim": "sefa_idle", "ref": "fire", "dx": 30, "flip": true, "scale": 1.15 },
+        "kid1": { "kind": "rig", "noWeapon": true, "skin": "trader", "ref": "fire", "dx": -34, "scale": 0.6 },
+        "kid2": { "kind": "rig", "noWeapon": true, "skin": "nightrider", "ref": "fire", "dx": -52, "scale": 0.55 },
+        "kid3": { "kind": "rig", "noWeapon": true, "skin": "mail", "ref": "fire", "dx": -70, "scale": 0.58 },
+        "mentor": { "kind": "light", "ref": "fire", "dx": 6, "dy": -86, "radius": 62, "intensity": 0.85, "color": 16771496 }
+      }
+    },
+    "steps": [
+      { "at": 0, "do": "fade", "to": "black", "ms": 1 },
+      { "at": 0, "do": "bars", "on": true, "ms": 900 },
+      { "at": 0, "do": "pose", "actor": "mentor", "name": "off" },
+      { "at": 0, "do": "face", "actor": "kid1", "dir": 1 },
+      { "at": 0, "do": "face", "actor": "kid2", "dir": 1 },
+      { "at": 0, "do": "face", "actor": "kid3", "dir": 1 },
+      { "at": 200, "do": "fade", "to": "clear", "ms": 2200 },
+      { "at": 400, "do": "caption", "text": "The eve of the final war.", "ms": 3600 },
+      { "at": 2400, "do": "cam", "ref": "fire", "dx": 8, "dy": -8, "zoom": 1.5, "ms": 11000, "ease": "inout" },
+      { "at": 3200, "do": "line", "who": "sefa", "text": "Come closer, little ones. The fire is warm, and the night is long." },
+      { "at": 3210, "do": "line", "who": "sefa", "text": "Before the last war, before the last gate, there was a warrior of green and sand. His name was Rakan." },
+      { "at": 3220, "do": "line", "who": "child", "text": "Was he the strongest, Sefa?" },
+      { "at": 3225, "do": "sound", "name": "secret" },
+      { "at": 3225, "do": "pose", "actor": "mentor", "name": "on" },
+      { "at": 3230, "do": "line", "who": "sefa", "text": "He was the most faithful. He was raised by the Teacher of the Lantern. None of us ever saw the Teacher's face. We saw only the light." },
+            { "at": 3250, "do": "line", "who": "sefa", "text": "Where that light fell, ordinary people stood taller. It burns in this lantern still." },
+      { "at": 3260, "do": "line", "who": "child", "text": "Tell it from the beginning!" },
+      { "at": 3270, "do": "line", "who": "sefa", "text": "From the beginning, then: the wells, the hill, the trench. Listen well. The war you face tomorrow was fought once before.", "last": true },
+      { "at": 3280, "do": "caption", "text": "THE YEARS OF LIGHT", "ms": 3200 },
+      { "at": 3290, "do": "pose", "actor": "mentor", "name": "off" },
+      { "at": 4800, "do": "fade", "to": "black", "ms": 1600 },
+      { "at": 6600, "do": "end" }
+    ]
+  },
+  "gate_pull": {
+    "id": "gate_pull",
+    "title": "The Great Gate",
+    "blurb": "The ram shatters on the gate. Rakan takes hold of it, and the hinges burst.",
+    "stage": {
+      "preset": "gate",
+      "actors": {
+        "rakan": { "kind": "rig", "skin": "wanderer", "ref": "gate", "dx": -150, "scale": 1 }
+      }
+    },
+    "steps": [
+      { "at": 0, "do": "bars", "on": true, "ms": 700 },
+      { "at": 0, "do": "cam", "ref": "gate", "dx": -64, "dy": -52, "zoom": 1.35, "ms": 1100, "ease": "inout" },
+      { "at": 0, "do": "face", "actor": "rakan", "dir": 1 },
+      { "at": 0, "do": "walk", "actor": "rakan", "ref": "gate", "dx": -60, "speed": 60 },
+      { "at": 900, "do": "spawn", "id": "ram", "ref": "gate", "dx": -210, "spec": { "kind": "sprite", "texture": "ram", "frame": 0, "origin": [0.5, 1], "depth": 6 } },
+      { "at": 950, "do": "sound", "name": "alert" },
+      { "at": 1300, "do": "move", "actor": "ram", "ref": "gate", "dx": -30, "ms": 700, "ease": "in" },
+      { "at": 2020, "do": "shake", "amount": 4, "ms": 500 },
+      { "at": 2020, "do": "sound", "name": "wallBreak" },
+      { "at": 2020, "do": "flash", "ms": 140 },
+      { "at": 2020, "do": "burst", "kind": "sand", "ref": "gate", "dx": -30, "dy": -22, "n": 28 },
+      { "at": 2020, "do": "burst", "kind": "dust", "ref": "gate", "dx": -30, "dy": -10, "n": 16 },
+      { "at": 2020, "do": "destroy", "actor": "ram" },
+      { "at": 2800, "do": "line", "who": "rakan", "text": "It will not break from outside. Then I will take hold of it.", "last": true },
+      { "at": 2810, "do": "walk", "actor": "rakan", "ref": "gate", "dx": -42, "speed": 60, "wait": true },
+      { "at": 2820, "do": "face", "actor": "rakan", "dir": 1 },
+      { "at": 2820, "do": "pose", "actor": "rakan", "name": "pull" },
+      { "at": 2830, "do": "cam", "ref": "gate", "dx": -30, "dy": -30, "zoom": 1.6, "ms": 1800, "ease": "inout" },
+      { "at": 2900, "do": "slow", "factor": 0.3, "ms": 500 },
+      { "at": 2950, "do": "sound", "name": "quake" },
+      { "at": 2950, "do": "shake", "amount": 1.6, "ms": 1900 },
+      { "at": 3800, "do": "burst", "kind": "sand", "ref": "gate", "dx": -12, "dy": -52, "n": 10 },
+      { "at": 4300, "do": "shake", "amount": 3.4, "ms": 900 },
+      { "at": 4300, "do": "sound", "name": "quake" },
+      { "at": 4300, "do": "burst", "kind": "dust", "ref": "gate", "dx": 0, "dy": -100, "n": 16 },
+      { "at": 5200, "do": "flash", "ms": 240 },
+      { "at": 5200, "do": "shake", "amount": 6, "ms": 700 },
+      { "at": 5200, "do": "sound", "name": "wallBreak" },
+      { "at": 5200, "do": "burst", "kind": "sand", "ref": "gate", "dx": -8, "dy": -100, "n": 30 },
+      { "at": 5200, "do": "burst", "kind": "sand", "ref": "gate", "dx": -8, "dy": -8, "n": 24 },
+      { "at": 5200, "do": "call", "name": "gateTear", "essential": true },
+      { "at": 5300, "do": "slow", "factor": 1, "ms": 800 },
+      { "at": 5300, "do": "pose", "actor": "rakan", "name": "carry" },
+      { "at": 6100, "do": "line", "who": "sefa", "text": "Carry it as a shield, Rakan. Beyond the barricade there is a trench. Throw it across.", "last": true },
+      { "at": 6110, "do": "camRelease" },
+      { "at": 6110, "do": "bars", "on": false, "ms": 700 },
+      { "at": 6900, "do": "end" }
+    ]
+  }
+}
