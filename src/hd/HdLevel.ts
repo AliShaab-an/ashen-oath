@@ -315,6 +315,11 @@ export class HdLevel {
     }
   }
 
+  /** The rig container that draws this sprite (Lion's Strike captures it), if it has one. */
+  visualOf(s: Shadowed): Phaser.GameObjects.Container | undefined {
+    return this.puppets.get(s)?.rig.c;
+  }
+
   /** Every frame (after the game update): backdrop scroll, rigs, foreground fade. */
   update(dt: number): void {
     const sc = this.h.scene;

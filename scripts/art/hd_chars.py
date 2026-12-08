@@ -252,7 +252,7 @@ def rakan_gear() -> None:
                + ''.join(rivet(6 + math.cos(a) * 24, math.sin(a) * 26, 1.8, 'leather') for a in [k * math.pi / 4 for k in range(8)])
                + f'<circle cx="6" cy="0" r="8" fill="{EMBER}" stroke="{INK}" stroke-width="2.6"/>'
                + ''.join(curve(f'M{6 + math.cos(a) * 10:.1f},{math.sin(a) * 10:.1f} L{6 + math.cos(a) * 15:.1f},{math.sin(a) * 15:.1f}', C['red'][0], 2.6) for a in [k * math.pi / 4 + 0.39 for k in range(8)])))
-    # Ash Strike: an ember burst round the cursed fist (inked flame petals, hot core)
+    # Lion's Strike: a gold-white burst of light round the fist as he gathers (inked petals, bright core)
     pts = []
     for k in range(16):
         a = k * math.pi / 8
@@ -260,8 +260,8 @@ def rakan_gear() -> None:
         pts.append((math.cos(a) * r, math.sin(a) * r))
     d = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + ' Z'
     part('r_blaze', (-38, -38, 76, 76),
-         f'<path d="{d}" fill="{EMBER}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"/>'
-         f'<circle cx="0" cy="0" r="11" fill="{EMBER_HI}"/><circle cx="0" cy="0" r="5" fill="#FFF6E0"/>')
+         f'<path d="{d}" fill="#F2C440" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"/>'
+         f'<circle cx="0" cy="0" r="11" fill="#FFF0B8"/><circle cx="0" cy="0" r="5" fill="#FFF6E0"/>')
     # Forked Strike: the twin ember trail that follows the Sayf's lunge
     def trail(y0, bend):
         return (f'M0,{y0} Q46,{y0 + bend} 96,{y0 + bend * 0.4} Q48,{y0 + bend * 0.5 + (4 if bend > 0 else -4)} 0,{y0 + (4 if bend > 0 else -4)} Z')

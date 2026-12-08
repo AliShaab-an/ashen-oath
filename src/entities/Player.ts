@@ -42,6 +42,7 @@ export interface World {
   groundSlam(x: number, y: number, damage: number, radius: number, effect: string): void;
   piercingThrow(x: number, y: number, facing: 1 | -1, damage: number, speed: number, effect: string): void;
   /** Abilities. */
+  lionBegin(): void;
   spearVolley(x: number, y: number, facing: 1 | -1, damage: number, speed: number): void;
   warCry(x: number, y: number, radius: number, stunMs: number): void;
   /** Down strike landed on the floor (Quake Maul shockwave, dust). */
@@ -856,6 +857,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private startAsh(now: number): void {
     this.mode = 'ash';
     this.atk = null;
+    this.lvl.lionBegin();
     this.ashStart = now;
     this.ashFired = false;
     this.arcade.setVelocity(0, Math.min(this.arcade.velocity.y, 0));

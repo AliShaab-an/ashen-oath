@@ -445,6 +445,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.lvl.onEnemyKilled(this);
     this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       const f = this.lvl.feel;
+      if (this.cutDown) return; // Lion's Strike: the halves crumbled, nothing is left
       if (!this.isBoss) {
         // the body stays where it fell (a little darker); hit it and it flies (see knockCorpse)
         this.corpse = true;
@@ -471,6 +472,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  /** Cut apart by Lion's Strike: no body is left behind. */
+  cutDown = false;
   /** A body left on the ground after death. */
   corpse = false;
   corpseAt = 0;

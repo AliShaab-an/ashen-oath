@@ -18,6 +18,7 @@ import { createEnemy, type Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
 import { skinTextures } from '../hd/assets';
+import { LionStrike, type CutTarget } from '../core/LionStrike';
 import { HdLevel } from '../hd/HdLevel';
 import {
   Arrow,
@@ -644,6 +645,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.debug = new Debug(this);
     // the HD ink art (docs/ART_STYLE.md): rigs for the characters; HD terrain, back wall and backdrop
     // where this terrain theme has been converted (the tomb so far, see docs/ART_CONVERSION_PLAN.md)
+    this.lion?.reset();
+    this.lion = new LionStrike(this);
+    this.lionScale = 1;
+    this.pushOff = { x: 0, y: 0 };
+    this.events.on('lion-crumble', (x: number, y: number) => this.feel.burst('sand', x, y, 7));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.setTimeScale(1));
     this.hd = new HdLevel(
       {
         scene: this,
@@ -767,6 +774,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   }
 
   private hd!: HdLevel;
+  /** Lion's Strike: slow motion, push-in, the cut (src/core/LionStrike.ts) */
+  private lion!: LionStrike;
+  private lionScale = 1;
+  private pushOff = { x: 0, y: 0 };
   /** dark foreground silhouettes (underground levels) */
   private fgImgs: Phaser.GameObjects.Image[] = [];
   private terrainRow = 0;
@@ -1518,29 +1529,60 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.emitHud();
   }
 
+  lionBegin(): void {
+    this.lion.begin();
+  }
+
+  /**
+   * Lion's Strike: one white cut across the screen at Rakan's height. Every regular foe in reach is cut
+   * in two (across; tall or armored foes down the middle) and crumbles to sand; bosses take heavy
+   * damage and a big stagger. Arrows in the way are cut too. No blood.
+   */
   ashStrike(x: number, y: number): void {
-    this.ash = 0;
     const def = ABILITY_BY_ID.ash!;
-    const r = def.radius ?? T.ashRadius;
-    this.feel.fx('ash', x, y);
-    this.cameras.main.flash(140, 255, 110, 40);
-    this.feel.hitStop(T.hitStopAsh);
-    this.feel.shake(T.shakeHeavy * 1.6, 380);
-    this.feel.burst('embers', x, y, 40);
-    sfx('ash');
+    const cam = this.cameras.main;
+    const targets: CutTarget[] = [];
+    const doomed: Enemy[] = [];
     for (const e of this.enemies) {
       if (!e.alive) continue;
       const b = e.arcade;
-      if (Phaser.Math.Distance.Between(x, y, b.center.x, b.center.y) > r + b.width / 2) continue;
-      e.takeHit(abilityDamage(def), x, T.ashKnockback, 220, true);
+      const onScreen = b.center.x > cam.scrollX - 8 && b.center.x < cam.scrollX + GAME_W + 8;
+      if (!onScreen || Math.abs(b.center.y - y) > 56) continue;
+      if (e.isBoss) {
+        e.takeHit(abilityDamage(def) * 2.5, x, 320, 220, true);
+        if (e.alive) e.stun(900);
+        this.feel.burst('sand', b.center.x, b.center.y, 10);
+        continue;
+      }
+      const visual = this.hd.visualOf(e) ?? e;
+      targets.push({
+        x: b.center.x,
+        y: b.center.y,
+        w: Math.max(e.def.body.w, 26),
+        h: Math.max(e.def.body.h, 26),
+        visual,
+        vertical: e.def.body.h >= 34 || e.def.kind === 'shield' || e.def.kind === 'spear' || e.def.kind === 'brute',
+      });
+      doomed.push(e);
     }
+    this.lion.strike((y - cam.scrollY) * 1, targets);
+    for (const e of doomed) {
+      e.cutDown = true;
+      e.takeHit(e.hp, x, 0, 0, true);
+      e.setVisible(false);
+      e.arcade.enable = false;
+    }
+    this.ash = 0; // the kills above must not refill it
+    this.feel.shake(T.shakeHeavy, 260);
+    sfx('ash');
+    const r = 140;
     for (const g of [this.arrows, this.fireballs]) {
       for (const s of g.getChildren() as Phaser.GameObjects.Image[]) {
-        if (Phaser.Math.Distance.Between(x, y, s.x, s.y) < r + 20) s.destroy();
+        if (Math.abs(s.y - y) < 40 && s.x > cam.scrollX - 8 && s.x < cam.scrollX + GAME_W + 8) s.destroy();
       }
     }
-    for (const p of this.pots) if (!p.broken && Phaser.Math.Distance.Between(x, y, p.x, p.y) < r) this.breakPot(p);
-    this.breakWalls(new Phaser.Geom.Rectangle(x - r * 0.6, y - r * 0.6, r * 1.2, r * 1.2), true);
+    for (const p of this.pots) if (!p.broken && Math.abs(p.y - y) < 40 && Math.abs(p.x - x) < r) this.breakPot(p);
+    this.breakWalls(new Phaser.Geom.Rectangle(x - 50, y - 40, 100, 80), true);
     this.emitHud(true);
   }
 
@@ -2154,6 +2196,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   }
 
   onPlayerDeath(): void {
+    this.lion.reset();
     if (this.state !== 'play') return;
     this.state = 'dying';
     this.deaths++;
@@ -2258,6 +2301,9 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.physics.world.resume();
       this.anims.resumeAll();
     }
+    this.lion.update(delta);
+    this.setTimeScale(this.lion.slow);
+    delta *= this.lion.slow;
     const dt = Math.min(delta, 50) / 1000;
     this.now += delta;
     this.physics.world.gravity.y = T.gravity;
@@ -2701,8 +2747,20 @@ ${caption}`);
     for (const e of this.enemies) if (e.alive && e.y > this.physics.world.bounds.bottom - 40) e.die();
   }
 
+  /** Slow motion (Lion's Strike): everything on the scene's clock runs at `s` times the speed. */
+  private setTimeScale(s: number): void {
+    if (s === this.lionScale) return;
+    this.lionScale = s;
+    this.physics.world.timeScale = 1 / s;
+    this.tweens.timeScale = s;
+    this.anims.globalTimeScale = s;
+    this.time.timeScale = s;
+  }
+
   private updateCamera(dt: number): void {
     const cam = this.cameras.main;
+    cam.scrollX -= this.pushOff.x; // undo last frame's push-in offset
+    cam.scrollY -= this.pushOff.y;
     const p = this.player;
     const inp = this.controls.down;
     // look ahead in the facing direction
@@ -2743,6 +2801,15 @@ ${caption}`);
       l.s.tilePositionY = Math.round(l.y0 * prog);
     }
     this.dust?.setPosition(cam.scrollX, cam.scrollY);
+    // Lion's Strike push-in: zoom about Rakan (the offset is undone at the top of the next frame)
+    const z = this.lion.push;
+    cam.setZoom(RENDER.scale * z);
+    if (z !== 1) {
+      this.pushOff.x = (p.x - cam.scrollX) * (1 - 1 / z);
+      this.pushOff.y = (p.y - 14 - cam.scrollY) * (1 - 1 / z);
+    } else this.pushOff.x = this.pushOff.y = 0;
+    cam.scrollX += this.pushOff.x;
+    cam.scrollY += this.pushOff.y;
     this.updateLighting();
   }
 
