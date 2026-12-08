@@ -766,5 +766,413 @@
         }
       }
     }
+  },
+  "archers_leave": {
+    "id": "archers_leave",
+    "title": "The Post Is Abandoned",
+    "blurb": "The archers who held the post lose heart and leave. The enemy comes from behind.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -60,
+          "scale": 1
+        },
+        "a1": {
+          "kind": "rig",
+          "skin": "trader",
+          "noWeapon": true,
+          "ref": "rakan",
+          "dx": 90,
+          "scale": 1
+        },
+        "a2": {
+          "kind": "rig",
+          "skin": "nightrider",
+          "noWeapon": true,
+          "ref": "rakan",
+          "dx": 112,
+          "scale": 1
+        },
+        "a3": {
+          "kind": "rig",
+          "skin": "mail",
+          "noWeapon": true,
+          "ref": "rakan",
+          "dx": 134,
+          "scale": 1
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 60,
+        "dy": 10,
+        "zoom": 1.15,
+        "ms": 1000,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 100,
+        "do": "spawn",
+        "id": "a1",
+        "ref": "rakan",
+        "dx": 96,
+        "spec": {
+          "kind": "rig",
+          "skin": "trader",
+          "noWeapon": true,
+          "scale": 1,
+          "flip": true
+        }
+      },
+      {
+        "at": 100,
+        "do": "spawn",
+        "id": "a2",
+        "ref": "rakan",
+        "dx": 116,
+        "spec": {
+          "kind": "rig",
+          "skin": "nightrider",
+          "noWeapon": true,
+          "scale": 1,
+          "flip": true
+        }
+      },
+      {
+        "at": 100,
+        "do": "spawn",
+        "id": "a3",
+        "ref": "rakan",
+        "dx": 136,
+        "spec": {
+          "kind": "rig",
+          "skin": "mail",
+          "noWeapon": true,
+          "scale": 1,
+          "flip": true
+        }
+      },
+      {
+        "at": 300,
+        "do": "caption",
+        "text": "The archers who held the post had seen the size of the army.",
+        "ms": 3200
+      },
+      {
+        "at": 1200,
+        "do": "line",
+        "who": "soldier",
+        "text": "There are too many. The captain is gone, and so are we."
+      },
+      {
+        "at": 1210,
+        "do": "line",
+        "who": "rakan",
+        "text": "Stay! This post is the Hill's eyes. Without you it is blind."
+      },
+      {
+        "at": 1220,
+        "do": "line",
+        "who": "soldier",
+        "text": "Then you be its eyes, boy.",
+        "last": true
+      },
+      {
+        "at": 3200,
+        "do": "face",
+        "actor": "a1",
+        "dir": 1
+      },
+      {
+        "at": 3200,
+        "do": "face",
+        "actor": "a2",
+        "dir": 1
+      },
+      {
+        "at": 3200,
+        "do": "face",
+        "actor": "a3",
+        "dir": 1
+      },
+      {
+        "at": 3300,
+        "do": "walk",
+        "actor": "a1",
+        "ref": "rakan",
+        "dx": 420,
+        "speed": 70
+      },
+      {
+        "at": 3500,
+        "do": "walk",
+        "actor": "a2",
+        "ref": "rakan",
+        "dx": 420,
+        "speed": 64
+      },
+      {
+        "at": 3700,
+        "do": "walk",
+        "actor": "a3",
+        "ref": "rakan",
+        "dx": 420,
+        "speed": 58
+      },
+      {
+        "at": 5800,
+        "do": "sound",
+        "name": "alert"
+      },
+      {
+        "at": 5900,
+        "do": "caption",
+        "text": "And that was when the enemy came out of the dunes behind him.",
+        "ms": 3000
+      },
+      {
+        "at": 6000,
+        "do": "shake",
+        "amount": 1.4,
+        "ms": 300
+      },
+      {
+        "at": 6200,
+        "do": "call",
+        "name": "ambush",
+        "essential": true
+      },
+      {
+        "at": 6300,
+        "do": "bars",
+        "on": false,
+        "ms": 400
+      },
+      {
+        "at": 6800,
+        "do": "end"
+      }
+    ]
+  },
+  "sword_breaks": {
+    "id": "sword_breaks",
+    "title": "The Forked Sword",
+    "blurb": "Defending the light, the Arabian sword breaks. The mentor gives Rakan the forked sword.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -30,
+          "scale": 1
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 20,
+        "dy": 10,
+        "zoom": 1.4,
+        "ms": 1000,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 300,
+        "do": "caption",
+        "text": "The last wave broke on the light. It cost him his sword.",
+        "ms": 3400
+      },
+      {
+        "at": 900,
+        "do": "slow",
+        "factor": 0.35,
+        "ms": 300
+      },
+      {
+        "at": 1000,
+        "do": "sound",
+        "name": "hitHeavy"
+      },
+      {
+        "at": 1000,
+        "do": "shake",
+        "amount": 2.2,
+        "ms": 350
+      },
+      {
+        "at": 1050,
+        "do": "flash",
+        "ms": 300,
+        "r": 255,
+        "g": 250,
+        "b": 235
+      },
+      {
+        "at": 1050,
+        "do": "burst",
+        "ref": "rakan",
+        "dx": 24,
+        "dy": -20,
+        "kind": "sand",
+        "n": 14
+      },
+      {
+        "at": 1500,
+        "do": "slow",
+        "factor": 1,
+        "ms": 300
+      },
+      {
+        "at": 1900,
+        "do": "line",
+        "who": "rakan",
+        "text": "My sword! It broke on the last blow."
+      },
+      {
+        "at": 1950,
+        "do": "spawn",
+        "id": "mentor",
+        "ref": "rakan",
+        "dx": 84,
+        "dy": -52,
+        "spec": {
+          "kind": "light",
+          "radius": 58,
+          "intensity": 0.9,
+          "color": 16771496
+        }
+      },
+      {
+        "at": 1950,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "on"
+      },
+      {
+        "at": 1960,
+        "do": "line",
+        "who": "mentor",
+        "text": "A blade breaks. The one who held it did not. Take this one, Rakan. It has two edges, as every choice does."
+      },
+      {
+        "at": 1970,
+        "do": "spawn",
+        "id": "blade",
+        "ref": "mentor",
+        "dx": 0,
+        "dy": 0,
+        "spec": {
+          "kind": "sprite",
+          "texture": "hd_r_sayf",
+          "scale": 0.25,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": 30
+        }
+      },
+      {
+        "at": 1970,
+        "do": "move",
+        "actor": "blade",
+        "ref": "rakan",
+        "dx": 16,
+        "dy": -22,
+        "ms": 1700,
+        "ease": "inout"
+      },
+      {
+        "at": 1980,
+        "do": "line",
+        "who": "rakan",
+        "text": "It is lighter than it looks.",
+        "last": true
+      },
+      {
+        "at": 4800,
+        "do": "flash",
+        "ms": 500,
+        "r": 255,
+        "g": 240,
+        "b": 200
+      },
+      {
+        "at": 4900,
+        "do": "destroy",
+        "actor": "blade"
+      },
+      {
+        "at": 4900,
+        "do": "call",
+        "name": "giveForked",
+        "essential": true
+      },
+      {
+        "at": 5000,
+        "do": "line",
+        "who": "mentor",
+        "text": "It is as heavy as you let it be. Now, onward.",
+        "last": true
+      },
+      {
+        "at": 5300,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "off"
+      },
+      {
+        "at": 6200,
+        "do": "destroy",
+        "actor": "mentor"
+      },
+      {
+        "at": 6300,
+        "do": "bars",
+        "on": false,
+        "ms": 500
+      },
+      {
+        "at": 6800,
+        "do": "end"
+      }
+    ]
   }
 }

@@ -3,6 +3,10 @@
 Step 5 rebuild (docs/GAME_DESIGN.md): the first war. A desert battle: dunes, wells, camps with tents and plain banners,
 the army's soldiers whispered by Shaitan (ember eyes) and desert animals. No tomb, no temple, no Ur-Saba.
 
+  5B  hill    1-4 The March to the Hill   hills, ladders, climbing
+      archers 1-5 The Archers' Post     our archers leave the post; the enemy comes from behind
+      light   1-6 Defending the Light   hold the mentor's light; the sword breaks, the forked sword
+      forked  1-7 The Forked Blade      drive the enemy back; Forked Strike
   5A  camp1  1-1 The Young Warrior         camp at dawn: the shield (cutscene), move / sword / block / ladders
       march  1-2 The Road to the Wells     desert march: the first soldiers and animals
       wells  1-3 The Wells                 the duel of champions (cutscene + mini-boss), then the battle around the wells
@@ -32,6 +36,18 @@ class DesertRoute(ValleyRoute):
         m.room(x0, f - 9, w, 9, B_HALL)
         top = f - 5
         m.put(x0 + 11, top, w - 19, 5, BRICK)
+        m.ladder(x0 + 9, top, f)
+        self._mark(label, w)
+        self.x += w
+        return x0
+
+    def cliff(self, w: int = 34, rise: int = 7, label: str = 'the cliff') -> int:
+        """A tall rock shelf with a ladder at its left end (the only way up); a step halves the drop on the right."""
+        m, x0, f = self.m, self.x, self.f
+        m.room(x0, f - 9, w, 9, B_HALL)
+        top = f - rise
+        m.put(x0 + 11, top, w - 19, rise, BRICK)
+        m.put(x0 + w - 8, f - rise // 2, 3, rise // 2, BRICK)
         m.ladder(x0 + 9, top, f)
         self._mark(label, w)
         self.x += w
@@ -257,7 +273,252 @@ def wells() -> Map:
     return fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')], memory=None)
 
 
-ALL = {f.__name__: f for f in (camp1, march, wells)}
+
+# ============================================================================ 1-4
+def hill() -> Map:
+    """1-4 The March to the Hill.
+    Pacing: the column leaves the wells -> a dry wadi -> the first rock shelf (ladder, an archer up top) -> rest ->
+    scorpion flats -> a long climb: two cliffs with ladders and a rocky hill between -> rest -> the camp on the slope
+    (soldiers, animals) -> the last climb, the crest of the Hill -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('hill', 560, 56, F, S, 114, foes=[SWORD, SPEAR, ARCH, JACK, SCORP])
+    x = r.road(24, label='leaving the wells')
+    spawn(m, x + 4, S)
+    props(m, S, [(x + 8, 'banner'), (x + 14, 'well'), (x + 20, 'palm')])
+    r.loot(x, 24, S, 1)
+    x = r.road(40, label='the foothills')
+    m.say(r._stand(x + 3, S), S, 'The army set out for the Hill, the high ground between the wells and the river.')
+    m.enemy(SWORD, r._stand(x + 16, S), S)
+    m.enemy(JACK, r._stand(x + 28, S), S)
+    props(m, S, [(x + 6, 'rocks'), (x + 34, 'boulder')])
+    m.chest(r._stand(x + 22, S), S)
+    x = r.pit_run(40, [(9, 5), (22, 6), (33, 4)], label='a dry wadi')
+    m.enemy(COBRA, r._stand(x + 15, S), S)
+    props(m, S, [(x + 1, 'skull')])
+    x = r.cliff(34, 6, label='the first rock shelf')
+    m.say(r._stand(x + 2, S), S, 'The way up is a ladder. UP to climb, {jump} to leap off. An archer waits above.')
+    m.enemy(ARCH, x + 22, S - 6)
+    m.chest(x + 17, S - 6)
+    m.coins([x + 14, x + 15, x + 16, x + 24, x + 25], S - 6, 1)
+    props(m, S, [(x + 30, 'palmSmall')])
+    x = r.road(26, label='the shelf road')
+    m.enemy(SPEAR, r._stand(x + 14, S), S)
+    r.loot(x, 26, S, 1)
+    x = r.shrine(14)
+    x = r.road(44, label='scorpion flats')
+    m.enemy(SCORP, r._stand(x + 12, S), S)
+    m.enemy(SCORP, r._stand(x + 22, S), S)
+    m.enemy(SWORD, r._stand(x + 34, S), S)
+    props(m, S, [(x + 6, 'dune'), (x + 40, 'shrub')])
+    m.chest(r._stand(x + 20, S), S)
+    x = r.hill(44, 4, label='the rocky hill')
+    m.enemy(ARCH, r._stand(x + 22, S - 4), S - 4)
+    m.coins([x + 16, x + 17, x + 18, x + 26, x + 27], S - 4, 1)
+    props(m, S, [(x + 40, 'rocks')])
+    x = r.cliff(36, 7, label='the high cliff')
+    m.enemy(SWORD, x + 20, S - 7)
+    m.enemy(ARCH, x + 24, S - 7)
+    m.chest(x + 16, S - 7)
+    props(m, S, [(x + 4, 'banner')])
+    x = r.road(24, label='the cliff foot')
+    m.pot(x + 10, S)
+    x = r.shrine(14)
+    x = r.stalls(46, label='the camp on the slope')
+    m.say(r._stand(x + 3, S), S, 'A camp the army took from the enemy in the night. Some of them came back for it.')
+    m.enemy(SWORD, r._stand(x + 14, S), S)
+    m.enemy(SPEAR, r._stand(x + 26, S), S)
+    m.enemy(JACK, r._stand(x + 34, S), S)
+    m.enemy(SWORD, r._stand(x + 42, S), S)
+    props(m, S, [(x + 6, 'tent'), (x + 40, 'bigtent')])
+    m.chest(r._stand(x + 22, S), S)
+    x = r.hill(48, 5, label='the crest')
+    m.enemy(SPEAR, r._stand(x + 24, S - 5), S - 5)
+    m.chest(x + 20, S - 5)
+    props(m, S, [(x + 30, 'banner')])
+    x = r.arena(36, 9, 'the foot of the Hill')
+    r.pack(x, 36, S, [SWORD, ARCH, SPEAR, SWORD], 4)
+    m.chest(x + 17, S - 7)
+    x = r.exit_hall(16)
+    m.say(r._stand(x + 3, S), S, 'The Hill. Whoever holds it holds the valley. Hold it, and wait for what comes.')
+    return fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')])
+
+
+# ============================================================================ 1-5
+def archers() -> Map:
+    """1-5 The Archers' Post.
+    Pacing: the road to the post under fire (archers on the rocks) -> ladders up the post -> rest -> the post itself:
+    CUTSCENE, our archers lose heart and leave -> the enemy comes out of the dunes BEHIND Rakan (ambush) -> a fighting
+    retreat along the ridge -> rest -> the ridge fort -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('archers', 520, 56, F, S, 115, foes=[SWORD, SPEAR, ARCH, JACK, SWORD])
+    x = r.road(24, label='the ridge road')
+    spawn(m, x + 4, S)
+    props(m, S, [(x + 8, 'banner'), (x + 15, 'spears'), (x + 20, 'palm')])
+    r.loot(x, 24, S, 1)
+    x = r.hill(44, 3, label='under fire')
+    m.say(r._stand(x + 2, S), S, 'The enemy archers hold the rocks. Keep the shield up, or close the distance.')
+    m.enemy(ARCH, r._stand(x + 18, S - 3), S - 3)
+    m.enemy(ARCH, r._stand(x + 28, S - 3), S - 3)
+    m.enemy(SWORD, r._stand(x + 38, S), S)
+    props(m, S, [(x + 40, 'boulder')])
+    m.chest(r._stand(x + 22, S - 3), S - 3)
+    x = r.road(30, label='the slope')
+    m.enemy(SPEAR, r._stand(x + 14, S), S)
+    m.enemy(JACK, r._stand(x + 22, S), S)
+    props(m, S, [(x + 6, 'rocks'), (x + 26, 'shrub')])
+    x = r.shrine(14)
+    x = r.cliff(36, 6, label='up to the post')
+    m.enemy(ARCH, x + 21, S - 6)
+    m.enemy(SWORD, x + 25, S - 6)
+    m.chest(x + 16, S - 6)
+    x = r.road(22, label='the post')
+    m.obj('cutscene', x + 4, S, w=6, h=6, id='archers_leave')
+    props(m, S, [(x + 6, 'banner'), (x + 11, 'supplies'), (x + 15, 'spears'), (x + 19, 'brazier')])
+    # the soldiers who come from behind arrive at these points, far to the left of the post
+    for off in (-96, -88, -80, -72):
+        m.obj('ambush', x + off, S)
+    x = r.road(40, label='the retreat')
+    m.say(r._stand(x + 3, S), S, 'Fall back along the ridge. They are fast, and they are everywhere.')
+    m.enemy(SWORD, r._stand(x + 16, S), S)
+    m.enemy(SPEAR, r._stand(x + 28, S), S)
+    props(m, S, [(x + 6, 'dune'), (x + 34, 'palm')])
+    m.chest(r._stand(x + 22, S), S)
+    x = r.pit_run(38, [(8, 5), (20, 6), (30, 4)], label='the ridge cuts')
+    m.enemy(JACK, r._stand(x + 14, S), S)
+    x = r.shrine(14)
+    x = r.hill(48, 4, label='the ridge fort')
+    m.enemy(ARCH, r._stand(x + 22, S - 4), S - 4)
+    m.enemy(SPEAR, r._stand(x + 30, S - 4), S - 4)
+    m.chest(x + 20, S - 4)
+    props(m, S, [(x + 6, 'rocks'), (x + 42, 'banner')])
+    x = r.arena(36, 9, 'the last stand on the ridge')
+    r.pack(x, 36, S, [SWORD, SPEAR, ARCH, JACK, SWORD], 5)
+    m.chest(x + 17, S - 7)
+    x = r.exit_hall(16)
+    m.say(r._stand(x + 3, S), S, 'Without the post, the Hill is blind. They will come for the light next.')
+    return fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')])
+
+
+# ============================================================================ 1-6
+def light() -> Map:
+    """1-6 Defending the Light.
+    Pacing: the climb to the crest -> rest -> HOLD THE LIGHT: a sealed yard, the mentor's light in the middle, four waves
+    from both sides (they go for the light first) -> CUTSCENE: the Arabian sword breaks and the forked sword is given ->
+    exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('light', 360, 56, F, S, 116, foes=[SWORD, SPEAR, ARCH, JACK, SWORD])
+    x = r.road(24, label='the crest road')
+    spawn(m, x + 4, S)
+    props(m, S, [(x + 9, 'banner'), (x + 15, 'rocks'), (x + 20, 'palmSmall')])
+    r.loot(x, 24, S, 1)
+    x = r.hill(44, 3, label='the last climb')
+    m.say(r._stand(x + 2, S), S, 'On the crest the light is waiting. The enemy knows it, and is coming for it.')
+    m.enemy(SWORD, r._stand(x + 15, S - 3), S - 3)
+    m.enemy(ARCH, r._stand(x + 26, S - 3), S - 3)
+    m.enemy(SPEAR, r._stand(x + 21, S - 3), S - 3)
+    m.chest(r._stand(x + 22, S - 3), S - 3)
+    x = r.road(26, label='the supply line')
+    r.loot(x, 26, S, 2)
+    m.chest(r._stand(x + 14, S), S)
+    m.chest(r._stand(x + 22, S), S)
+    x = r.shrine(14)
+    m.chest(r._stand(x + 12, S), S)
+    m.say(r._stand(x + 3, S), S, 'Stand by the light and hold. If the light flickers, the Hill is lost.')
+    x = r.road(8, label='gate lane')
+    # the yard: a camp-style defence around the light
+    ax = r.x
+    w = 64
+    m.room(ax, S - 9, w, 9, B_HALL)
+    m.ledge(ax + 10, S - 4, 7, ONEWAY)
+    m.ledge(ax + w - 17, S - 4, 7, ONEWAY)
+    m.ledge(ax + w // 2 - 4, S - 7, 8, ONEWAY)
+    m.obj('light', ax + w // 2, S)
+    props(m, S, [(ax + w // 2 - 6, 'brazier'), (ax + w // 2 + 6, 'brazier'), (ax + 6, 'banner'), (ax + w - 7, 'banner')])
+    m.obj('defend', ax + 5, S - 9, w=w - 10, h=9, waves=4, cut='sword_breaks')
+    m.obj('raidspawn', ax + 4, S)
+    m.obj('raidspawn', ax + w - 5, S)
+    m.gate(ax + 2, S - 9, 9, 'camp')
+    m.gate(ax + w - 3, S - 9, 9, 'camp')
+    r._mark('the light', w)
+    r.x += w
+    x = r.shrine(14)
+    m.chest(x + 4, S)
+    x = r.exit_hall(18)
+    m.say(r._stand(x + 3, S), S, 'The light held. The blade did not. He did not notice, until later, how much lighter it was.')
+    return fin(m, r, F, 6, [(1, 'crack'), (2, 'fake')])
+
+
+# ============================================================================ 1-7
+def forked() -> Map:
+    """1-7 The Forked Blade.
+    Pacing: the crest at dawn -> teach: the forked blade (twin arcs: soldiers on both sides of a lane, a shield wall) ->
+    teach: Forked Strike (the special: a lunge and both arcs at once) -> rest -> drive the enemy back, field by field
+    (banners advance) -> rest -> the last wall -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('forked', 560, 56, F, S, 127, foes=[SWORD, SPEAR, SHIELD, ARCH, JACK])
+    x = r.road(24, label='the crest at dawn')
+    spawn(m, x + 4, S)
+    props(m, S, [(x + 9, 'banner'), (x + 15, 'jars'), (x + 20, 'palm')])
+    r.loot(x, 24, S, 1)
+    x = r.road(40, label='the first foes')
+    m.say(r._stand(x + 3, S), S, 'The forked blade cuts a wider arc than a single edge. Swing {attack}: it reaches what the old sword missed.')
+    m.enemy(SWORD, r._stand(x + 18, S), S)
+    m.enemy(SWORD, r._stand(x + 30, S), S)
+    props(m, S, [(x + 6, 'rocks'), (x + 36, 'shrub')])
+    m.pot(x + 12, S)
+    x = r.arena(36, 9, 'the lane')
+    m.say(r._stand(x + 3, S), S, 'Forked Strike: press {special}. A short lunge, then both arcs at once. It breaks a shield wall.')
+    m.enemy(SHIELD, r._stand(x + 22, S), S)
+    m.enemy(SHIELD, r._stand(x + 27, S), S)
+    m.enemy(SPEAR, r._stand(x + 10, S), S)
+    m.chest(x + 17, S - 7)
+    x = r.road(26, label='the advance')
+    r.loot(x, 26, S, 1)
+    m.enemy(JACK, r._stand(x + 14, S), S)
+    x = r.shrine(14)
+    x = r.hill(48, 3, label='the first field')
+    m.say(r._stand(x + 2, S), S, 'Drive them back. Each field you take, the banners move up with you.')
+    m.enemy(SWORD, r._stand(x + 16, S - 3), S - 3)
+    m.enemy(SPEAR, r._stand(x + 30, S - 3), S - 3)
+    m.enemy(ARCH, r._stand(x + 24, S - 3), S - 3)
+    props(m, S, [(x + 44, 'banner')])
+    m.chest(r._stand(x + 20, S - 3), S - 3)
+    x = r.pit_run(40, [(8, 5), (21, 6), (32, 4)], label='the dry bed')
+    m.enemy(SWORD, r._stand(x + 14, S), S)
+    m.enemy(SHIELD, r._stand(x + 26, S), S)
+    x = r.stalls(46, label='the second field')
+    m.enemy(SWORD, r._stand(x + 12, S), S)
+    m.enemy(SHIELD, r._stand(x + 24, S), S)
+    m.enemy(ARCH, r._stand(x + 35, S), S)
+    m.enemy(SPEAR, r._stand(x + 42, S), S)
+    props(m, S, [(x + 6, 'tent'), (x + 40, 'supplies')])
+    m.chest(r._stand(x + 22, S), S)
+    x = r.shrine(14)
+    x = r.cliff(34, 6, label='the old wall')
+    m.enemy(SPEAR, x + 20, S - 6)
+    m.enemy(SWORD, x + 24, S - 6)
+    m.chest(x + 16, S - 6)
+    x = r.road(36, label='the third field')
+    r.pack(x, 36, S, [SWORD, SHIELD, SPEAR, JACK], 4)
+    props(m, S, [(x + 6, 'palm'), (x + 12, 'well'), (x + 30, 'banner')])
+    m.chest(r._stand(x + 22, S), S)
+    x = r.arena(36, 9, 'the last wall')
+    r.pack(x, 36, S, [SHIELD, SWORD, SHIELD, ARCH, SPEAR], 5)
+    m.chest(x + 17, S - 7)
+    x = r.exit_hall(16)
+    m.say(r._stand(x + 3, S), S, 'The enemy fell back from the Hill. They did not leave. They dug in.')
+    return fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')])
+
+
+ALL = {f.__name__: f for f in (camp1, march, wells, hill, archers, light, forked)}
 
 if __name__ == '__main__':
     names = sys.argv[1:] or list(ALL)

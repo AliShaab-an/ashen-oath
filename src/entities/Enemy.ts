@@ -114,6 +114,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected followed = false;
   /** A cutscene moves this foe: no thinking, it only shows the pose it is given. */
   scripted = false;
+  /** A name a cutscene can call this foe by (level object property `tag`). */
+  tag = '';
   scriptAnim = 'idle';
   /** The rig is drawn this much larger (a champion). */
   rigScale = 1;
@@ -1714,7 +1716,7 @@ function approach0(v: number, step: number): number {
 }
 
 /** World 1's soldiers are recoloured from World 2's roster: sand, dust and rust, never the valley's steel and violet. */
-const W1_WASH: Record<string, number> = { pact_raider: 0xf0c890, spear_guard: 0xdcc8a0, wall_archer: 0xe8d0a8, shieldbearer: 0xe0c0a0, crossbowman: 0xd8c0a0, duel_champion: 0xd89078 };
+const W1_WASH: Record<string, number> = { pact_raider: 0xffbc78, spear_guard: 0xf2c890, wall_archer: 0xf2cc98, shieldbearer: 0xeab88a, crossbowman: 0xd8c0a0, duel_champion: 0xd89078 };
 
 export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, base: EnemyDef): Enemy {
   const elite = canBeElite(base.kind) && !!w.rollElite?.(id, x);

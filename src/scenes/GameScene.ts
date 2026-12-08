@@ -152,6 +152,7 @@ const KEY_HINTS: Record<string, [desktop: string, touch: string]> = {
   ash: ['[F]', "the Lion's Strike button"],
   down: ['[Down]', 'the down arrow'],
   swap: ['[Q]', 'tap your weapon'],
+  special: ['[R]', 'the weapon special button'],
 };
 
 /** Inscriptions name buttons as {parry}, {attack}...: shown as keys on desktop, button names on touch. */
@@ -171,9 +172,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private ground!: Phaser.Tilemaps.TilemapLayer;
   private enemies: Enemy[] = [];
-  private tents: { sprite: Phaser.GameObjects.Image; hp: number; max: number; x: number }[] = [];
+  private tents: { sprite: Phaser.GameObjects.Image; hp: number; max: number; x: number; light?: boolean }[] = [];
+  private ambushPts: { x: number; y: number }[] = [];
   private raidSpawns: { x: number; y: number }[] = [];
-  private camp: { zone: Phaser.Geom.Rectangle; waves: number; wave: number; state: 'idle' | 'fight' | 'won'; pending: number; nextAt: number } | null = null;
+  private camp: { zone: Phaser.Geom.Rectangle; waves: number; wave: number; state: 'idle' | 'fight' | 'won'; pending: number; nextAt: number; cut?: string } | null = null;
   private ram: { s: Phaser.GameObjects.Sprite; hp: number; max: number; endX: number; done: boolean; heat: number; bar: Phaser.GameObjects.Graphics } | null = null;
   private waters: Phaser.Geom.Rectangle[] = [];
   private locks: { zone: Phaser.Geom.Rectangle; group: string; state: 'idle' | 'locked' | 'done'; foes: Enemy[] }[] = [];
@@ -289,6 +291,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.now = 0;
     this.enemies = [];
     this.tents = [];
+    this.ambushPts = [];
     this.raidSpawns = [];
     this.camp = null;
     this.ram = null;
@@ -455,7 +458,18 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           break;
         }
         case 'defend':
-          this.camp = { zone: new Phaser.Geom.Rectangle(x, y, w, h), waves: Number(props.waves ?? 3), wave: 0, state: 'idle', pending: 0, nextAt: 0 };
+          this.camp = { zone: new Phaser.Geom.Rectangle(x, y, w, h), waves: Number(props.waves ?? 3), wave: 0, state: 'idle', pending: 0, nextAt: 0, cut: props.cut ? String(props.cut) : undefined };
+          break;
+        case 'light': {
+          // the mentor's light, held against the waves (1-6): it takes the place of the tents, a glow with soft shafts
+          const img = this.add.image(x, y - 30, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe9a8).setAlpha(0.95).setScale(1.2).setDepth(DEPTH.glow);
+          this.tweens.add({ targets: img, scale: { from: 1.1, to: 1.3 }, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+          this.tents.push({ sprite: img, hp: 14, max: 14, x, light: true });
+          this.lamps.push({ x, y: y - 30, r: 120 });
+          break;
+        }
+        case 'ambush':
+          this.ambushPts.push({ x, y });
           break;
         case 'water':
           this.addWater(x, y, w, h);
@@ -573,6 +587,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'enemy': {
           const id = String(props.enemy);
           const e = createEnemy(this, this, id, x, y, enemyDef(id));
+          if (props.tag) e.tag = String(props.tag);
           this.enemies.push(e);
           if (e.isBoss) this.boss = e;
           break;
@@ -616,6 +631,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     }
 
     this.player = new Player(this, this, spawn.x, spawn.y);
+    if (save.hasWeapon('sayf')) this.player.equip('sayf'); // the forked sword (1-6) is his main weapon from then on
     // start with the best owned weapon that suits the level? keep the khopesh: the combo is the core
     this.respawnPoint = { ...spawn };
     this.lastSafe = { ...spawn };
@@ -1027,7 +1043,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     if (t.hp <= 0) {
       t.sprite.setTint(0x2a1a18).setAlpha(0.7);
       this.feel.burst('ash', t.x, t.sprite.y - 20, 12);
-      this.toast('A tent burns!');
+      this.toast(t.light ? 'The light flickers!' : 'A tent burns!');
       sfx('wallBreak');
     } else if (t.hp <= 3) t.sprite.setTint(0xff9e70);
   }
@@ -1040,9 +1056,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const R = 'pact_raider';
     const H = 'ember_hound';
     const S = 'spear_guard';
-    const rosters: string[][] = [[R, R, R], [R, R, H, H], [R, S, H, H, R], [S, R, R, H, H, R], [S, S, R, H, H, H, R]];
+    const J = 'desert_jackal';
+    const rosters: string[][] = this.worldNum() === 1 ? [[R, R, R], [R, S, R, J], [R, S, S, R, J], [S, R, S, R, J, R], [S, S, R, J, R, J, R]] : [[R, R, R], [R, R, H, H], [R, S, H, H, R], [S, R, R, H, H, R], [S, S, R, H, H, H, R]];
     const roster = rosters[Math.min(c.wave - 1, rosters.length - 1)]!;
-    this.events.emit('card', `WAVE ${c.wave}/${c.waves}`, `${roster.length} raiders come out of the dark`);
+    this.events.emit('card', `WAVE ${c.wave}/${c.waves}`, `${roster.length} ${this.worldNum() === 1 ? 'soldiers' : 'raiders'} come out of the dark`);
     sfx('waveClear');
     const sp = this.raidSpawns;
     if (!sp.length) return;
@@ -1068,7 +1085,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         c.state = 'fight';
         c.wave = 0;
         for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'camp') g.close();
-        this.toast('DEFEND THE CAMP');
+        this.toast(this.tents.some((t) => t.light) ? 'HOLD THE LIGHT' : 'DEFEND THE CAMP');
         playMusic('fortress');
         this.nextCampWave();
       }
@@ -1084,7 +1101,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'camp') g.open();
       sfx('waveClear');
       this.time.delayedCall(250, () => sfx('gold'));
-      this.toast(`THE CAMP HOLDS  ${alive}/${this.tents.length} tents   +${bonus} gold`);
+      this.toast(this.tents.some((t) => t.light) ? `THE LIGHT HOLDS   +${bonus} gold` : `THE CAMP HOLDS  ${alive}/${this.tents.length} tents   +${bonus} gold`);
+      if (c.cut) this.time.delayedCall(1600, () => this.playCutscene(c.cut!, () => {}));
       playMusic(this.level.music === 'boss' ? 'tomb' : this.level.music);
       this.emitHud(true);
       return;
@@ -1343,7 +1361,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const ui = this.scene.get('CutsceneUI') as CutsceneUI;
     const bridge: LevelBridge = {
       scene: this,
-      named: (n) => (n === 'rakan' ? this.playerActor : n === 'gate' && this.gg ? this.gateActor() : n === 'champion' && this.boss ? this.enemyActor(this.boss) : undefined),
+      named: (n) => (n === 'rakan' ? this.playerActor : n === 'gate' && this.gg ? this.gateActor() : n === 'champion' && this.boss ? this.enemyActor(this.boss) : this.enemies.find((e) => e.tag === n && e.alive) ? this.enemyActor(this.enemies.find((e) => e.tag === n)!, n) : undefined),
       setCam: (c) => (this.cutCam = c),
       currentCam: () => {
         const cam = this.cameras.main;
@@ -1379,10 +1397,37 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private cutZones: { rect: Phaser.Geom.Rectangle; id: string; auto: boolean; done: boolean }[] = [];
   private enemyActors = new Map<Enemy, EnemyActor>();
-  private enemyActor(e: Enemy): EnemyActor {
+  private enemyActor(e: Enemy, id = 'champion'): EnemyActor {
     let a = this.enemyActors.get(e);
-    if (!a) this.enemyActors.set(e, (a = new EnemyActor('champion', e)));
+    if (!a) this.enemyActors.set(e, (a = new EnemyActor(id, e)));
     return a;
+  }
+
+  /** 1-5: soldiers come out of the dunes BEHIND Rakan (at the 'ambush' points left of him). */
+  private ambush(): void {
+    const px = this.player.x;
+    const behind = this.ambushPts.filter((q) => q.x < px - 120).sort((a, b) => b.x - a.x).slice(0, 4);
+    const kinds = ['pact_raider', 'spear_guard', 'pact_raider', 'desert_jackal'];
+    if (!behind.length) return;
+    this.toast('THEY ARE BEHIND YOU!');
+    sfx('alert');
+    behind.forEach((q, i) =>
+      this.time.delayedCall(500 + i * 600, () => {
+        if (this.state === 'done') return;
+        this.spawnEnemy(kinds[i % kinds.length]!, q.x, q.y, 2400);
+        this.feel.burst('sand', q.x, q.y - 8, 10);
+      }),
+    );
+  }
+
+  /** 1-6: the Arabian sword broke; the forked sword becomes his main weapon. */
+  private giveForked(): void {
+    if (!save.hasWeapon('sayf')) {
+      save.data.weapons.push('sayf');
+      save.save();
+    }
+    this.player.equip('sayf');
+    this.events.emit('card', 'The Forked Sword', 'Twin arcs. Special: Forked Strike {special}. Switch weapons: Q'.replace('{special}', keyHints('{special}')));
   }
 
   /** Story scenes placed in the level (object 'cutscene'): start when Rakan steps into the zone. */
@@ -1411,6 +1456,18 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private cutCall(name: string): void {
     if (name === 'gateTear' && this.gg && this.gg.state !== 'carried') this.tearGate();
     else if (name === 'duelStart') (this.boss as DuelChampion | null)?.begin?.();
+    else if (name === 'postAbandoned') {
+      // the archers have left their post: they are gone
+      for (const e of this.enemies) {
+        if (!e.tag.startsWith('post') || !e.alive) continue;
+        e.ai = 'dead';
+        e.scripted = false;
+        e.setActive(false).setVisible(false);
+        e.arcade.enable = false;
+      }
+      this.enemies = this.enemies.filter((e) => e.active);
+    } else if (name === 'ambush') this.ambush();
+    else if (name === 'giveForked') this.giveForked();
   }
 
   private throwGate(): void {
