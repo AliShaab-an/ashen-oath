@@ -706,7 +706,7 @@ def crescent(cx, cy, r, a0, a1, w, col):
 
 def slash_fx(kind):
     P = {'slash1': (72, 58, 30, -110, 30, 11, '#FFF6E0'), 'slash2': (64, 64, 22, -40, 60, 9, '#FFF6E0'),
-         'slash3': (70, 56, 34, -140, 40, 13, '#FFB060'), 'slash_air': (64, 60, 28, 0, 160, 11, '#FFF6E0')}[kind]
+         'slash3': (70, 56, 34, -140, 40, 13, '#FFFFFF'), 'slash_air': (64, 60, 28, 0, 160, 11, '#FFF6E0')}[kind]
     cx, cy, r, a0, a1, w, col = P
 
     def draw(i):
@@ -717,7 +717,7 @@ def slash_fx(kind):
         a_end = a0 + (a1 - a0) * grow
         a_start = a0 + (a1 - a0) * (0 if i < 7 else (i - 7) / 9)
         d = crescent(cx, cy, r, a_start, a_end, w * fade, col)
-        return (f'<path d="{d}" fill="{EMBER}" stroke="{INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" opacity="{fade:.2f}"/>'
+        return (f'<path d="{d}" fill="#F2C440" stroke="{INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" opacity="{fade:.2f}"/>'
                 f'<path d="{crescent(cx, cy, r + 1, a_start, a_end, w * fade * 0.7, col)}" fill="{col}" opacity="{fade:.2f}"/>')
     return draw
 
@@ -731,7 +731,7 @@ def spark_fx(i):
         a = j * math.tau / 7 + 0.3
         r0, r1 = 4 + f * 26, 10 + f * 40
         out += ln([(44 + math.cos(a) * r0, 64 + math.sin(a) * r0 * 0.6 - 6), (44 + math.cos(a) * r1, 64 + math.sin(a) * r1 * 0.6 - 6)], INK, 4.4 * (1 - f) + 1)
-        out += ln([(44 + math.cos(a) * r0, 64 + math.sin(a) * r0 * 0.6 - 6), (44 + math.cos(a) * r1, 64 + math.sin(a) * r1 * 0.6 - 6)], EMBER_HI if j % 2 else '#FFFFFF', 2.2 * (1 - f) + 0.5)
+        out += ln([(44 + math.cos(a) * r0, 64 + math.sin(a) * r0 * 0.6 - 6), (44 + math.cos(a) * r1, 64 + math.sin(a) * r1 * 0.6 - 6)], '#FFE9A0' if j % 2 else '#FFFFFF', 2.2 * (1 - f) + 0.5)
     if i < 5:
         rr = 9 - i
         out += f'<path d="{pg([(44 + math.cos(a) * (rr if k % 2 else rr * 0.4), 58 + math.sin(a) * (rr if k % 2 else rr * 0.4)) for k, a in enumerate([m * math.pi / 4 for m in range(8)])])}" fill="#FFFFFF" stroke="{INK}" stroke-width="2"/>'
@@ -798,6 +798,8 @@ def companion(i):
                 + s('M2,5 Q2.4,3.4 5,3.4 Q7.4,3.2 8.6,3.8 L9.4,2.4 Q10.2,2.2 10.8,2.8 L11.8,3.8 L11,4.6 L9.6,4.8 Q9,6.2 8,6.3 H3.6 Q2.2,6.3 2,5 Z',
                     'sand', 'M2,5.2 H10 V7 H2 Z', ln([(5.4, 3.8), (5.2, 5.6)], C['sand'][1], 0.5), sw=1.2)
                 + s('M9.2,2.6 Q8.8,1 9.8,0.6 Q10.4,1.8 10.2,2.8 Z', 'wood', '', '', sw=0.8)
+                + ln([(8.6, 3.9), (9.4, 5.2)], INK, 1.5) + ln([(8.6, 3.9), (9.4, 5.2)], C['bronze'][0], 0.7)  # a collar
+                + ln([(5.6, 5.6), (7, 6.4)], C['cream'][0], 0.8)  # a pale chest tuft
                 + f'<circle cx="10.2" cy="3.4" r="0.45" fill="{INK}"/><circle cx="11.7" cy="3.8" r="0.4" fill="{INK}"/>')
     if kind == 'scarab':  # unused slot (the Sand Scarab was retired)
         return ''

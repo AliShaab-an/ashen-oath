@@ -16,6 +16,7 @@ from rooms import B_CRYPT, B_HALL, BRICK, EMPTY, ONEWAY, ROCK, CRACK, Map, Route
 from world1_v2 import finish, spawn  # noqa: E402
 
 RAIDER, SPEAR, WARCH, POUR, BRUTE, HOUND = 'pact_raider', 'spear_guard', 'wall_archer', 'oil_pourer', 'siege_brute', 'ember_hound'
+CROSS, TURRET = 'crossbowman', 'wall_turret'  # Step 4C: the slow heavy shooter, and the wall crossbow
 VALLEY_FOES = [RAIDER, SPEAR, HOUND, WARCH, RAIDER]
 
 
@@ -378,7 +379,9 @@ def valley3() -> Map:
     m.say(r._stand(x + 3, S), S, 'Duck behind the pillars. Time a swing and the arrow flies back to the wall. {parry}')
     m.enemy(WARCH, x + 5, S - 5)
     m.enemy(WARCH, x + 72 - 7, S - 5)
-    m.enemy(WARCH, x + 36, S - 7)
+    m.enemy(CROSS, x + 36, S - 7)
+    m.enemy(TURRET, x + 8, S - 5)
+    m.enemy(TURRET, x + 72 - 9, S - 5)
     m.chest(x + 38, S - 7)
     m.coins([x + 20, x + 21, x + 36, x + 37], S, 2)
     x = r.shrine(14)
@@ -391,8 +394,10 @@ def valley3() -> Map:
     m.enemy(HOUND, r._stand(x + 15, S), S)
     r.loot(x, 26, S, 2)
     x = r.crossfire(64, label='second crossfire')
-    m.enemy(WARCH, x + 5, S - 5)
+    m.enemy(CROSS, x + 5, S - 5)
     m.enemy(WARCH, x + 64 - 7, S - 5)
+    m.enemy(TURRET, x + 8, S - 5)
+    m.enemy(TURRET, x + 64 - 9, S - 5)
     m.enemy(POUR, x + 32, S - 7)
     r.pack(x, 64, S, [SPEAR, RAIDER], 2)
     m.chest(x + 44, S)
@@ -524,7 +529,7 @@ def valley5() -> Map:
     x = r.trap_corridor(46, 9, label='floor two')
     m.ledge(x + 10, U - 4, 6, ONEWAY)
     m.ladder(x + 11, U - 4, U)
-    m.enemy(WARCH, x + 12, U - 4)
+    m.enemy(CROSS, x + 12, U - 4)
     m.ledge(x + 30, U - 4, 6, ONEWAY)
     m.ladder(x + 31, U - 4, U)
     m.enemy(POUR, x + 32, U - 4)

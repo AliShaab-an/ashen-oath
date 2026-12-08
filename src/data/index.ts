@@ -71,7 +71,7 @@ export interface WeaponDef {
   plunge: AttackDef;
 }
 
-export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper' | 'champion';
+export type EnemyKind = 'husk' | 'archer' | 'shield' | 'swarm' | 'boss' | 'raider' | 'spear' | 'wallarcher' | 'pourer' | 'brute' | 'hound' | 'gatekeeper' | 'champion' | 'crossbow' | 'turret';
 
 export interface EnemyDef {
   name: string;
@@ -95,6 +95,8 @@ export interface EnemyDef {
   /** Archers: arrows per volley and the gap between them. */
   volley?: number;
   volleyGapMs?: number;
+  /** Crossbow bolts: heavy (drawn larger), straight, parryable */
+  heavy?: boolean;
   hitbox: Box;
   hitstunMs: number;
   knockbackResist: number;

@@ -606,6 +606,40 @@ const OP_IDLE: Pose = {
 };
 
 /** Carries a cauldron in both arms; tips it back, then forward: a stream of burning oil. */
+/** The Crossbowman: the wall archer's body with a crossbow. */
+export const CROSSBOW_RIG: RigSpec = {
+  ...WALL_ARCHER_RIG,
+  bones: WALL_ARCHER_RIG.bones.map((b) => (b.name === 'bow' ? { ...b, tex: 'wa_crossbow' } : b)),
+  pose: (state, t, clock, frames, ctx): PoseOut => {
+    const o = WALL_ARCHER_RIG.pose(state, t, clock, frames, ctx);
+    return { ...o, fx: { ...o.fx, heads: { ...o.fx?.heads, bow: 'wa_crossbow' } } };
+  },
+};
+
+/** The wall turret: a crossbow on a stone bracket; it sways a little as it draws and kicks when it fires. */
+export const TURRET_RIG: RigSpec = {
+  scale: 0.235,
+  bones: [
+    { name: 'root', x: 0, y: 0 },
+    { name: 'turret', parent: 'root', x: 0, y: 0, tex: 'wa_turret' },
+  ],
+  order: ['turret'],
+  pose(state, t): PoseOut {
+    switch (state) {
+      case 'windup':
+        return { pose: { turret: -3 * t }, snap: 0.5 };
+      case 'attack':
+        return { pose: { turret: 4 }, snap: 0.8 };
+      case 'hurt':
+        return { pose: { turret: -5 }, snap: 0.8 };
+      case 'death':
+        return { pose: { turret: 24 * t } };
+      default:
+        return { pose: { turret: 0 } };
+    }
+  },
+};
+
 export const OIL_POURER_RIG: RigSpec = humanoid(
   'op',
   {

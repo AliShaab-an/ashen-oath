@@ -318,6 +318,16 @@ def armor_variants() -> dict[str, list[str]]:
             for f, t in swap.items():
                 new = new.replace(f'"{f}"', f'"__{t}"').replace(f'"{f.lower()}"', f'"__{t}"')
             new = new.replace('"__', '"')
+            if aid == 'mail' and name in ('r_torso', 'r_uarm_b', 'r_uarm_f', 'r_thigh'):
+                # the Mail Coat: a fine ring mesh over the sleeves and the body (clipped to the first shape, the robe)
+                import re
+                m = re.search(r'<clipPath id="([^"]+)">', new)
+                if m:
+                    mesh = ('<defs><pattern id="mailpat" width="4" height="4" patternUnits="userSpaceOnUse">'
+                            '<path d="M0,1.6 Q1,0 2,1.6 Q3,0 4,1.6 M-2,3.6 Q-1,2 0,3.6 Q1,2 2,3.6 Q3,2 4,3.6" stroke="#120E14" stroke-width="0.7" fill="none" opacity="0.5"/>'
+                            '<path d="M0,2.4 Q1,1.2 2,2.4 Q3,1.2 4,2.4" stroke="#FFFFFF" stroke-width="0.35" fill="none" opacity="0.35"/></pattern></defs>'
+                            f'<g clip-path="url(#{m.group(1)})"><rect x="-80" y="-90" width="170" height="190" fill="url(#mailpat)"/></g>')
+                    new = new.replace('</svg>', mesh + '</svg>')
             if new != svg:
                 (root / aid).mkdir(parents=True, exist_ok=True)
                 (root / aid / f'{name}.svg').write_text(new, encoding='utf-8')

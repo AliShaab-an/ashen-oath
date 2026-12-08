@@ -176,6 +176,11 @@ export class Rig {
     }
   }
 
+  /** The images of the bones whose name or part matches (death debris copies them). */
+  partsMatching(re: RegExp): { name: string; img: Phaser.GameObjects.Image }[] {
+    return this.bones.filter((b) => b.img && b.img.visible && re.test(`${b.def.name} ${b.def.tex ?? ''}`)).map((b) => ({ name: b.def.name, img: b.img! }));
+  }
+
   /** Mirror the game sprite's tint (hit flashes are fills, a corpse is a multiply tint). */
   tint(fill: boolean, color: number | null): void {
     for (const b of this.bones) {
@@ -246,6 +251,9 @@ export class Puppet {
     (sprite as unknown as { willRender: () => boolean }).willRender = () => false;
   }
 
+  /** bones that are hidden (their image flew off as debris) */
+  readonly hidden = new Set<string>();
+
   get gone(): boolean {
     return !this.sprite.scene || !this.sprite.active;
   }
@@ -267,15 +275,17 @@ export class Puppet {
     });
     const k = state !== this.lastState && snap ? snap : 1 - Math.exp(-dt * 26);
     this.lastState = state;
-    this.rig.apply(pose, k, fx);
+    const shown = this.hidden.size ? { ...fx, show: { ...fx?.show, ...Object.fromEntries([...this.hidden].map((n) => [n, false])) } } : fx;
+    this.rig.apply(pose, k, shown);
     const c = this.rig.c;
     const sc = this.rig.spec.scale;
     c.setPosition(s.x, s.y)
       .setScale(s.flipX ? -sc : sc, sc)
       .setDepth(s.depth)
       .setAlpha(s.alpha)
+      .setAngle(s.angle)
       .setVisible(s.visible);
-    this.rig.tint(s.tintFill, s.isTinted ? s.tintTopLeft : null);
+    this.rig.tint(s.tintFill, s.isTinted ? s.tintTopLeft : ((s as unknown as { baseTint?: number | null }).baseTint ?? null));
   }
 
   /** Stop shadowing: the sprite draws itself again. */

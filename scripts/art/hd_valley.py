@@ -157,6 +157,20 @@ def wall_archer():
     part('wa_bow', (-34, -62, 56, 124), bow(False))
     part('wa_bow_drawn', (-34, -62, 118, 124), bow(True))
 
+    def crossbow(bolt: bool = True) -> str:
+        """A crossbow pointing +x: a wooden stock, iron prod (the bow arms) with a drawn string, a steel-tipped bolt."""
+        prod = shape('M30,-27 Q50,0 30,27 L25,24 Q41,0 25,-24 Z', 'iron', 'M30,0 H52 V30 H30 Z', '', sw=7)
+        stock = shape(capsule(-16, -5, 34, 5, 4), 'wood', 'M-18,1 H36 V7 H-18 Z', rivet(8, 0, 1.8, 'iron') + curve('M-8,-5 L-6,5', INK, 2), sw=8)
+        string = line(28, -25, 28, 25, INK, 3.4) + line(28, -25, 28, 25, C['cream'][0], 1.4)
+        shot = (line(2, 0, 44, 0, INK, 6.4, 'butt') + line(2, 0, 44, 0, C['wood'][1], 3, 'butt')
+                + shape('M42,-6 L56,0 L42,6 Z', 'steel', '', '', sw=6)) if bolt else ''
+        return prod + stock + shot + string
+    part('wa_crossbow', (-34, -40, 100, 80), crossbow())
+    # the wall turret: a stone bracket with a crossbow mounted on it; the pivot is the middle of its foot
+    bracket = (shape('M-18,0 V-22 H14 V0 Z', 'stone', 'M2,-22 H14 V0 H2 Z', curve('M-14,-12 H10', INK, 2) + curve('M-4,-22 V-12', INK, 2), sw=8)
+               + shape(capsule(-6, -30, 8, -22, 3), 'iron', '', rivet(1, -26, 1.6, 'steel'), sw=7))
+    part('wa_turret', (-30, -64, 100, 70), bracket + f'<g transform="translate(2,-34)">{crossbow()}</g>')
+
 
 # ---------------------------------------------------------------------------- Oil Pourer (cauldron)
 def oil_pourer():

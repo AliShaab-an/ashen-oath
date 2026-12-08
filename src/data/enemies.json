@@ -467,5 +467,69 @@
     "hitstunMs": 0,
     "knockbackResist": 0.95,
     "coins": 30
+  },
+  "crossbowman": {
+    "name": "Crossbowman",
+    "kind": "crossbow",
+    "hp": 3,
+    "body": {
+      "w": 13,
+      "h": 29
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 0,
+    "sight": 250,
+    "attackRange": 0,
+    "windupMs": 1150,
+    "attackMs": 260,
+    "lungeSpeed": 0,
+    "recoverMs": 2100,
+    "damage": 24,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "hitstunMs": 300,
+    "knockbackResist": 0.3,
+    "coins": 5,
+    "arrowSpeed": 235,
+    "shootY": 18,
+    "volley": 1,
+    "volleyGapMs": 0,
+    "heavy": true
+  },
+  "wall_turret": {
+    "name": "Crossbow Turret",
+    "kind": "turret",
+    "hp": 4,
+    "body": {
+      "w": 16,
+      "h": 22
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 0,
+    "sight": 300,
+    "attackRange": 0,
+    "windupMs": 1250,
+    "attackMs": 240,
+    "lungeSpeed": 0,
+    "recoverMs": 2300,
+    "damage": 20,
+    "hitbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "hitstunMs": 0,
+    "knockbackResist": 1,
+    "coins": 3,
+    "arrowSpeed": 250,
+    "shootY": 14,
+    "volley": 1,
+    "volleyGapMs": 0,
+    "heavy": true
   }
 }

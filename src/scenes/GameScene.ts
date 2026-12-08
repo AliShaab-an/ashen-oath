@@ -19,6 +19,7 @@ import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
 import { skinTextures } from '../hd/assets';
 import { LionStrike, type CutTarget } from '../core/LionStrike';
+import { tuning, worldOf } from '../data/difficulty';
 import { SpriteActor } from '../cutscene/actors';
 import { CUTSCENES } from '../cutscene/data';
 import type { CutsceneUI } from '../cutscene/CutsceneUI';
@@ -302,6 +303,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.npcs = [];
     this.talking = false;
     this.levers = [];
+    this.elitesMade = 0;
+    this.killTimes = [];
+    this.deathSlow = { f: 1, left: 0 };
+    this.aimLines = [];
     this.ladders = [];
     this.ladderNear = false;
     this.shrines = [];
@@ -929,7 +934,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.emitHud();
   }
 
-  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string): void {
+  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string, heavy?: boolean): void {
     const dir = tx >= x ? 1 : -1;
     const maxA = Phaser.Math.DegToRad(35);
     const ang = Phaser.Math.Clamp(Math.atan2(ty - y, Math.abs(tx - x)), -maxA, maxA);
@@ -937,6 +942,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const vy = Math.sin(ang) * speed;
     const a = new Arrow(this, x, y, vx, vy, damage);
     if (tint) a.setTint(parseInt(tint.slice(1), 16)).setScale(0.8);
+    if (heavy) a.setScale(1.6, 1.3); // a crossbow bolt: heavy and plain to see
     this.arrows.add(a);
     const b = a.body as Phaser.Physics.Arcade.Body;
     b.setAllowGravity(false);
@@ -2193,7 +2199,48 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.time.delayedCall(2200, () => this.nextWave());
   }
 
+  // ------------------------------------------------------------------ difficulty, elites, deaths
+
+  private elitesMade = 0;
+  private killTimes: number[] = [];
+  private deathSlow = { f: 1, left: 0 };
+  private aimLines: { x1: number; y1: number; x2: number; y2: number; locked: boolean }[] = [];
+
+  worldNum(): number {
+    return worldOf(this.level.num);
+  }
+
+  /** Is this foe an elite? A seeded roll (the same foes every visit), capped per level (difficulty.json). */
+  rollElite(id: string, x: number): boolean {
+    const t = tuning(worldOf(this.level.num));
+    if (t.elite <= 0 || this.elitesMade >= t.eliteMax) return false;
+    let h = 2166136261;
+    for (const ch of `${this.level.id}:${id}:${Math.round(x)}`) {
+      h ^= ch.charCodeAt(0);
+      h = Math.imul(h, 16777619);
+    }
+    if (((h >>> 0) % 1000) / 1000 >= t.elite) return false;
+    this.elitesMade++;
+    return true;
+  }
+
+  aimLine(x1: number, y1: number, x2: number, y2: number, locked: boolean): void {
+    this.aimLines.push({ x1, y1, x2, y2, locked });
+  }
+
+  debris(e: Enemy, dir: 1 | -1): void {
+    this.hd.debris(e, dir);
+  }
+
+  hitSlow(factor: number, ms: number): void {
+    this.deathSlow = { f: factor, left: ms };
+  }
+
   onEnemyKilled(e: Enemy): void {
+    // the last foe of a fight falls in a moment of slow motion
+    this.killTimes = this.killTimes.filter((t) => this.now - t < 4500);
+    this.killTimes.push(this.now);
+    if (!e.isBoss && !e.cutDown && this.killTimes.length >= 3 && !this.enemies.some((o) => o !== e && o.alive && !o.isBoss && (o.alert || o.ai === 'chase' || o.ai === 'windup' || o.ai === 'attack') && Math.abs(o.x - e.x) < 360)) this.hitSlow(0.3, 340);
     const extra = this.companion && Math.random() < this.companion.findChance ? 3 : 0;
     for (let i = 0; i < e.def.coins + extra; i++) this.looseCoins.add(new LooseCoin(this, e.x, e.y - 12, this.now));
     if (save.stat('kills') >= 200) achieve(this, 'kills200');
@@ -2371,7 +2418,12 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     }
     this.lion.update(delta);
     this.cutDirector?.update(delta);
-    const slow = this.lion.slow * this.cutSlow;
+    let ds = 1;
+    if (this.deathSlow.left > 0) {
+      this.deathSlow.left -= delta;
+      ds = this.deathSlow.left > 220 ? this.deathSlow.f : this.deathSlow.f + (1 - this.deathSlow.f) * (1 - this.deathSlow.left / 220);
+    }
+    const slow = this.lion.slow * this.cutSlow * ds;
     this.setTimeScale(slow);
     delta *= slow;
     const dt = Math.min(delta, 50) / 1000;
@@ -2428,6 +2480,27 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const g = this.hpBars;
     g.clear();
     const cam = this.cameras.main;
+    // crossbow aim lines: red, following Rakan until just before the shot, then frozen and bright
+    for (const l of this.aimLines) {
+      // the same direction the bolt will take (spawnArrow keeps shots within 35 degrees of level)
+      const dir = l.x2 >= l.x1 ? 1 : -1;
+      const ang = Phaser.Math.Clamp(Math.atan2(l.y2 - l.y1, Math.abs(l.x2 - l.x1)), -Phaser.Math.DegToRad(35), Phaser.Math.DegToRad(35));
+      const len = Math.min(260, Math.hypot(l.x2 - l.x1, l.y2 - l.y1) + 30);
+      const ex = l.x1 + Math.cos(ang) * len * dir;
+      const ey = l.y1 + Math.sin(ang) * len;
+      g.lineStyle(2.6, 0x120e14, 0.55).lineBetween(l.x1, l.y1, ex, ey);
+      g.lineStyle(1.7, l.locked ? 0xff3a2a : 0xe0503a, l.locked ? 1 : 0.85).lineBetween(l.x1, l.y1, ex, ey);
+    }
+    this.aimLines = [];
+    for (const e of this.enemies) {
+      if (!e.alive || !e.visible || !e.elite || e.x < cam.scrollX - 20 || e.x > cam.scrollX + GAME_W + 20) continue;
+      // the elite's marker: an inked gold diamond over the head
+      const mx = e.x;
+      const my = e.arcade.top - (e.hp < e.def.hp || e.isAlert() ? 17 : 8);
+      g.fillStyle(0x120e14, 1).fillPoints([new Phaser.Math.Vector2(mx, my - 5.4), new Phaser.Math.Vector2(mx + 4.6, my), new Phaser.Math.Vector2(mx, my + 5.4), new Phaser.Math.Vector2(mx - 4.6, my)], true);
+      g.fillStyle(0xf2c440, 1).fillPoints([new Phaser.Math.Vector2(mx, my - 3.6), new Phaser.Math.Vector2(mx + 3, my), new Phaser.Math.Vector2(mx, my + 3.6), new Phaser.Math.Vector2(mx - 3, my)], true);
+      g.fillStyle(0xfff4d0, 1).fillRect(mx - 0.7, my - 2, 1.4, 1.4);
+    }
     for (const e of this.enemies) {
       if (!e.alive || e.isBoss || !e.visible) continue;
       const hurt = e.hp < e.def.hp;

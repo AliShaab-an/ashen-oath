@@ -5,6 +5,7 @@ import { DEPTH } from '../core/depth';
 import type { Feel } from '../core/Feel';
 import { CHAMPION2, CHAMPION3, ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
 import type { Box, EnemyDef } from '../data';
+import { ELITE, applyDifficulty, canBeElite } from '../data/difficulty';
 import type { Player } from './Player';
 
 export interface EnemyWorld {
@@ -12,7 +13,16 @@ export interface EnemyWorld {
   feel: Feel;
   player: Player;
   isSolidAt(x: number, y: number): boolean;
-  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string): void;
+  spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string, heavy?: boolean): void;
+  /** The world number of the level (difficulty.json) and whether this foe is an elite. */
+  worldNum?(): number;
+  rollElite?(id: string, x: number): boolean;
+  /** A red aim line (a crossbow's telegraph); `locked` once the aim stopped following Rakan. */
+  aimLine?(x1: number, y1: number, x2: number, y2: number, locked: boolean): void;
+  /** Pieces of the fallen foe (weapon, shield, helm) fly off. */
+  debris?(e: Enemy, dir: 1 | -1): void;
+  /** A short slow motion (the last foe of a fight, a boss's end). */
+  hitSlow?(factor: number, ms: number): void;
   spawnFireball(x: number, y: number, vx: number, vy: number, damage: number, grounded: boolean): void;
   markDanger(x: number, y: number, ms: number): void;
   onEnemyKilled(e: Enemy): void;
@@ -61,6 +71,34 @@ export type AiState =
  *  - after attacking, a 'recover' window where it just stands there: your opening;
  *  - hits interrupt (hitstun), except the boss (super armour).
  */
+/** How a foe falls (angle in degrees toward the way it is knocked, ms, easing, a little hop). */
+const DEATH_STYLES: Record<string, { angle: number; ms: number; ease: string; hop: number }> = {
+  topple: { angle: 88, ms: 540, ease: 'Quad.in', hop: 0 }, // stiff, straight back
+  crumple: { angle: 40, ms: 640, ease: 'Sine.out', hop: 0 }, // knees give, folds forward
+  slump: { angle: 24, ms: 760, ease: 'Sine.out', hop: 0 }, // sinks to its knees behind the shield
+  spin: { angle: 450, ms: 640, ease: 'Cubic.out', hop: 70 }, // turned round by the blow
+  tumble: { angle: 200, ms: 640, ease: 'Quad.out', hop: 40 },
+  heavy: { angle: 80, ms: 1000, ease: 'Cubic.in', hop: 0 }, // a slow, heavy fall
+  flip: { angle: 180, ms: 380, ease: 'Back.out', hop: 90 }, // beasts flip onto their backs
+  spiral: { angle: 720, ms: 720, ease: 'Quad.in', hop: 30 },
+  boss: { angle: 84, ms: 1500, ease: 'Cubic.in', hop: 0 },
+};
+/** Death style by enemy kind. */
+const STYLE_OF: Record<string, string> = {
+  husk: 'topple',
+  archer: 'crumple',
+  wallarcher: 'crumple',
+  crossbow: 'crumple',
+  shield: 'slump',
+  spear: 'slump',
+  raider: 'spin',
+  pourer: 'tumble',
+  brute: 'heavy',
+  hound: 'flip',
+  swarm: 'spiral',
+  turret: 'tumble',
+};
+
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   hp: number;
   ai: AiState = 'idle';
@@ -69,6 +107,13 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   readonly home: { x: number; y: number };
   protected until = 0;
   protected currentAnim = '';
+  /** Elite: armored, faster, one extra move, a gold diamond over the head (World 2 on). */
+  elite = false;
+  /** A colour the rig always carries (elites are steel-blue, the Crossbowman too). */
+  baseTint: number | null = null;
+  protected followed = false;
+  /** Cut apart by Lion's Strike: no body is left behind. */
+  cutDown = false;
   private flashTimer?: Phaser.Time.TimerEvent;
 
   constructor(
@@ -409,6 +454,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Returns true if this killed it. */
   takeHit(damage: number, fromX: number, knockback: number, launch: number, _guardBreak = false): boolean {
     if (this.ai === 'dead') return false;
+    if (this.elite) damage = Math.max(0.5, damage * ELITE.armor);
     this.hp -= damage;
     this.lastHitByTrap = false;
     this.alarm();
@@ -419,7 +465,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.lvl.onEnemyHit?.(this);
     if (this.hp <= 0) {
       this.flashTimer?.remove();
-      this.die(dir);
+      this.die(dir, knockback);
       return true;
     }
     if (this.def.hitstunMs <= 0) return false; // super armour
@@ -432,48 +478,60 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
-  die(dir: 1 | -1 = 1): void {
+  /**
+   * The end: knocked back the way the killing blow came from, a short hit-stop (the caller), then a
+   * collapse that suits the foe (see DEATH_STYLES), its weapon / shield / helm flying off, and finally it
+   * crumbles into sand and dust. No blood, and no body is left behind. Bosses take longer, in slow motion.
+   */
+  die(dir: 1 | -1 = 1, power = 100): void {
     this.ai = 'dead';
     this.clearMark();
     this.showAlert(null);
     this.flashTimer?.remove();
+    const boss = this.isBoss;
     this.arcade.setAllowGravity(true);
-    this.arcade.setVelocity(dir * 60, -80);
+    this.arcade.setVelocity(dir * (70 + Math.min(150, power * 0.45)), boss ? -40 : -95);
     this.arcade.setDragX(300);
     this.anim('death', true);
     sfx('kill');
     this.lvl.onEnemyKilled(this);
-    this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-      const f = this.lvl.feel;
-      if (this.cutDown) return; // Lion's Strike: the halves crumbled, nothing is left
-      if (!this.isBoss) {
-        // the body stays where it fell (a little darker); hit it and it flies (see knockCorpse)
-        this.corpse = true;
-        this.corpseAt = this.lvl.now;
-        this.setTint(0xa09088);
-        this.setDepth(DEPTH.props - 1);
-        f.burst('sand', this.x, this.y - 4, 6);
-        return;
-      }
-      f.fx('poof', this.x, this.arcade.bottom + 2, this.facing, DEPTH.fx - 1);
-      f.burst('sand', this.x, this.y - 6, 14);
-      f.burst('ash', this.x, this.y - 8, 6);
-      this.scene.tweens.add({
-        targets: this,
-        alpha: 0,
-        duration: 260,
-        ease: 'Stepped',
-        easeParams: [4],
-        onComplete: () => {
-          this.arcade.enable = false;
-          this.setVisible(false);
-        },
-      });
+    if (this.cutDown) return; // Lion's Strike: the halves crumbled, nothing is left
+    const style = DEATH_STYLES[boss ? 'boss' : (STYLE_OF[this.def.kind] ?? 'topple')]!;
+    this.lvl.debris?.(this, dir);
+    this.scene.tweens.add({ targets: this, angle: style.angle * dir, duration: style.ms, ease: style.ease });
+    if (style.hop) this.arcade.setVelocityY(-style.hop);
+    const f = this.lvl.feel;
+    if (boss) {
+      this.lvl.hitSlow?.(0.22, 1700);
+      f.shake(T.shakeHeavy * 1.4, 700);
+      for (let i = 1; i <= 4; i++) this.scene.time.delayedCall(i * 260, () => this.active && f.burst('sand', this.x + Phaser.Math.Between(-10, 10), this.y - 10 - i * 4, 8));
+    }
+    this.scene.time.delayedCall(style.ms + (boss ? 600 : 140), () => this.crumble());
+  }
+
+  /** The body gives way to sand: a burst, a few more as it fades in steps, then it is gone. */
+  private crumble(): void {
+    if (!this.active) return;
+    const f = this.lvl.feel;
+    const boss = this.isBoss;
+    f.burst('sand', this.x, this.y - 6, boss ? 26 : 12);
+    f.burst('dust', this.x, this.y - 2, boss ? 14 : 6);
+    if (boss) f.fx('poof', this.x, this.arcade.bottom + 2, this.facing, DEPTH.fx - 1);
+    for (const ms of [90, 180, 270]) this.scene.time.delayedCall(ms, () => this.active && f.burst('sand', this.x, this.y - 8 + ms / 30, 4));
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 0,
+      duration: boss ? 900 : 420,
+      ease: 'Stepped',
+      easeParams: [5],
+      onComplete: () => {
+        this.arcade.enable = false;
+        this.setVisible(false);
+        this.setAngle(0);
+      },
     });
   }
 
-  /** Cut apart by Lion's Strike: no body is left behind. */
-  cutDown = false;
   /** A body left on the ground after death. */
   corpse = false;
   corpseAt = 0;
@@ -515,6 +573,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
 export class Husk extends Enemy {
   private raidGoal: { x: number } | null = null;
+
+  /** Team play: a subclass may take over the chase (true = it did). */
+  protected tactics(): boolean {
+    return false;
+  }
 
   protected think(): void {
     const d = this.def;
@@ -560,6 +623,7 @@ export class Husk extends Enemy {
           break;
         }
         this.face(this.dirToPlayer());
+        if (this.tactics()) break;
         if (Math.abs(dx) < d.attackRange && Math.abs(p.y - this.y) < 30) {
           b.setVelocityX(0);
           this.setAi('windup', d.windupMs);
@@ -591,13 +655,25 @@ export class Husk extends Enemy {
         if (!this.floorAhead()) b.setVelocityX(0);
         if (now >= this.until) {
           b.setVelocityX(0);
+          // an elite's extra move: a second swing right behind the first, with a shorter (still visible) warning
+          if (this.elite && !this.followed && Math.abs(dx) < d.attackRange + 14 && !this.raid) {
+            this.followed = true;
+            this.face(this.dirToPlayer());
+            this.setAi('windup', d.windupMs * 0.65);
+            this.anim('windup', true);
+            this.telegraph(d.windupMs * 0.65);
+            break;
+          }
           this.setAi('recover', d.recoverMs);
           this.anim('idle', true);
         }
         break;
       case 'recover':
         b.setVelocityX(approach0(b.velocity.x, 20));
-        if (now >= this.until) this.setAi('chase');
+        if (now >= this.until) {
+          this.followed = false;
+          this.setAi('chase');
+        }
         break;
       default:
         break;
@@ -608,6 +684,28 @@ export class Husk extends Enemy {
 // =========================================================================== Shieldbearer
 
 export class Shield extends Husk {
+  /** Shields protect archers: a shield near a shooter steps in front of him (on Rakan's side) and holds the line. */
+  protected override tactics(): boolean {
+    const p = this.lvl.player;
+    if (Math.abs(p.x - this.x) < 70) return false; // close: fight
+    const ally = this.lvl.liveEnemies?.().find((o) => o !== this && o.alive && (o.def.kind === 'archer' || o.def.kind === 'wallarcher' || o.def.kind === 'crossbow') && Math.abs(o.x - this.x) < 190 && Math.abs(o.y - this.y) < 40);
+    if (!ally) return false;
+    const b = this.arcade;
+    const off = ally.x + Math.sign(p.x - ally.x) * 30 - this.x;
+    if (Math.abs(off) < 8 || !this.floorAheadToward(Math.sign(off))) {
+      b.setVelocityX(0);
+      this.anim('idle');
+      return true;
+    }
+    b.setVelocityX(Math.sign(off) * this.def.chaseSpeed * 0.8);
+    this.anim('move');
+    return true;
+  }
+
+  private floorAheadToward(dir: number): boolean {
+    return this.lvl.isSolidAt(this.x + dir * (this.def.body.w / 2 + 4), this.arcade.bottom + 4);
+  }
+
   override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
     const front = (fromX - this.x) * this.facing > 0;
     const guarding = this.ai !== 'windup' && this.ai !== 'attack' && this.ai !== 'hurt' && this.ai !== 'stunned' && this.ai !== 'dead';
@@ -629,6 +727,9 @@ export class Shield extends Husk {
 export class Archer extends Enemy {
   private shots = 0;
 
+  /** Hook: a red aim line during the wind-up (the Crossbowman). */
+  protected aimTelegraph(): void {}
+
   protected think(): void {
     const d = this.def;
     const b = this.arcade;
@@ -649,6 +750,7 @@ export class Archer extends Enemy {
         break;
       case 'windup':
         this.face(this.dirToPlayer());
+        this.aimTelegraph();
         if (now >= this.until) {
           this.setAi('attack', d.attackMs);
           this.anim('attack', true);
@@ -656,13 +758,13 @@ export class Archer extends Enemy {
         break;
       case 'attack': {
         // a volley fires its arrows one after another, each a little higher or lower
-        const n = d.volley ?? 1;
-        const gap = d.volleyGapMs ?? 0;
+        const n = (d.volley ?? 1) + (this.elite ? 1 : 0);
+        const gap = d.volleyGapMs ?? 170;
         const start = this.until - d.attackMs;
         while (this.shots < n && now >= start + this.shots * gap) {
           const p = this.lvl.player;
           const spread = n > 1 ? (this.shots - (n - 1) / 2) * 11 : 0;
-          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - (d.shootY ?? 19), p.x, p.y - 15 + spread, d.arrowSpeed ?? 170, d.damage, d.shotTint);
+          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - (d.shootY ?? 19), p.x, p.y - 15 + spread, d.arrowSpeed ?? 170, d.damage, d.shotTint, d.heavy);
           sfx('arrow');
           this.shots++;
         }
@@ -672,6 +774,94 @@ export class Archer extends Enemy {
         }
         break;
       }
+      case 'recover':
+        if (now >= this.until) this.setAi('idle');
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+// =========================================================================== Crossbowman and the wall turret
+
+/**
+ * Crossbowman: slower than an archer, one heavy bolt flying straight. A red aim line follows Rakan while he
+ * draws and freezes a third of a second before the shot, so the bolt can be dodged, or parried.
+ */
+export class Crossbowman extends Archer {
+  private lockX = 0;
+  private lockY = 0;
+
+  protected override aimTelegraph(): void {
+    const p = this.lvl.player;
+    const now = this.lvl.now;
+    const locked = now >= this.until - 330;
+    if (!locked) {
+      this.lockX = p.x;
+      this.lockY = p.y - 15;
+    }
+    this.lvl.aimLine?.(this.x + this.facing * 13, this.y - (this.def.shootY ?? 18), this.lockX, this.lockY, locked);
+  }
+}
+
+/**
+ * Wall crossbow turret: bolted to a wall, it cannot move. It turns toward Rakan, a red line shows where it aims
+ * (following him, then frozen just before it fires), one heavy bolt, a long reload. It can be broken.
+ */
+export class Turret extends Enemy {
+  private lockX = 0;
+  private lockY = 0;
+  private nextShot = 0;
+
+  constructor(lvl: EnemyWorld, scene: Phaser.Scene, x: number, feetY: number, id: string, def: EnemyDef) {
+    super(lvl, scene, x, feetY, id, def);
+    this.arcade.setImmovable(true);
+    this.arcade.setAllowGravity(false);
+  }
+
+  protected think(): void {
+    const d = this.def;
+    const now = this.lvl.now;
+    const p = this.lvl.player;
+    this.arcade.setVelocity(0, 0);
+    switch (this.ai) {
+      case 'idle':
+      case 'patrol':
+      case 'chase':
+        this.anim('idle');
+        this.face(this.dirToPlayer());
+        if (now >= this.nextShot && this.aware()) {
+          this.setAi('windup', d.windupMs);
+          this.anim('windup', true);
+          this.telegraph(d.windupMs);
+          this.lockX = p.x;
+          this.lockY = p.y - 15;
+        }
+        break;
+      case 'windup': {
+        this.face(this.dirToPlayer());
+        const locked = now >= this.until - 330;
+        if (!locked) {
+          this.lockX = p.x;
+          this.lockY = p.y - 15;
+        }
+        this.lvl.aimLine?.(this.x + this.facing * 14, this.y - (d.shootY ?? 14), this.lockX, this.lockY, locked);
+        if (now >= this.until) {
+          this.setAi('attack', d.attackMs);
+          this.anim('attack', true);
+          this.lvl.spawnArrow(this.x + this.facing * 14, this.y - (d.shootY ?? 14), this.lockX, this.lockY, d.arrowSpeed ?? 240, d.damage, d.shotTint, true);
+          sfx('arrow');
+        }
+        break;
+      }
+      case 'attack':
+        if (now >= this.until) {
+          this.setAi('recover', d.recoverMs);
+          this.anim('idle', true);
+          this.nextShot = now + d.recoverMs;
+        }
+        break;
       case 'recover':
         if (now >= this.until) this.setAi('idle');
         break;
@@ -757,6 +947,31 @@ export class Swarm extends Enemy {
 /** Pact Raider: fast, light; hops back out of a swing now and then (then it is open to a counter). */
 export class Raider extends Husk {
   private nextDodge = 0;
+  private nextVault = 0;
+  private vaultUntil = 0;
+
+  protected override think(): void {
+    // mid-vault the leap carries him: no steering
+    if (this.lvl.now < this.vaultUntil && !this.arcade.blocked.down) return;
+    super.think();
+  }
+
+  /** Flanking: when an ally pins Rakan from the other side, the raider vaults over him to strike from behind. */
+  protected override tactics(): boolean {
+    const now = this.lvl.now;
+    const p = this.lvl.player;
+    const dx = p.x - this.x;
+    if (now < this.nextVault || Math.abs(dx) > 52 || Math.abs(dx) < 14 || !this.arcade.blocked.down) return false;
+    const busy = this.lvl.liveEnemies?.().some((o) => o !== this && o.alive && (o.x - p.x) * dx > 0 && Math.abs(o.x - p.x) < 72 && (o.ai === 'windup' || o.ai === 'attack' || o.ai === 'chase'));
+    if (!busy) return false;
+    this.nextVault = now + 5000;
+    this.vaultUntil = now + 650;
+    this.arcade.setVelocity(Math.sign(dx) * 185, -255);
+    this.anim('dodge', true);
+    sfx('jump');
+    this.lvl.feel.burst('dust', this.x, this.arcade.bottom, 4);
+    return true;
+  }
 
   override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
     const now = this.lvl.now;
@@ -1416,7 +1631,18 @@ function approach0(v: number, step: number): number {
   return Math.abs(v) <= step ? 0 : v - Math.sign(v) * step;
 }
 
-export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, def: EnemyDef): Enemy {
+export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, base: EnemyDef): Enemy {
+  const elite = canBeElite(base.kind) && !!w.rollElite?.(id, x);
+  const def = applyDifficulty(base, w.worldNum?.() ?? 1, elite);
+  const e = make(w, scene, id, x, feetY, def);
+  if (elite) {
+    e.elite = true;
+    e.baseTint = 0xb4c6ee; // armored: a steel-blue cast on the rig
+  } else if (def.kind === 'crossbow') e.baseTint = 0xd4dae6;
+  return e;
+}
+
+function make(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, def: EnemyDef): Enemy {
   switch (def.kind) {
     case 'archer':
       return new Archer(w, scene, x, feetY, id, def);
@@ -1432,6 +1658,10 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
       return new SpearGuard(w, scene, x, feetY, id, def);
     case 'wallarcher':
       return new WallArcher(w, scene, x, feetY, id, def);
+    case 'crossbow':
+      return new Crossbowman(w, scene, x, feetY, id, def);
+    case 'turret':
+      return new Turret(w, scene, x, feetY, id, def);
     case 'pourer':
       return new OilPourer(w, scene, x, feetY, id, def);
     case 'brute':

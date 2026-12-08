@@ -23,6 +23,8 @@ import {
   SIEGE_BRUTE_RIG,
   SPEAR_GUARD_RIG,
   WALL_ARCHER_RIG,
+  CROSSBOW_RIG,
+  TURRET_RIG,
 } from './valley';
 import { Puppet, type RigCtx, type RigSpec, type Shadowed } from './rig';
 
@@ -61,6 +63,8 @@ const RIGS: Record<string, RigSpec> = {
   pact_raider: RAIDER_RIG,
   spear_guard: SPEAR_GUARD_RIG,
   wall_archer: WALL_ARCHER_RIG,
+  crossbowman: CROSSBOW_RIG,
+  wall_turret: TURRET_RIG,
   oil_pourer: OIL_POURER_RIG,
   ember_hound: EMBER_HOUND_RIG,
   siege_brute: SIEGE_BRUTE_RIG,
@@ -68,7 +72,7 @@ const RIGS: Record<string, RigSpec> = {
   stone_helm_champion: CHAMPION_RIG,
 };
 /** Enemies whose sprite keys are not their id */
-const PREFIX: Record<string, string> = { stone_helm_champion: 'champion' };
+const PREFIX: Record<string, string> = { stone_helm_champion: 'champion', crossbowman: 'wall_archer', wall_turret: 'wall_archer' };
 const RIGGED =
   /^(rakan_|sand_husk_|cursed_archer_|shieldbearer_|tomb_bat_|desert_jackal_|sand_cobra_|dune_scorpion_|carrion_swarm_|pact_raider_|spear_guard_|wall_archer_|oil_pourer_|ember_hound_|siege_brute_|gatekeeper_|champion[23]?_)/;
 
@@ -312,6 +316,41 @@ export class HdLevel {
         .setDepth(o.depth)
         .setAlpha(o.alpha);
       if (t.width !== o.width || t.height !== o.height) t.setSize(o.width, o.height);
+    }
+  }
+
+  /**
+   * A fallen foe's weapon, shield or helm flies off: the part's picture is copied where it hangs, the
+   * original is hidden, and the copy tumbles away and crumbles (no body parts, no blood).
+   */
+  debris(s: Shadowed, dir: 1 | -1): void {
+    const pup = this.puppets.get(s);
+    if (!pup) return;
+    const sc = this.h.scene;
+    const found = pup.rig.partsMatching(/weapon|shield|spear|bow|halberd|helm|bucket|cauldron|pot|blade|sword|turret|staff|ram/i).slice(0, 2);
+    for (const { name, img } of found) {
+      const m = img.getWorldTransformMatrix();
+      const d = m.decomposeMatrix();
+      const piece = sc.add
+        .image(d.translateX, d.translateY, img.texture.key)
+        .setOrigin(img.originX, img.originY)
+        .setScale(d.scaleX, d.scaleY)
+        .setRotation(d.rotation)
+        .setTint(img.tintTopLeft)
+        .setDepth(s.depth + 1);
+      pup.hidden.add(name);
+      const fly = Phaser.Math.Between(34, 74) * dir;
+      sc.tweens.add({ targets: piece, x: piece.x + fly, y: piece.y - Phaser.Math.Between(16, 34), angle: piece.angle + dir * Phaser.Math.Between(180, 420), duration: 340, ease: 'Quad.out' });
+      sc.tweens.add({
+        targets: piece,
+        y: piece.y + 26,
+        delay: 340,
+        duration: 380,
+        ease: 'Quad.in',
+        onComplete: () => {
+          sc.tweens.add({ targets: piece, alpha: 0, duration: 260, ease: 'Stepped', easeParams: [4], onComplete: () => piece.destroy() });
+        },
+      });
     }
   }
 
