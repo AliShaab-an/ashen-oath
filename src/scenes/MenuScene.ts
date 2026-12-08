@@ -52,9 +52,9 @@ export class MenuScene extends Phaser.Scene {
     menuBackdrop(this);
     playMusic('menu');
     drawLogo(this, GAME_W / 2, 38, 1);
-    this.add.text(GAME_W / 2, 66, 'Beneath Ur-Saba, the last of the Oathguard wakes.', { ...FONT, color: '#E8DEC4' }).setOrigin(0.5);
+    this.add.text(GAME_W / 2, 66, 'Sefa tells it: the Years of Light, and the young warrior who kept them.', { ...FONT, color: '#E8DEC4' }).setOrigin(0.5);
     new RakanPreview(this, 78, 160, armor(), 1.15);
-    // Sefa, the Lantern Keeper, waits at his side with her lantern
+    // Sefa, the old chronicler, waits at his side with her lantern
     this.add.sprite(112, 158, 'sefa', 0).setOrigin(22 / 40, 47 / 48).setFlipX(true).play('sefa_idle');
     this.add.image(100, 128, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setAlpha(0.4).setScale(0.9);
     const glow = this.add.image(85, 143, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff6e28).setAlpha(0.35).setScale(0.6);

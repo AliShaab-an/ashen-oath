@@ -254,6 +254,9 @@ moments get no new mechanics).
 | 4A | Cutscene system + Chronicles (Prologue, 2-9 gate pull) | **done 2026-12-08** (below) |
 | 4B | Ladders (tiles, climb state, builder and validator support, World 2 placement) | **done 2026-12-08** (below) |
 | 4C | Combat feel: death animations, difficulty curve and elites, Crossbowman and turrets, 3B leftovers | **done 2026-12-08** (below) |
+| 5A | World 1 rebuilt: Sefa and the children redrawn, desert battle theme, 1-1 to 1-3 (shield gift, duel of champions) | **done 2026-12-08** |
+| 5B | 1-4 to 1-7 (the Hill, the Archers' Post ambush, Defending the Light, sword breaks and the forked sword) | **done 2026-12-08** |
+| 5C | 1-8 to 1-10 (Trench, Night Siege and sandstorm, the Trench Champion boss, the shield is sold), memories, names | **done 2026-12-08** |
 | 5 | Rebuild World 1 as The Years of Light (Wells, Hill, Trench) with its cutscenes | planned |
 | later | World 2 text pass and the 2-9 gate-pull cutscene; Interlude; Worlds 3-7 | planned |
 

@@ -558,5 +558,32 @@
     "hitstunMs": 0,
     "knockbackResist": 0.8,
     "coins": 25
+  },
+  "trench_champion": {
+    "name": "The Champion of the Trench",
+    "kind": "champion",
+    "hp": 44,
+    "body": {
+      "w": 26,
+      "h": 50
+    },
+    "patrolSpeed": 0,
+    "chaseSpeed": 46,
+    "sight": 300,
+    "attackRange": 100,
+    "windupMs": 850,
+    "attackMs": 320,
+    "lungeSpeed": 70,
+    "recoverMs": 850,
+    "damage": 30,
+    "hitbox": {
+      "x": 8,
+      "y": -48,
+      "w": 88,
+      "h": 44
+    },
+    "hitstunMs": 0,
+    "knockbackResist": 0.95,
+    "coins": 40
   }
 }

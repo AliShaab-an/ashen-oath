@@ -31,7 +31,7 @@ def palm(x, h, lean, rnd_seed):
     out = s(trunk, 'wood', f'M{x},{GY} L{top[0] + 0.4},{top[1]} L{top[0] + 4},{top[1]} L{x + 4},{GY} Z', rings, sw=2.4)
     fronds = ''
     tx, ty = top
-    for a, L in ((-165, 18), (-135, 21), (-100, 15), (-65, 21), (-30, 18), (-200, 15), (12, 15)):
+    for a, L in ((-165, 13), (-135, 15), (-100, 11), (-65, 15), (-30, 13), (-200, 11), (12, 11)):  # fronds stay inside the 40 x 80 cell (they were clipped)
         r = math.radians(a + rnd.uniform(-6, 6))
         ex, ey = tx + math.cos(r) * L, ty + math.sin(r) * L * 0.75 + 8
         mx, my = tx + math.cos(r) * L * 0.5, ty + math.sin(r) * L * 0.55 - 3
@@ -192,7 +192,7 @@ def cart():
 
 
 DESERT_DECO = [
-    lambda: palm(20, 68, 3, 1), lambda: palm(20, 50, -3, 2), tent, banner_pole, spear_rack, jars, supplies, stakes,
+    lambda: palm(20, 58, 2, 1), lambda: palm(20, 42, -2, 2), tent, banner_pole, spear_rack, jars, supplies, stakes,
     rocks, grass, shrub, skull, brazier, lantern, cloth, boulder, well, dune, bigtent, planks, cart,
 ]
 

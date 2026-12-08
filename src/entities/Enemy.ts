@@ -1228,9 +1228,29 @@ export class Champion extends Enemy {
   private started = false;
   private phase = 1;
   private nextAttack = 0;
-  private move: 'over' | 'charge' | 'slam' | 'cast' = 'over';
+  private move: 'over' | 'charge' | 'slam' | 'cast' | 'leap' = 'over';
   private atkStart = 0;
   private fired = false;
+  /** the Champion of the Trench (1-10): no ember, a giant with leaping slams; he waits for the cutscene (begin()) */
+  begun = false;
+  private rematch = false;
+  private leapAt = 0;
+  private landedAt = -1;
+
+  private get trench(): boolean {
+    return this.id === 'trench_champion';
+  }
+
+  begin(): void {
+    if (this.begun || !this.alive) return;
+    this.begun = true;
+    this.scripted = false;
+    this.arcade.setAllowGravity(true);
+    this.started = true;
+    this.setAi('chase');
+    this.nextAttack = this.lvl.now + 700;
+    this.lvl.onBoss(this, 'start');
+  }
 
   private get rate(): number {
     return this.phase === 1 ? 1 : this.phase === 2 ? 1.15 : 1.4;
@@ -1246,6 +1266,14 @@ export class Champion extends Enemy {
       case 'idle':
       case 'patrol':
         this.anim('idle');
+        if (this.trench) {
+          this.face(this.dirToPlayer());
+          if (this.rematch && dist < 170) {
+            this.rematch = false;
+            this.begin();
+          }
+          break;
+        }
         if (!this.started && !p.dead && dist < 240) {
           this.started = true;
           this.setAi('intro', 900);
@@ -1293,6 +1321,21 @@ export class Champion extends Enemy {
   private pick(dist: number): void {
     const r = Math.random();
     let m: Champion['move'];
+    if (this.trench) {
+      // 1: the blow and the charge (parry, or step aside and strike); 2: he leaps; 3: faster, leaps and slams
+      if (this.phase === 1) m = dist > 130 || r < 0.35 ? 'charge' : 'over';
+      else if (this.phase === 2) m = r < 0.35 ? 'leap' : dist > 130 || r < 0.55 ? 'charge' : 'over';
+      else m = r < 0.35 ? 'leap' : r < 0.55 && dist < 110 ? 'slam' : r < 0.75 ? 'charge' : 'over';
+      if ((m === 'over' || m === 'slam') && dist > 120) m = 'leap';
+      this.move = m;
+      this.atkStart = this.lvl.now;
+      this.fired = false;
+      this.landedAt = -1;
+      this.arcade.setVelocityX(0);
+      this.setAi('windup');
+      this.telegraph(this.windupMs());
+      return;
+    }
     if (this.phase === 1) m = dist > 120 || r < 0.3 ? 'charge' : dist < 100 ? 'over' : 'charge';
     else if (this.phase === 2) m = r < 0.3 ? 'cast' : r < 0.5 && dist < 90 ? 'slam' : dist > 130 || r < 0.65 ? 'charge' : 'over';
     else m = r < 0.35 ? 'cast' : r < 0.6 && dist < 100 ? 'slam' : r < 0.78 ? 'charge' : 'over';
@@ -1307,7 +1350,7 @@ export class Champion extends Enemy {
   }
 
   private windupMs(): number {
-    const base = this.move === 'over' ? 800 : this.move === 'charge' ? 650 : this.move === 'slam' ? 900 : 1000;
+    const base = this.move === 'over' ? 800 : this.move === 'charge' ? 650 : this.move === 'slam' ? 900 : this.move === 'leap' ? 800 : 1000;
     return base / this.rate;
   }
 
@@ -1327,7 +1370,7 @@ export class Champion extends Enemy {
           b.setVelocityX(this.floorAhead() ? this.facing * d.lungeSpeed : 0);
           sfx('swingHeavy');
           this.lvl.feel.shake(T.shakeLight * 2, 120);
-          if (this.phase >= 2) {
+          if (this.phase >= 2 && !this.trench) {
             // fire runs along the ground from the blade
             this.lvl.spawnFireball(this.x + this.facing * 22, this.arcade.bottom - 7, this.facing * 140, 0, 20, true);
           }
@@ -1372,6 +1415,39 @@ export class Champion extends Enemy {
       } else if (now >= this.until) this.endMove();
       return;
     }
+    if (m === 'leap') {
+      // a standing leap onto Rakan: crouch (warning), spring, and a landing blow
+      if (this.ai === 'windup') {
+        this.anim('chargewind');
+        this.face(this.dirToPlayer());
+        if (t >= w) {
+          const p = this.lvl.player;
+          this.leapAt = now;
+          this.landedAt = -1;
+          this.setAi('attack', 1500);
+          b.setVelocity(Phaser.Math.Clamp((p.x - this.x) * 1.15, -250, 250), -330);
+          this.showFrame('slam', 0);
+          sfx('swingHeavy');
+        }
+      } else if (this.ai === 'attack') {
+        if (this.landedAt < 0) {
+          this.showFrame('slam', 1);
+          if (now - this.leapAt > 220 && b.blocked.down) {
+            this.landedAt = now;
+            b.setVelocityX(0);
+            this.showFrame('slam', 2);
+            sfx('quake');
+            this.lvl.feel.shake(T.shakeHeavy * 1.3, 320);
+            this.lvl.feel.burst('dust', this.x, this.arcade.bottom - 2, 18);
+            this.until = now + 300;
+          }
+        } else if (now >= this.until) {
+          this.setAi('recover', d.recoverMs / this.rate);
+          this.anim('idle', true);
+        }
+      } else if (now >= this.until) this.endMove();
+      return;
+    }
     if (m === 'slam') {
       const hit = w * 0.7;
       this.showFrame('slam', t < hit ? 0 : t < hit + 140 ? 1 : 2);
@@ -1381,8 +1457,10 @@ export class Champion extends Enemy {
         sfx('quake');
         this.lvl.feel.shake(T.shakeHeavy * 1.3, 320);
         this.lvl.feel.burst('dust', this.x, this.arcade.bottom - 2, 16);
-        this.lvl.spawnFireball(this.x + 14, this.arcade.bottom - 7, 160, 0, 20, true);
-        this.lvl.spawnFireball(this.x - 14, this.arcade.bottom - 7, -160, 0, 20, true);
+        if (!this.trench) {
+          this.lvl.spawnFireball(this.x + 14, this.arcade.bottom - 7, 160, 0, 20, true);
+          this.lvl.spawnFireball(this.x - 14, this.arcade.bottom - 7, -160, 0, 20, true);
+        }
       }
       if (this.ai === 'attack' && now >= this.until) this.setAi('recover', d.recoverMs / this.rate);
       else if (this.ai === 'recover' && now >= this.until) this.endMove();
@@ -1419,11 +1497,13 @@ export class Champion extends Enemy {
     if (this.move === 'charge') return this.hitboxRect({ x: 0, y: -34, w: 34, h: 32 });
     if (this.move === 'slam') return this.hitboxRect({ x: -26, y: -20, w: 52, h: 20 });
     if (this.move === 'cast') return null;
+    if (this.move === 'leap') return this.landedAt >= 0 && this.lvl.now - this.landedAt < 220 ? this.hitboxRect({ x: -34, y: -26, w: 68, h: 30 }) : null;
     return this.hitboxRect(this.def.hitbox);
   }
 
   override takeHit(damage: number, fromX: number, knockback: number, launch: number): boolean {
     if (this.ai === 'intro' || this.ai === 'transform' || this.ai === 'dead') return false;
+    if (this.trench && !this.begun) return false;
     const killed = super.takeHit(damage, fromX, knockback, launch);
     this.lvl.onBoss(this, 'hit');
     if (killed) return true;
@@ -1435,6 +1515,17 @@ export class Champion extends Enemy {
 
   private enterPhase(n: 2 | 3): void {
     this.phase = n;
+    if (this.trench) {
+      this.baseTint = n === 2 ? 0xe4aa98 : 0xd88a78;
+      this.currentAnim = '';
+      this.arcade.setVelocityX(0);
+      this.setAi('transform', 1200);
+      sfx('roar');
+      this.lvl.feel.shake(T.shakeHeavy * 1.5, 600);
+      this.lvl.feel.burst('sand', this.x, this.y - 28, 26);
+      this.lvl.toast?.(n === 2 ? 'He crouches. He is going to leap!' : 'He is done playing. Parry, and strike back!');
+      return;
+    }
     this.art = n === 2 ? CHAMPION2 : CHAMPION3;
     this.currentAnim = '';
     this.arcade.setVelocityX(0);
@@ -1459,6 +1550,11 @@ export class Champion extends Enemy {
     this.phase = 1;
     this.art = ENEMY_ART.stone_helm_champion as CharArt;
     this.currentAnim = '';
+    if (this.trench) {
+      this.begun = false;
+      this.rematch = true;
+      this.baseTint = W1_WASH.trench_champion!;
+    }
     super.reset();
   }
 }
@@ -1716,7 +1812,7 @@ function approach0(v: number, step: number): number {
 }
 
 /** World 1's soldiers are recoloured from World 2's roster: sand, dust and rust, never the valley's steel and violet. */
-const W1_WASH: Record<string, number> = { pact_raider: 0xffbc78, spear_guard: 0xf2c890, wall_archer: 0xf2cc98, shieldbearer: 0xeab88a, crossbowman: 0xd8c0a0, duel_champion: 0xd89078 };
+const W1_WASH: Record<string, number> = { pact_raider: 0xffbc78, spear_guard: 0xf2c890, wall_archer: 0xf2cc98, shieldbearer: 0xeab88a, crossbowman: 0xd8c0a0, duel_champion: 0xd89078, trench_champion: 0xd8c0b0 };
 
 export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: number, base: EnemyDef): Enemy {
   const elite = canBeElite(base.kind) && !!w.rollElite?.(id, x);
@@ -1726,7 +1822,8 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
     e.elite = true;
     e.baseTint = 0xb4c6ee; // armored: a steel-blue cast on the rig
   } else if (def.kind === 'crossbow') e.baseTint = 0xd4dae6;
-  else if ((w.worldNum?.() ?? 1) === 1 && W1_WASH[id] !== undefined) e.baseTint = W1_WASH[id]!; // World 1: the whispered soldiers look their own
+  else if ((w.worldNum?.() ?? 1) === 1 && W1_WASH[id] !== undefined) e.baseTint = W1_WASH[id]!;
+  if (id === 'trench_champion') e.rigScale = 1.2; // World 1: the whispered soldiers look their own
   return e;
 }
 

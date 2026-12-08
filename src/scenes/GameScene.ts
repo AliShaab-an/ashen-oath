@@ -21,7 +21,7 @@ import { skinTextures } from '../hd/assets';
 import { LionStrike, type CutTarget } from '../core/LionStrike';
 import { tuning, worldOf } from '../data/difficulty';
 import { EnemyActor, SpriteActor } from '../cutscene/actors';
-import type { DuelChampion } from '../entities/Enemy';
+import type { Champion, DuelChampion } from '../entities/Enemy';
 import { CUTSCENES } from '../cutscene/data';
 import type { CutsceneUI } from '../cutscene/CutsceneUI';
 import { Director, type Cam } from '../cutscene/Director';
@@ -175,7 +175,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private tents: { sprite: Phaser.GameObjects.Image; hp: number; max: number; x: number; light?: boolean }[] = [];
   private ambushPts: { x: number; y: number }[] = [];
   private raidSpawns: { x: number; y: number }[] = [];
-  private camp: { zone: Phaser.Geom.Rectangle; waves: number; wave: number; state: 'idle' | 'fight' | 'won'; pending: number; nextAt: number; cut?: string } | null = null;
+  private camp: { zone: Phaser.Geom.Rectangle; waves: number; wave: number; state: 'idle' | 'fight' | 'won'; pending: number; nextAt: number; cut?: string; cutMid?: string } | null = null;
   private ram: { s: Phaser.GameObjects.Sprite; hp: number; max: number; endX: number; done: boolean; heat: number; bar: Phaser.GameObjects.Graphics } | null = null;
   private waters: Phaser.Geom.Rectangle[] = [];
   private locks: { zone: Phaser.Geom.Rectangle; group: string; state: 'idle' | 'locked' | 'done'; foes: Enemy[] }[] = [];
@@ -458,7 +458,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           break;
         }
         case 'defend':
-          this.camp = { zone: new Phaser.Geom.Rectangle(x, y, w, h), waves: Number(props.waves ?? 3), wave: 0, state: 'idle', pending: 0, nextAt: 0, cut: props.cut ? String(props.cut) : undefined };
+          this.camp = { zone: new Phaser.Geom.Rectangle(x, y, w, h), waves: Number(props.waves ?? 3), wave: 0, state: 'idle', pending: 0, nextAt: 0, cut: props.cut ? String(props.cut) : undefined, cutMid: props.cutMid ? String(props.cutMid) : undefined };
           break;
         case 'light': {
           // the mentor's light, held against the waves (1-6): it takes the place of the tents, a glow with soft shafts
@@ -1064,6 +1064,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const sp = this.raidSpawns;
     if (!sp.length) return;
     c.pending += roster.length;
+    // the last wave has come out: a story scene (the sandstorm of 1-9) takes it away
+    if (c.wave === c.waves && c.cutMid) this.time.delayedCall(700 + roster.length * 650 + 1800, () => this.playCutscene(c.cutMid!, () => {}));
     roster.forEach((id, i) =>
       this.time.delayedCall(700 + i * 650, () => {
         c.pending--;
@@ -1420,6 +1422,25 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     );
   }
 
+  /** 1-9: the sandstorm scatters the attackers: every foe still standing crumbles to sand. */
+  private scatter(): void {
+    for (const e of this.enemies) {
+      if (!e.alive || e.isBoss) continue;
+      e.cutDown = true;
+      e.takeHit(999, this.player.x, 0, 0);
+    }
+  }
+
+  /** 1-10: the shield is sold (his strength no longer needs it): a wider, longer parry for the rest of the game. */
+  private sellShield(): void {
+    if (save.data.shieldSold) return;
+    save.data.shieldSold = true;
+    this.gold += 150;
+    save.save();
+    this.events.emit('card', 'The shield is sold', 'Your parry is stronger now: a wider window and a longer stun.  +150 gold');
+    this.emitHud(true);
+  }
+
   /** 1-6: the Arabian sword broke; the forked sword becomes his main weapon. */
   private giveForked(): void {
     if (!save.hasWeapon('sayf')) {
@@ -1455,7 +1476,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   /** The game-changing hooks a cutscene script can call. */
   private cutCall(name: string): void {
     if (name === 'gateTear' && this.gg && this.gg.state !== 'carried') this.tearGate();
-    else if (name === 'duelStart') (this.boss as DuelChampion | null)?.begin?.();
+    else if (name === 'duelStart') (this.boss as DuelChampion | Champion | null)?.begin?.();
     else if (name === 'postAbandoned') {
       // the archers have left their post: they are gone
       for (const e of this.enemies) {
@@ -1468,6 +1489,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       this.enemies = this.enemies.filter((e) => e.active);
     } else if (name === 'ambush') this.ambush();
     else if (name === 'giveForked') this.giveForked();
+    else if (name === 'scatter') this.scatter();
+    else if (name === 'sellShield') this.sellShield();
   }
 
   private throwGate(): void {
@@ -2359,7 +2382,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private onBossDefeated(e: Enemy): void {
     this.bossActive = false;
-    if (e.def.kind === 'champion') {
+    if (e.def.kind === 'champion' && e.id !== 'trench_champion') {
       const first = !save.level(this.level.id).done;
       const n = first ? ECONOMY.bossShards : ECONOMY.bossReplayShards;
       this.shards += n;
@@ -2376,6 +2399,23 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         sfx('alert');
         this.beginTalk('valley10_end');
       });
+      return;
+    }
+    if (e.id === 'trench_champion') {
+      // the champion of the trench falls: the ending (the shield is sold, Sefa closes the chapter), then the world is complete
+      const first = !save.level(this.level.id).done;
+      const n = first ? ECONOMY.bossShards : ECONOMY.bossReplayShards;
+      this.shards += n;
+      this.time.delayedCall(600, () => this.shardFx(this.player.x, this.player.y - 30, n));
+      for (const g of this.gates.getChildren() as Gate[]) if (g.group === 'arena') g.open();
+      playMusic('oasis');
+      services.platform.happytime();
+      this.feel.burst('sand', e.x, e.y - 24, 50);
+      this.cameras.main.flash(260, 255, 235, 190);
+      sfx('roar');
+      achieve(this, 'warden');
+      this.toast('The champion crumbles to sand.');
+      this.time.delayedCall(2600, () => this.playCutscene('shield_sale', () => this.complete()));
       return;
     }
     if (e.def.kind === 'duelist') {
@@ -3236,7 +3276,6 @@ ${caption}`);
     prog.chests = [...new Set([...prog.chests, ...chestsRun])];
     prog.secrets = [...new Set([...prog.secrets, ...secretsRun])];
     prog.bestTime = Math.min(prog.bestTime ?? Infinity, Math.floor(this.now));
-    if (this.levelIndex === 9) save.data.shieldSold = true; // the end of World 1: the shield is sold (a cutscene later)
     save.data.unlocked = Math.max(save.data.unlocked, Math.min(ALL_LEVELS.length - 1, this.levelIndex + 1));
     save.data.gold += this.gold;
     save.data.shards += this.shards;

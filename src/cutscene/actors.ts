@@ -118,7 +118,10 @@ export class EnemyActor implements Actor {
   get y(): number {
     return this.e.y;
   }
-  set y(_v: number) {}
+  set y(v: number) {
+    this.e.arcade.reset(this.e.x, v);
+    this.e.arcade.setAllowGravity(false);
+  }
   face(dir: 1 | -1): void {
     this.e.scriptFace(dir);
   }

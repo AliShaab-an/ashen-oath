@@ -62,6 +62,7 @@ const RIGS: Record<string, RigSpec> = {
   carrion_swarm: VULTURE_RIG,
   pact_raider: RAIDER_RIG,
   duel_champion: RAIDER_RIG,
+  trench_champion: CHAMPION_RIG,
   spear_guard: SPEAR_GUARD_RIG,
   wall_archer: WALL_ARCHER_RIG,
   crossbowman: CROSSBOW_RIG,
@@ -73,7 +74,7 @@ const RIGS: Record<string, RigSpec> = {
   stone_helm_champion: CHAMPION_RIG,
 };
 /** Enemies whose sprite keys are not their id */
-const PREFIX: Record<string, string> = { duel_champion: 'pact_raider', stone_helm_champion: 'champion', crossbowman: 'wall_archer', wall_turret: 'wall_archer' };
+const PREFIX: Record<string, string> = { trench_champion: 'champion', duel_champion: 'pact_raider', stone_helm_champion: 'champion', crossbowman: 'wall_archer', wall_turret: 'wall_archer' };
 const RIGGED =
   /^(rakan_|sand_husk_|cursed_archer_|shieldbearer_|tomb_bat_|desert_jackal_|sand_cobra_|dune_scorpion_|carrion_swarm_|pact_raider_|spear_guard_|wall_archer_|oil_pourer_|ember_hound_|siege_brute_|gatekeeper_|champion[23]?_)/;
 

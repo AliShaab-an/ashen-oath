@@ -1174,5 +1174,556 @@
         "do": "end"
       }
     ]
+  },
+  "champion_leap": {
+    "id": "champion_leap",
+    "title": "The Champion of the Trench",
+    "blurb": "A giant leaps the trench and challenges the whole army. Only Rakan answers.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -60,
+          "scale": 1
+        },
+        "champion": {
+          "kind": "rig",
+          "skin": "nightrider",
+          "ref": "fire",
+          "dx": 140,
+          "scale": 1.6,
+          "flip": true
+        },
+        "al1": {
+          "kind": "rig",
+          "skin": "trader",
+          "ref": "fire",
+          "dx": -100,
+          "scale": 1,
+          "noWeapon": true
+        },
+        "al2": {
+          "kind": "rig",
+          "skin": "mail",
+          "ref": "fire",
+          "dx": -122,
+          "scale": 1,
+          "noWeapon": true
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 90,
+        "dy": 10,
+        "zoom": 1.0,
+        "ms": 1000,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 0,
+        "do": "spawn",
+        "id": "al1",
+        "ref": "rakan",
+        "dx": -44,
+        "spec": {
+          "kind": "rig",
+          "skin": "trader",
+          "noWeapon": true,
+          "scale": 1
+        }
+      },
+      {
+        "at": 0,
+        "do": "spawn",
+        "id": "al2",
+        "ref": "rakan",
+        "dx": -66,
+        "spec": {
+          "kind": "rig",
+          "skin": "mail",
+          "noWeapon": true,
+          "scale": 1
+        }
+      },
+      {
+        "at": 0,
+        "do": "spawn",
+        "id": "al3",
+        "ref": "rakan",
+        "dx": -88,
+        "spec": {
+          "kind": "rig",
+          "skin": "nightrider",
+          "noWeapon": true,
+          "scale": 1
+        }
+      },
+      {
+        "at": 300,
+        "do": "caption",
+        "text": "Across the trench, the enemy line parted for a giant.",
+        "ms": 3200
+      },
+      {
+        "at": 1000,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 230,
+        "dy": 0,
+        "zoom": 0.9,
+        "ms": 1300,
+        "ease": "inout"
+      },
+      {
+        "at": 1700,
+        "do": "sound",
+        "name": "roar"
+      },
+      {
+        "at": 1700,
+        "do": "face",
+        "actor": "champion",
+        "dir": -1
+      },
+      {
+        "at": 1900,
+        "do": "move",
+        "actor": "champion",
+        "ref": "champion",
+        "dx": -223,
+        "dy": -100,
+        "ms": 480,
+        "ease": "out"
+      },
+      {
+        "at": 2380,
+        "do": "move",
+        "actor": "champion",
+        "ref": "champion",
+        "dx": -223,
+        "dy": 100,
+        "ms": 480,
+        "ease": "in"
+      },
+      {
+        "at": 2860,
+        "do": "shake",
+        "amount": 3,
+        "ms": 400
+      },
+      {
+        "at": 2860,
+        "do": "sound",
+        "name": "wallBreak"
+      },
+      {
+        "at": 2860,
+        "do": "burst",
+        "ref": "champion",
+        "dy": -4,
+        "kind": "dust",
+        "n": 22
+      },
+      {
+        "at": 3000,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 110,
+        "dy": 10,
+        "zoom": 1.1,
+        "ms": 700,
+        "ease": "inout"
+      },
+      {
+        "at": 3300,
+        "do": "line",
+        "who": "trench_champion",
+        "text": "I have crossed your trench. Now cross my sword. Which of you is a champion?"
+      },
+      {
+        "at": 3310,
+        "do": "line",
+        "who": "soldier",
+        "text": "Not me. Not for all the gold in the world.",
+        "last": true
+      },
+      {
+        "at": 4800,
+        "do": "walk",
+        "actor": "al1",
+        "ref": "al1",
+        "dx": -110,
+        "speed": 60
+      },
+      {
+        "at": 4850,
+        "do": "walk",
+        "actor": "al2",
+        "ref": "al2",
+        "dx": -110,
+        "speed": 60
+      },
+      {
+        "at": 4900,
+        "do": "walk",
+        "actor": "al3",
+        "ref": "al3",
+        "dx": -110,
+        "speed": 60
+      },
+      {
+        "at": 5200,
+        "do": "line",
+        "who": "rakan",
+        "text": "I am."
+      },
+      {
+        "at": 5210,
+        "do": "line",
+        "who": "trench_champion",
+        "text": "A boy with a shield and a borrowed sword. Good. I will enjoy this."
+      },
+      {
+        "at": 5220,
+        "do": "line",
+        "who": "mentor",
+        "text": "Stand, Rakan. Turn his blow aside, and he opens. Let the blade answer what the shield cannot.",
+        "last": true
+      },
+      {
+        "at": 8000,
+        "do": "sound",
+        "name": "alert"
+      },
+      {
+        "at": 8100,
+        "do": "call",
+        "name": "duelStart",
+        "essential": true
+      },
+      {
+        "at": 8200,
+        "do": "bars",
+        "on": false,
+        "ms": 400
+      },
+      {
+        "at": 8600,
+        "do": "end"
+      }
+    ]
+  },
+  "sandstorm": {
+    "id": "sandstorm",
+    "title": "The Sandstorm",
+    "blurb": "At the height of the night siege the wind turns and a sandstorm scatters the attackers.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -40,
+          "scale": 1
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 600
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 40,
+        "dy": 10,
+        "zoom": 1.2,
+        "ms": 900,
+        "ease": "inout"
+      },
+      {
+        "at": 200,
+        "do": "caption",
+        "text": "Then the wind turned.",
+        "ms": 2600
+      },
+      {
+        "at": 300,
+        "do": "sound",
+        "name": "quake"
+      },
+      {
+        "at": 300,
+        "do": "shake",
+        "amount": 1.4,
+        "ms": 2600
+      },
+      {
+        "at": 500,
+        "do": "burst",
+        "ref": "rakan",
+        "dx": 120,
+        "dy": -20,
+        "kind": "sand",
+        "n": 26
+      },
+      {
+        "at": 1100,
+        "do": "burst",
+        "ref": "rakan",
+        "dx": -60,
+        "dy": -10,
+        "kind": "sand",
+        "n": 26
+      },
+      {
+        "at": 1500,
+        "do": "flash",
+        "ms": 700,
+        "r": 235,
+        "g": 205,
+        "b": 150
+      },
+      {
+        "at": 1800,
+        "do": "burst",
+        "ref": "rakan",
+        "dx": 60,
+        "dy": -40,
+        "kind": "sand",
+        "n": 30
+      },
+      {
+        "at": 2200,
+        "do": "line",
+        "who": "soldier",
+        "text": "The sand! I cannot see. Fall back, all of you, fall back!",
+        "last": true
+      },
+      {
+        "at": 3800,
+        "do": "call",
+        "name": "scatter",
+        "essential": true
+      },
+      {
+        "at": 3800,
+        "do": "burst",
+        "ref": "rakan",
+        "dx": 100,
+        "dy": -10,
+        "kind": "sand",
+        "n": 40
+      },
+      {
+        "at": 3800,
+        "do": "shake",
+        "amount": 2.4,
+        "ms": 700
+      },
+      {
+        "at": 4800,
+        "do": "caption",
+        "text": "The storm took the attackers, and left the camp standing.",
+        "ms": 3200
+      },
+      {
+        "at": 7000,
+        "do": "bars",
+        "on": false,
+        "ms": 500
+      },
+      {
+        "at": 7500,
+        "do": "end"
+      }
+    ]
+  },
+  "shield_sale": {
+    "id": "shield_sale",
+    "title": "The Shield Is Sold",
+    "blurb": "After the last duel, Rakan sells the shield: his strength no longer needs it.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -40,
+          "scale": 1
+        },
+        "merchant": {
+          "kind": "rig",
+          "skin": "trader",
+          "ref": "fire",
+          "dx": 60,
+          "scale": 1,
+          "noWeapon": true,
+          "flip": true
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "rakan",
+        "dx": 44,
+        "dy": 10,
+        "zoom": 1.4,
+        "ms": 1200,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "face",
+        "actor": "rakan",
+        "dir": 1
+      },
+      {
+        "at": 300,
+        "do": "spawn",
+        "id": "merchant",
+        "ref": "rakan",
+        "dx": 84,
+        "spec": {
+          "kind": "rig",
+          "skin": "trader",
+          "noWeapon": true,
+          "scale": 1,
+          "flip": true
+        }
+      },
+      {
+        "at": 500,
+        "do": "caption",
+        "text": "The war went on, and what a man did not need he sold.",
+        "ms": 3400
+      },
+      {
+        "at": 1800,
+        "do": "line",
+        "who": "whisper",
+        "text": "Sell what shields you, little light. Shaitan is patient. We will meet again.",
+        "last": true
+      },
+      {
+        "at": 3400,
+        "do": "line",
+        "who": "merchant",
+        "text": "Good bronze, well made. A fair price: one hundred and fifty."
+      },
+      {
+        "at": 3410,
+        "do": "spawn",
+        "id": "shield",
+        "ref": "rakan",
+        "dx": 10,
+        "dy": -22,
+        "spec": {
+          "kind": "sprite",
+          "texture": "hd_r_shield",
+          "scale": 0.25,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": 30
+        }
+      },
+      {
+        "at": 3410,
+        "do": "line",
+        "who": "rakan",
+        "text": "Take it. My strength no longer needs it.",
+        "last": true
+      },
+      {
+        "at": 4800,
+        "do": "move",
+        "actor": "shield",
+        "ref": "merchant",
+        "dx": 0,
+        "dy": -22,
+        "ms": 1200,
+        "ease": "inout"
+      },
+      {
+        "at": 6000,
+        "do": "destroy",
+        "actor": "shield"
+      },
+      {
+        "at": 6000,
+        "do": "sound",
+        "name": "coin"
+      },
+      {
+        "at": 6000,
+        "do": "call",
+        "name": "sellShield",
+        "essential": true
+      },
+      {
+        "at": 6400,
+        "do": "line",
+        "who": "mentor",
+        "text": "Then it has done its work. Go on, Rakan. The road is long.",
+        "last": true
+      },
+      {
+        "at": 8200,
+        "do": "caption",
+        "text": "He sold the shield, and walked on, lighter.",
+        "ms": 3400
+      },
+      {
+        "at": 10200,
+        "do": "caption",
+        "text": "Beyond the sands lay the Valley of Fortresses. But that is a tale for another night.",
+        "ms": 4200
+      },
+      {
+        "at": 12600,
+        "do": "fade",
+        "to": "black",
+        "ms": 1800
+      },
+      {
+        "at": 14600,
+        "do": "end"
+      }
+    ]
   }
 }

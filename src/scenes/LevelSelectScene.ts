@@ -126,7 +126,7 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
           this.info.setText(
             locked
               ? `${l.num}  ???\nClear ${ALL_LEVELS[i - 1]?.num ?? ''} to open it.`
-              : `${l.num}  ${l.name}${l.id === 'warden' ? '  (boss)' : ''}\n${p?.done ? 'cleared' : 'not cleared'}   chests ${chests}/${n.chests}   secrets ${secrets}/${n.secrets}${best}`,
+              : `${l.num}  ${l.name}${l.id === 'champion' || l.id === 'valley10' ? '  (boss)' : l.id === 'wells' ? '  (duel)' : ''}\n${p?.done ? 'cleared' : 'not cleared'}   chests ${chests}/${n.chests}   secrets ${secrets}/${n.secrets}${best}`,
           ),
         onPick: () => this.start(i),
       };

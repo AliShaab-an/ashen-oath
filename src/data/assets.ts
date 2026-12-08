@@ -264,6 +264,7 @@ export const ENEMY_ART: Record<string, CharArt> = {
   },
 };
 
+Object.defineProperty(ENEMY_ART, 'trench_champion', { value: ENEMY_ART.stone_helm_champion, enumerable: false });
 Object.defineProperty(ENEMY_ART, 'duel_champion', { value: ENEMY_ART.pact_raider, enumerable: false });
 for (const id of ['crossbowman', 'wall_turret']) Object.defineProperty(ENEMY_ART, id, { value: ENEMY_ART.wall_archer, enumerable: false });
 
@@ -330,7 +331,7 @@ export const SHEETS: Sheet[] = [
   { key: 'crumble', path: 'props/crumble.png', fw: 16, fh: 16 },
   { key: 'weapon_icons', path: 'props/weapon_icons.png', fw: 16, fh: 16 },
   { key: 'ui_icons', path: 'props/ui_icons.png', fw: 20, fh: 20 },
-  /** 0 toy horse, 1 practice spear, 2 carving (scripts/art/memories.py) */
+  /** 0 the boy's shield, 1 the sword shard, 2 earth from the trench (the HD sheet draws them; scripts/art/memories.py has the old pixel art) */
   { key: 'memories', path: 'props/memories.png', fw: 20, fh: 20 },
   /** World decoration (scripts/art/deco.py): 32x56 cells, see GameScene.decorate(). */
   { key: 'deco', path: 'props/deco.png', fw: 32, fh: 56 },

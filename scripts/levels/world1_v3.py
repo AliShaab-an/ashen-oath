@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rooms import B_HALL, BRICK, ONEWAY, ROCK, Map  # noqa: E402
+from rooms import B_CRYPT, B_HALL, BRICK, ONEWAY, ROCK, Map  # noqa: E402
 from world1_v2 import finish, spawn  # noqa: E402
 from world2 import ValleyMap, ValleyRoute  # noqa: E402
 
@@ -37,6 +37,29 @@ class DesertRoute(ValleyRoute):
         top = f - 5
         m.put(x0 + 11, top, w - 19, 5, BRICK)
         m.ladder(x0 + 9, top, f)
+        self._mark(label, w)
+        self.x += w
+        return x0
+
+    def trench_planks(self, w: int, gaps, label: str = 'the trench line') -> int:
+        """A stake trench crossed on planks. gaps = (offset, width[, broken]); a broken crossing has no plank in the
+        middle two columns (a jump over the stakes)."""
+        m, x0, f = self.m, self.x, self.f
+        m.room(x0, f - 9, w, 9, B_HALL)
+        for g in gaps:
+            off, gw = g[0], g[1]
+            broken = len(g) > 2 and g[2]
+            gx = x0 + off
+            m.carve(gx, f, gw, 4, B_CRYPT)
+            for c in range(gx - 1, gx + gw + 1):
+                m.line(c, f + 4, BRICK)
+            m.obj('spikes', gx, f + 4, w=gw, h=1)
+            if broken:
+                half = (gw - 2) // 2
+                m.ledge(gx, f, half, ONEWAY)
+                m.ledge(gx + gw - half, f, half, ONEWAY)
+            else:
+                m.ledge(gx, f, gw, ONEWAY)
         self._mark(label, w)
         self.x += w
         return x0
@@ -140,7 +163,7 @@ def camp1() -> Map:
     props(m, S, [(x + 4, 'rocks')])
     x = r.exit_hall(16)
     m.say(r._stand(x + 3, S), S, 'The sun is up. The march begins.')
-    return fin(m, r, F, 4, [(1, 'crack'), (2, 'fake')])
+    return fin(m, r, F, 4, [(1, 'crack'), (2, 'fake')], memory='boy_shield')
 
 
 # ============================================================================ 1-2
@@ -451,7 +474,7 @@ def light() -> Map:
     m.chest(x + 4, S)
     x = r.exit_hall(18)
     m.say(r._stand(x + 3, S), S, 'The light held. The blade did not. He did not notice, until later, how much lighter it was.')
-    return fin(m, r, F, 6, [(1, 'crack'), (2, 'fake')])
+    return fin(m, r, F, 6, [(1, 'crack'), (2, 'fake')], memory='sword_shard')
 
 
 # ============================================================================ 1-7
@@ -518,7 +541,215 @@ def forked() -> Map:
     return fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')])
 
 
-ALL = {f.__name__: f for f in (camp1, march, wells, hill, archers, light, forked)}
+
+# ============================================================================ 1-8
+def trench() -> Map:
+    """1-8 The Trench.
+    Pacing: the line is dug -> soldiers in the diggings -> the first crossing (planks over a stake trench, crossbowmen on
+    the far bank) -> rest -> DEFEND the trench line (five waves, supply tents) -> rest -> the second crossing (two
+    crossbowmen, planks with a gap to jump) -> the last diggings -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('trench', 600, 56, F, S, 118, foes=[SWORD, SPEAR, SHIELD, ARCH, JACK])
+    x = r.road(24, label='the line is dug')
+    spawn(m, x + 4, S)
+    props(m, S, [(x + 8, 'stakes'), (x + 13, 'planks'), (x + 18, 'supplies'), (x + 21, 'banner')])
+    r.loot(x, 24, S, 1)
+    x = r.road(40, label='the diggings')
+    m.say(r._stand(x + 3, S), S, 'Both armies dug in. A trench, stakes, and planks laid over it for those brave enough to cross.')
+    m.enemy(SWORD, r._stand(x + 16, S), S)
+    m.enemy(SPEAR, r._stand(x + 28, S), S)
+    props(m, S, [(x + 6, 'stakes'), (x + 34, 'cart')])
+    m.chest(r._stand(x + 22, S), S)
+    x = r.trench_planks(50, [(10, 7), (28, 8)], label='the first crossing')
+    m.say(r._stand(x + 2, S), S, 'Cross on the planks. Crossbowmen on the far bank take their time, but their bolts hit hard. Use the shield.')
+    m.enemy(CROSS, r._stand(x + 42, S - 3), S - 3)
+    m.ledge(x + 38, S - 3, 8, ONEWAY)
+    m.enemy(SWORD, r._stand(x + 20, S), S)
+    props(m, S, [(x + 1, 'stakes')])
+    m.chest(r._stand(x + 19, S), S)
+    x = r.road(24, label='the far bank')
+    r.loot(x, 24, S, 1)
+    m.enemy(SHIELD, r._stand(x + 14, S), S)
+    x = r.shrine(14)
+    x = r.road(8, label='gate lane')
+    ax = r.x
+    w = 64
+    m.room(ax, S - 9, w, 9, B_HALL)
+    m.ledge(ax + 10, S - 4, 7, ONEWAY)
+    m.ledge(ax + w - 17, S - 4, 7, ONEWAY)
+    m.ledge(ax + w // 2 - 4, S - 7, 8, ONEWAY)
+    m.ledge(ax + 21, S - 4, 5, ONEWAY)
+    m.ledge(ax + w - 26, S - 4, 5, ONEWAY)
+    for dx in (-13, 0, 13):
+        m.obj('tent', ax + w // 2 + dx, S)
+    props(m, S, [(ax + 6, 'stakes'), (ax + w - 8, 'stakes'), (ax + 24, 'banner'), (ax + 40, 'banner')])
+    m.obj('defend', ax + 5, S - 9, w=w - 10, h=9, waves=5)
+    m.obj('raidspawn', ax + 4, S)
+    m.obj('raidspawn', ax + w - 5, S)
+    m.gate(ax + 2, S - 9, 9, 'camp')
+    m.gate(ax + w - 3, S - 9, 9, 'camp')
+    m.chest(ax + w // 2 + 3, S - 7)
+    r._mark('defend the trench line', w)
+    r.x += w
+    x = r.shrine(14)
+    x = r.road(30, label='behind the line')
+    m.enemy(SPEAR, r._stand(x + 14, S), S)
+    r.loot(x, 30, S, 1)
+    m.chest(r._stand(x + 24, S), S)
+    x = r.trench_planks(56, [(10, 6), (26, 8, True), (42, 6)], label='the second crossing')
+    m.enemy(CROSS, r._stand(x + 22, S - 3), S - 3)
+    m.ledge(x + 18, S - 3, 8, ONEWAY)
+    m.enemy(CROSS, r._stand(x + 52, S - 3), S - 3)
+    m.ledge(x + 48, S - 3, 6, ONEWAY)
+    m.enemy(SWORD, r._stand(x + 18, S), S)
+    m.chest(r._stand(x + 34, S), S)
+    x = r.arena(36, 9, 'the last diggings')
+    r.pack(x, 36, S, [SWORD, SHIELD, SPEAR, ARCH, SWORD], 5)
+    m.chest(x + 17, S - 7)
+    x = r.exit_hall(16)
+    m.say(r._stand(x + 3, S), S, 'The line held. The night after, they came with torches.')
+    return fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')], memory='trench_earth')
+
+
+# ============================================================================ 1-9
+def siege() -> Map:
+    """1-9 The Night Siege.
+    Pacing: dusk on the line (lamps, soldiers) -> gusts that push Rakan along the open ground -> the burning camp ->
+    a crossing in the wind -> rest -> the last yard: three waves; when the last wave is out, the sandstorm CUTSCENE
+    scatters the attackers -> exit.
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('siege', 560, 56, F, S, 129, foes=[SWORD, SPEAR, SHIELD, ARCH, JACK])
+    x = r.road(24, label='dusk on the line')
+    spawn(m, x + 4, S)
+    m.lamp(x + 8, S - 3)
+    m.lamp(x + 18, S - 3)
+    props(m, S, [(x + 10, 'banner'), (x + 14, 'brazier'), (x + 21, 'stakes')])
+    r.loot(x, 24, S, 1)
+    x = r.road(40, label='the dark road')
+    m.say(r._stand(x + 3, S), S, 'Night. The wind rises off the dunes. It pushes in gusts: lean into it, or let it carry you.')
+    m.wind(x + 6, S - 8, 30, 8, -150, 3600, 0)
+    m.enemy(SWORD, r._stand(x + 18, S), S)
+    m.enemy(JACK, r._stand(x + 28, S), S)
+    m.lamp(x + 24, S - 3)
+    m.chest(r._stand(x + 22, S), S)
+    x = r.hill(44, 3, label='the windy ridge')
+    m.wind(x + 4, S - 8, 36, 8, 170, 3200, 600)
+    m.enemy(ARCH, r._stand(x + 20, S - 3), S - 3)
+    m.enemy(SPEAR, r._stand(x + 26, S - 3), S - 3)
+    props(m, S, [(x + 40, 'boulder')])
+    x = r.stalls(46, label='the burning camp')
+    m.say(r._stand(x + 3, S), S, 'Their torches reached the camp first. Hold the shield up and keep moving.')
+    m.enemy(SWORD, r._stand(x + 14, S), S)
+    m.enemy(SHIELD, r._stand(x + 24, S), S)
+    m.enemy(SPEAR, r._stand(x + 34, S), S)
+    m.lamp(x + 10, S - 3)
+    m.lamp(x + 36, S - 3)
+    props(m, S, [(x + 6, 'tent'), (x + 42, 'tent')])
+    m.chest(r._stand(x + 20, S), S)
+    x = r.shrine(14)
+    x = r.trench_planks(52, [(10, 6), (28, 8)], label='the crossing in the wind')
+    m.wind(x + 4, S - 8, 44, 8, -200, 2800, 900)
+    m.enemy(CROSS, r._stand(x + 44, S - 3), S - 3)
+    m.ledge(x + 40, S - 3, 8, ONEWAY)
+    m.enemy(SWORD, r._stand(x + 20, S), S)
+    m.chest(r._stand(x + 19, S), S)
+    x = r.road(30, label='the dark bank')
+    m.enemy(SPEAR, r._stand(x + 14, S), S)
+    m.enemy(JACK, r._stand(x + 22, S), S)
+    r.loot(x, 30, S, 1)
+    x = r.shrine(14)
+    x = r.road(8, label='gate lane')
+    ax = r.x
+    w = 64
+    m.room(ax, S - 9, w, 9, B_HALL)
+    m.ledge(ax + 10, S - 4, 7, ONEWAY)
+    m.ledge(ax + w - 17, S - 4, 7, ONEWAY)
+    m.ledge(ax + w // 2 - 4, S - 7, 8, ONEWAY)
+    m.ledge(ax + 21, S - 4, 5, ONEWAY)
+    m.ledge(ax + w - 26, S - 4, 5, ONEWAY)
+    for dx in (-13, 0, 13):
+        m.obj('tent', ax + w // 2 + dx, S)
+    m.lamp(ax + 14, S - 3)
+    m.lamp(ax + w - 14, S - 3)
+    m.obj('defend', ax + 5, S - 9, w=w - 10, h=9, waves=3, cutMid='sandstorm')
+    m.obj('raidspawn', ax + 4, S)
+    m.obj('raidspawn', ax + w - 5, S)
+    m.gate(ax + 2, S - 9, 9, 'camp')
+    m.gate(ax + w - 3, S - 9, 9, 'camp')
+    m.chest(ax + w // 2 + 3, S - 7)
+    r._mark('the last yard', w)
+    r.x += w
+    x = r.shrine(14)
+    m.chest(x + 4, S)
+    x = r.exit_hall(18)
+    m.say(r._stand(x + 3, S), S, 'By morning the dunes had taken the attackers. Then the enemy sent the one man they were proudest of.')
+    return fin(m, r, F, 6, [(1, 'crack'), (2, 'fake')])
+
+
+# ============================================================================ 1-10
+def champion() -> Map:
+    """1-10 The Champion of the Trench.
+    Pacing: the last camp -> soldiers -> rest -> the trench line (planks, crossbowmen) -> rest -> THE ARENA: a trench
+    across the middle (planked over). CUTSCENE: a giant champion leaps the trench and challenges the army; only Rakan
+    answers. BOSS (3 phases): blow and charge, then leaps, then both faster -> the ending cutscene (the shield is sold).
+    """
+    F = [20, 32, 44]
+    S, C, D = F
+    m, r = begin('champion', 520, 56, F, S, 120, foes=[SWORD, SPEAR, SHIELD, ARCH, SWORD])
+    x = r.road(24, label='the last camp')
+    spawn(m, x + 4, S)
+    props(m, S, [(x + 8, 'bigtent'), (x + 15, 'banner'), (x + 20, 'brazier')])
+    r.loot(x, 24, S, 1)
+    x = r.stalls(46, label='the tents')
+    m.say(r._stand(x + 3, S), S, 'The enemy had one more thing to throw at the hill, and it was not a soldier.')
+    m.enemy(SWORD, r._stand(x + 14, S), S)
+    m.enemy(SHIELD, r._stand(x + 26, S), S)
+    m.enemy(SPEAR, r._stand(x + 38, S), S)
+    props(m, S, [(x + 6, 'tent'), (x + 42, 'supplies')])
+    m.chest(r._stand(x + 20, S), S)
+    x = r.shrine(14)
+    x = r.trench_planks(54, [(10, 6), (28, 7), (42, 6)], label='the trench line')
+    m.enemy(CROSS, r._stand(x + 22, S - 3), S - 3)
+    m.ledge(x + 18, S - 3, 8, ONEWAY)
+    m.enemy(SWORD, r._stand(x + 18, S), S)
+    m.enemy(SPEAR, r._stand(x + 36, S), S)
+    m.chest(r._stand(x + 19, S), S)
+    x = r.road(30, label='the last bank')
+    m.enemy(SHIELD, r._stand(x + 14, S), S)
+    r.loot(x, 30, S, 2)
+    x = r.shrine(14)
+    m.say(r._stand(x + 3, S), S, 'Parry his blow and he is open. After a charge into the wall he is open too. The forked blade cuts what the shield cannot.')
+    x = r.road(10, label='gate lane')
+    ax = r.x
+    w = 72
+    r.arena(w, 9, 'the arena of the trench')
+    m.gate(ax + 1, S - 9, 9, 'arena')
+    m.gate(ax + w - 2, S - 9, 9, 'arena')
+    m.obj('arena', ax, S - 9, w=w, h=9)  # also keeps the linking shafts out of the fight
+    # a trench across the middle, planked over so it never costs a fall; stakes in the dark below
+    gx = ax + 31
+    m.carve(gx, S, 10, 4, B_CRYPT)
+    for c in range(gx - 1, gx + 11):
+        m.line(c, S + 4, BRICK)
+    m.obj('spikes', gx, S + 4, w=10, h=1)
+    m.ledge(gx, S, 10, ONEWAY)
+    m.obj('cutscene', ax + 12, S, w=6, h=6, id='champion_leap')
+    champ_x = r._stand(ax + 56, S)
+    props(m, S, [(ax + 6, 'stakes'), (ax + 14, 'banner'), (ax + 28, 'stakes'), (ax + 42, 'stakes'), (ax + 62, 'banner')])
+    m.coins([ax + 20, ax + 22, ax + 24], S, 1)
+    x = r.road(18, label='after the duel')
+    m.chest(r._stand(x + 9, S), S)
+    x = r.exit_hall(16)
+    out = fin(m, r, F, 5, [(1, 'crack'), (2, 'fake')])
+    out.enemy('trench_champion', champ_x, S)  # after the fill: the linking shafts clear nearby foes
+    return out
+
+
+ALL = {f.__name__: f for f in (camp1, march, wells, hill, archers, light, forked, trench, siege, champion)}
 
 if __name__ == '__main__':
     names = sys.argv[1:] or list(ALL)

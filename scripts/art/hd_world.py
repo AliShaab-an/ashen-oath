@@ -448,14 +448,21 @@ def heart(_):
 
 
 def memories(i):
-    if i == 0:  # toy horse
-        return (s('M3,15 L4,10 Q4,7 8,7 H13 L15,4 Q17,2.6 17.6,5 L16,8 Q15.6,10 15,11 L15.4,15 H13.4 L12.6,11.6 H7 L6.4,15 Z', 'wood', 'M3,12 H18 V16 H3 Z',
-                  ln([(14.8, 4.2), (14, 2.6)], INK, W_IN) + f'<circle cx="15.6" cy="5" r="0.6" fill="{INK}"/>', sw=2.4)
-                + s('M2,16.4 Q10,18.6 18,16.4', 'leather', '', '', sw=1.6))
-    if i == 1:  # practice spear
-        return s('M3,17.6 L14.6,6 L15.6,7 L4,18.6 Z', 'wood', '', '', sw=2.2) + s('M14,4.6 L18.4,1.6 L15.4,6 Z', 'bronze', '', '', sw=2) + s(capsule(6, 13, 9, 14.4, 0.6), 'red', '', '', sw=1)
-    if i == 2:  # carving
-        return s(capsule(2, 2, 18, 18, 1.6), 'stone', 'M13.6,0 H20 V20 H13.6 Z', ln([(5, 15), (8, 9), (11, 12), (15, 5)], INK, 1.1) + ln([(5, 5.6), (8, 5.6)], INK, 0.9), sw=2.4)
+    if i == 0:  # the shield he was given as a boy: a small round bronze shield, worn, one rivet missing
+        return (s(ell(10, 10, 8.6, 8.6), 'bronze', 'M12,0 H20 V20 H12 Z',
+                  f'<path d="{ell(10, 10, 6, 6)}" fill="none" stroke="{C["bronze"][1]}" stroke-width="0.9"/>'
+                  + ''.join(f'<circle cx="{10 + math.cos(a_) * 7.2:.1f}" cy="{10 + math.sin(a_) * 7.2:.1f}" r="0.55" fill="{C["leather"][1]}"/>' for a_ in [k * math.pi / 3 for k in range(6)])
+                  + f'<circle cx="10" cy="10" r="2.4" fill="{C["gold"][0]}" stroke="{INK}" stroke-width="0.7"/>', sw=2.4)
+                + ln([(4.6, 5), (7, 3.4)], '#FFF4D0', 0.9))
+    if i == 1:  # a shard of the sword that broke on the Hill: a jagged steel sliver
+        return (s('M3,17 L9,3 L11.4,5 L10.6,8.4 L13.4,9.4 L11,12.4 L12.4,17.6 Z', 'steel', 'M9,3 L11.4,5 L10.6,8.4 L13.4,9.4 L11,12.4 L12.4,17.6 L9,17.6 Z',
+                  ln([(8.6, 6), (7.4, 14)], '#FFFFFF', 0.7), sw=2.2)
+                + s(capsule(2, 16.4, 8, 18.6, 0.8), 'leather', '', '', sw=1.4))
+    if i == 2:  # a handful of earth from the trench: a small mound of dark soil with a few pebbles and a splinter of wood
+        return (s('M2,17 Q3,9 9,8 Q15,8.4 18,17 Z', 'wood', 'M11,8 H20 V18 H8 Z',
+                  ln([(6, 13), (8, 12.6)], INK, 0.7) + ln([(12, 12), (14.4, 13)], INK, 0.7) + f'<circle cx="7" cy="15" r="0.9" fill="{C["stone"][0]}" stroke="{INK}" stroke-width="0.5"/>'
+                  + f'<circle cx="13.4" cy="15.4" r="0.8" fill="{C["stone"][0]}" stroke="{INK}" stroke-width="0.5"/>', sw=2.2)
+                + s('M14,8 L17.6,3 L18.6,4 L15.6,9 Z', 'wood', '', '', sw=1.2))
     if i == 3:  # little cap
         return s('M2,16 Q4,6 10,4 Q16,6 18,16 Z', 'leather', 'M12,0 H20 V20 H12 Z', ln([(4, 13), (16, 13)], INK, W_IN))
     if i == 4:  # amulet

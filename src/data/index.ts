@@ -135,7 +135,7 @@ export interface LevelDef {
   theme?: number;
 }
 
-/** World 1, The Sunken City: levels 1-1 to 1-10 (boss on 1-10). Maps: public/assets/maps (scripts/levels/*). */
+/** World 1, The Years of Light: levels 1-1 to 1-10 (mini-boss on 1-3, boss on 1-10). Maps: public/assets/maps (scripts/levels/*). */
 export const LEVELS: LevelDef[] = [
   { id: 'camp1', num: '1-1', name: 'The Young Warrior', map: 'camp1.json', bg: 'desert', tint: 0xf0d8b8, music: 'oasis', intro: 'Sefa: The camp woke before the sun, and one young warrior was already awake.' },
   { id: 'march', num: '1-2', name: 'The Road to the Wells', map: 'march.json', bg: 'desert', tint: 0xe8c8a0, music: 'battle', intro: 'Sefa: Two days of sand lay between the camp and the wells.' },
@@ -144,9 +144,9 @@ export const LEVELS: LevelDef[] = [
   { id: 'archers', num: '1-5', name: "The Archers' Post", map: 'archers.json', bg: 'desert', tint: 0xd8b088, music: 'battle', intro: 'Sefa: The post held the Hill\'s eyes. Then the archers lost heart.' },
   { id: 'light', num: '1-6', name: 'Defending the Light', map: 'light.json', bg: 'desert', tint: 0xd0a888, music: 'fortress', intro: 'Sefa: On the crest the light was waiting. They came for it in waves.' },
   { id: 'forked', num: '1-7', name: 'The Forked Blade', map: 'forked.json', bg: 'desert', tint: 0xe0b080, music: 'battle', intro: 'Sefa: With a new blade in his hand, he drove them back, field by field.' },
-  { id: 'bridges', num: '1-8', name: 'Sandstorm Bridges', map: 'bridges.json', bg: 'desert', tint: 0xff9e70, music: 'battle', intro: 'The wind wants you in the abyss.' },
-  { id: 'road', num: '1-9', name: "The King's Road", map: 'road.json', bg: 'desert', tint: 0xff8a60, music: 'battle', intro: 'Every soldier of Ur-Saba stands between you and the gate.' },
-  { id: 'warden', num: '1-10', name: 'The Hollow Warden', map: 'warden.json', bg: 'underground', tint: 0xff7050, music: 'boss', intro: 'Your old commander. Bound to Azhar. Set him free.' },
+  { id: 'trench', num: '1-8', name: 'The Trench', map: 'trench.json', bg: 'desert', tint: 0xd8a880, music: 'fortress', intro: 'Sefa: The armies dug in, and the trench between them became the whole war.' },
+  { id: 'siege', num: '1-9', name: 'The Night Siege', map: 'siege.json', bg: 'desert', tint: 0x8a96d0, music: 'fortress', night: true, veil: 0.5, intro: 'Sefa: They came at night, with torches and the wind behind them.' },
+  { id: 'champion', num: '1-10', name: 'The Champion of the Trench', map: 'champion.json', bg: 'desert', tint: 0xe8a888, music: 'boss', intro: 'Sefa: The enemy sent the one man they were proudest of. Only one answered.' },
 ];
 
 /**
@@ -170,7 +170,7 @@ export const WORLD2: LevelDef[] = [
 export const ALL_LEVELS: LevelDef[] = [...LEVELS, ...WORLD2];
 
 /** World 1's name (shown on the level select). */
-export const WORLD_NAME = 'World 1  -  The Sunken City';
+export const WORLD_NAME = 'World 1  -  The Years of Light';
 
 /**
  * Rakan's journey: Azhar of the Hollow Flame walks from world to world through the Ember Gates,
@@ -185,7 +185,7 @@ export interface WorldDef {
   sealed?: boolean;
 }
 export const WORLDS: WorldDef[] = [
-  { num: 1, name: 'The Sunken City', blurb: 'Ur-Saba, buried in a single night.', levels: LEVELS },
+  { num: 1, name: 'The Years of Light', blurb: 'The first war: the wells, the hill, the trench.', levels: LEVELS },
   { num: 2, name: 'The Valley of Fortresses', blurb: 'Where Azhar fled with the boy. The gates never open.', levels: WORLD2 },
   { num: 3, name: 'The Crimson Plain', blurb: 'A beast with three heads guards the fire.', levels: [], sealed: true },
   { num: 4, name: 'Mirefen, the Drowned Wood', blurb: 'Where Azhar fled. The rain there never stops.', levels: [], sealed: true },
