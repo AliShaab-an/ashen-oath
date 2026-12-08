@@ -54,6 +54,8 @@ export interface SaveData {
   seenIntro: boolean;
   /** Story conversations already heard (src/data/story.json ids). */
   story: string[];
+  /** The World 1 shield was sold (end of World 1): block is gone and the parry is stronger. */
+  shieldSold: boolean;
   /** Memories of Nizar found in World 1's secret areas (ids in story.json `memories`). */
   memories: string[];
 }
@@ -64,8 +66,8 @@ const DEFAULT: SaveData = {
   levels: {},
   gold: 0,
   shards: 0,
-  armors: { oathguard: 1 },
-  armor: 'oathguard',
+  armors: { wanderer: 1 },
+  armor: 'wanderer',
   weapons: ['khopesh'],
   versions: ['khopesh', 'maul', 'javelins'],
   equipped: {},
@@ -82,6 +84,7 @@ const DEFAULT: SaveData = {
   sfx: true,
   seenIntro: false,
   story: [],
+  shieldSold: false,
   memories: [],
 };
 
@@ -206,15 +209,27 @@ const OLD_UPGRADE_COSTS: Record<string, number[]> = {
   might: [120],
   quiver: [70, 160],
 };
-/** Old skin ids -> armors. */
+/** Old skin ids (v2 saves) -> armors. */
 const OLD_SKINS: Record<string, string> = {
-  oathguard: 'oathguard',
+  oathguard: 'wanderer',
   wanderer: 'wanderer',
-  sentinel: 'sentinel',
-  ember: 'wraith',
-  stalker: 'djinn',
-  sunguard: 'sunguard',
+  sentinel: 'mail',
+  ember: 'veteran',
+  stalker: 'veteran',
+  sunguard: 'trader',
 };
+
+/** Armor ids of the first story -> the closest outfit of the new one (Step 3B). */
+const OLD_ARMORS: Record<string, string> = {
+  oathguard: 'wanderer',
+  sentinel: 'mail',
+  wraith: 'veteran',
+  djinn: 'veteran',
+  sunguard: 'trader',
+  scout: 'nightrider',
+};
+/** Companion ids of the first story -> the closest companion of the new one. */
+const OLD_COMPANIONS: Record<string, string> = { wisp: 'saluki', scarab: 'fox', sprite: 'fox' };
 
 function migrateV2(o: V2): Partial<SaveData> {
   let refund = 0;
@@ -226,14 +241,14 @@ function migrateV2(o: V2): Partial<SaveData> {
   for (const [id, s] of Object.entries(o.stars ?? {})) {
     levels[id] = { done: !!s[0], chests: [], secrets: [], bestTime: o.bestTime?.[id] };
   }
-  const armors: Record<string, number> = { oathguard: 1 };
+  const armors: Record<string, number> = { wanderer: 1 };
   for (const s of o.skins ?? []) if (OLD_SKINS[s]) armors[OLD_SKINS[s]!] = 1;
   return {
     unlocked: o.unlocked,
     levels,
     gold: (o.gold ?? 0) + refund,
     armors,
-    armor: OLD_SKINS[o.skin ?? ''] ?? 'oathguard',
+    armor: OLD_SKINS[o.skin ?? ''] ?? 'wanderer',
     weapons: o.weapons,
     versions: o.variants,
     equipped: o.equipped,
@@ -261,9 +276,13 @@ function sanitize(d: Partial<SaveData>): SaveData {
   s.gold = int(d.gold) ?? 0;
   s.shards = int(d.shards) ?? 0;
   if (d.armors && typeof d.armors === 'object') {
-    for (const [k, v] of Object.entries(d.armors)) if (ARMOR_BY_ID[k]) s.armors[k] = int(v, 1, 5) ?? 1;
+    for (const [k, v] of Object.entries(d.armors)) {
+      const id = ARMOR_BY_ID[k] ? k : OLD_ARMORS[k];
+      if (id && ARMOR_BY_ID[id]) s.armors[id] = Math.max(s.armors[id] ?? 1, int(v, 1, 5) ?? 1);
+    }
   }
-  if (typeof d.armor === 'string' && s.armors[d.armor]) s.armor = d.armor;
+  const armorId = typeof d.armor === 'string' ? (ARMOR_BY_ID[d.armor] ? d.armor : OLD_ARMORS[d.armor]) : undefined;
+  if (armorId && s.armors[armorId]) s.armor = armorId;
   if (Array.isArray(d.weapons)) {
     s.weapons = ['khopesh', ...WEAPON_ORDER.filter((w) => w !== 'khopesh' && d.weapons!.includes(w))];
   }
@@ -294,9 +313,13 @@ function sanitize(d: Partial<SaveData>): SaveData {
     if (s.slots[0] && s.slots[0] === s.slots[1]) s.slots[1] = null;
   }
   if (d.companions && typeof d.companions === 'object') {
-    for (const [k, v] of Object.entries(d.companions)) if (COMPANION_BY_ID[k]) s.companions[k] = int(v, 1, 5) ?? 1;
+    for (const [k, v] of Object.entries(d.companions)) {
+      const id = COMPANION_BY_ID[k] ? k : OLD_COMPANIONS[k];
+      if (id && COMPANION_BY_ID[id]) s.companions[id] = Math.max(s.companions[id] ?? 1, int(v, 1, 5) ?? 1);
+    }
   }
-  if (typeof d.companion === 'string' && s.companions[d.companion]) s.companion = d.companion;
+  const comp = typeof d.companion === 'string' ? (COMPANION_BY_ID[d.companion] ? d.companion : OLD_COMPANIONS[d.companion]) : undefined;
+  if (comp && s.companions[comp]) s.companion = comp;
   s.bestStreak = int(d.bestStreak) ?? 0;
   if (Array.isArray(d.achievements)) s.achievements = d.achievements.filter((a): a is string => typeof a === 'string');
   if (d.stats && typeof d.stats === 'object') {
@@ -309,6 +332,8 @@ function sanitize(d: Partial<SaveData>): SaveData {
   if (typeof d.sfx === 'boolean') s.sfx = d.sfx;
   if (typeof d.seenIntro === 'boolean') s.seenIntro = d.seenIntro;
   if (Array.isArray(d.story)) s.story = d.story.filter((a): a is string => typeof a === 'string');
+  // saves that already finished World 1 (the shield is sold at its end) have no shield
+  s.shieldSold = typeof d.shieldSold === 'boolean' ? d.shieldSold : s.unlocked >= 10;
   if (Array.isArray(d.memories)) s.memories = d.memories.filter((a): a is string => typeof a === 'string');
   return s;
 }

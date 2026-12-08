@@ -8,6 +8,7 @@ import { sfx } from '../core/Sfx';
 import { ALL_LEVELS, WEAPONS, WEAPON_ORDER } from '../data';
 import {
   ABILITIES,
+  ABILITY_BY_ID,
   ABILITY_RULES,
   ADS,
   ARMOR_RULES,
@@ -21,9 +22,14 @@ import {
 } from '../data/catalog';
 import { InkRect } from '../ui/InkRect';
 import { Menu, panel, type ButtonSpec } from '../ui/Menu';
+import { skinTextures } from '../hd/assets';
 import { makeCompanionTextures } from '../entities/Props';
 import { shardIcon } from './HudScene';
 import { menuBackdrop } from './MenuScene';
+
+/** The short name of a weapon version for the grid (weapons.json `short`). */
+const shortName = (v: { name: string; short?: string }): string => v.short ?? v.name.split(' ')[0]!;
+const abilityName = (id: string | null): string => (id ? (ABILITY_BY_ID[id]?.name ?? id) : 'empty');
 
 type Tab = 'armors' | 'weapons' | 'abilities' | 'companions';
 const TABS: { id: Tab; label: string }[] = [
@@ -87,6 +93,7 @@ export class ShopScene extends Phaser.Scene {
   create(): void {
     menuBackdrop(this);
     makeCompanionTextures(this);
+    skinTextures(this.textures); // the companion sheet is made here: point it at the HD art
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0e101c, 0.55).setDepth(DEPTH.bg + 1);
     this.add.text(GAME_W / 2, 10, 'LOADOUT', { ...FONT, fontSize: '12px', color: '#FF6E28' }).setOrigin(0.5);
     // purse
@@ -317,7 +324,7 @@ export class ShopScene extends Phaser.Scene {
           : [`Not found yet: ${w.where ?? 'somewhere in World 1'}.`];
         out.push({
           id: v.id,
-          label: eq ? `* ${v.name.split(' ')[0]}` : v.name.split(' ')[0]!,
+          label: eq ? `* ${shortName(v)}` : shortName(v),
           sub: !found ? 'locked' : eq ? 'EQUIPPED' : owned ? 'owned' : shortCost(v.cost),
           color: eq ? '#FFC060' : found ? undefined : '#6e6a7a',
           title: v.name,
@@ -352,8 +359,8 @@ export class ShopScene extends Phaser.Scene {
       const L = Math.max(1, lvl);
       if (a.damage) stats.push(`Damage ${(a.damage + (a.perLevel ?? 0) * (L - 1)).toFixed(1)}`);
       if (a.durationMs) stats.push(`Shield ${((a.durationMs + (a.perLevelMs ?? 0) * (L - 1)) / 1000).toFixed(1)} s`);
-      stats.push(a.usesAsh ? 'Uses the full Ash meter' : `Cooldown ${a.cooldownMs / 1000} s`);
-      stats.push(`Slot 1: ${save.data.slots[0] ?? 'empty'}   Slot 2: ${save.data.slot2 ? (save.data.slots[1] ?? 'empty') : 'locked'}`);
+      stats.push(a.usesAsh ? 'Uses the full Resolve meter' : `Cooldown ${a.cooldownMs / 1000} s`);
+      stats.push(`Slot 1: ${abilityName(save.data.slots[0])}   Slot 2: ${save.data.slot2 ? abilityName(save.data.slots[1]) : 'locked'}`);
       return {
         id: a.id,
         label: slot >= 0 ? `* ${a.name}` : a.name,
@@ -363,7 +370,7 @@ export class ShopScene extends Phaser.Scene {
         desc: a.desc,
         stats,
         pips: owned ? [lvl, max] : undefined,
-        preview: () => this.previewGlow(a.id === 'veil' ? 0xe0b070 : a.id === 'bolt' ? 0xff6e28 : 0xbe281e),
+        preview: () => this.previewGlow(a.id === 'veil' ? 0xfff0c0 : a.id === 'bolt' ? 0xffd070 : 0xfff4d0),
         actions,
       };
     });
@@ -391,7 +398,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private companionItems(): Item[] {
-    const frames: Record<string, number> = { falcon: 0, wisp: 2, scarab: 4, sprite: 6 };
+    const frames: Record<string, number> = { falcon: 0, saluki: 2, fox: 6 };
     return COMPANIONS.map((c) => {
       const lvl = save.data.companions[c.id] ?? 0;
       const owned = lvl > 0;

@@ -64,7 +64,7 @@ export interface WeaponDef {
   /** Family upgrades: shared by every forged version of the weapon (decision D1). */
   upgrades: { damage: WeaponUpgrade; speed: WeaponUpgrade; ammo?: WeaponUpgrade };
   /** Forged versions (the first is the base weapon). */
-  versions: { id: string; name: string; desc: string; effect: import('./catalog').VariantEffect; tint: string; cost: import('./catalog').Cost }[];
+  versions: { id: string; name: string; short?: string; desc: string; effect: import('./catalog').VariantEffect; tint: string; cost: import('./catalog').Cost }[];
   combo: AttackDef[];
   air: AttackDef;
   /** Down strike: down + attack in the air. Plunges until it lands or hits (then bounces). */

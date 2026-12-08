@@ -157,7 +157,7 @@ ${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
         ? [
             {
               label: this.blessing ? 'Blessing active' : 'Oath Blessing',
-              sub: this.blessing ? 'next run: full Ash' : 'ad: start with full Ash',
+              sub: this.blessing ? 'next run: full Resolve' : 'ad: start with full Resolve',
               accent: true,
               enabled: !this.blessing,
               width: 120,

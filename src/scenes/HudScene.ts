@@ -480,7 +480,7 @@ export class HudScene extends Phaser.Scene {
         },
         {
           label: 'Rise Again',
-          sub: game.trial ? 'watch an ad: keep the run going' : 'watch an ad: keep your gold, full Ash',
+          sub: game.trial ? 'watch an ad: keep the run going' : 'watch an ad: keep your gold, full Resolve',
           accent: true,
           width: 190,
           onPick: () => {

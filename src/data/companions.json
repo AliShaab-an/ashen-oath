@@ -30,14 +30,14 @@
       }
     ]
   },
-  "wisp": {
-    "name": "Ember Wisp",
-    "desc": "Floats at your shoulder and shoots small embers at foes.",
-    "cooldownMs": 1600,
-    "perLevelMs": -150,
-    "damage": 0.5,
-    "perLevel": 0.25,
-    "range": 140,
+  "saluki": {
+    "name": "Saluki Hound",
+    "desc": "A swift desert hound. It runs at the nearest foe and bites.",
+    "cooldownMs": 2200,
+    "perLevelMs": -200,
+    "damage": 1.5,
+    "perLevel": 0.5,
+    "range": 130,
     "cost": {
       "gold": 450,
       "shards": 2
@@ -59,45 +59,17 @@
       }
     ]
   },
-  "scarab": {
-    "name": "Sand Scarab",
-    "desc": "Scuttles after you and gathers gold from far away. Sometimes finds extra coins.",
-    "radius": 90,
-    "perLevelRadius": 20,
-    "findChance": 0.05,
-    "perLevelChance": 0.03,
-    "cost": {
-      "gold": 350,
-      "shards": 1
-    },
-    "upgrade": [
-      {
-        "gold": 160
-      },
-      {
-        "gold": 320
-      },
-      {
-        "gold": 520,
-        "shards": 1
-      },
-      {
-        "gold": 800,
-        "shards": 2
-      }
-    ]
-  },
-  "sprite": {
-    "name": "Palm Sprite",
-    "desc": "A leaf-winged spirit of the oasis. It gathers gold from far away and sometimes finds more.",
-    "cost": {
-      "gold": 700,
-      "shards": 3
-    },
+  "fox": {
+    "name": "Desert Fox",
+    "desc": "A quick little fox. It gathers gold from far away and sometimes finds more.",
     "radius": 120,
     "perLevelRadius": 25,
     "findChance": 0.1,
     "perLevelChance": 0.05,
+    "cost": {
+      "gold": 700,
+      "shards": 3
+    },
     "upgrade": [
       {
         "gold": 220

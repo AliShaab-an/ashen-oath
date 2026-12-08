@@ -553,7 +553,7 @@ export class Chest extends Phaser.GameObjects.Sprite {
 
 // ============================================================================ companion art (Phase 5)
 
-/** Small procedural sprites: falcon (2 frames), wisp (2), scarab (2); 12x10 each. */
+/** Small procedural sprites: falcon (2 frames) plus empty slots for the hound and the fox (their art is the HD sheet); 12x10 each. */
 export function makeCompanionTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists('companions')) return;
   const g = scene.make.graphics({ x: 0, y: 0 }, false);
@@ -615,7 +615,7 @@ export function makeCompanionTextures(scene: Phaser.Scene): void {
   g.generateTexture('companions', 96, 10);
   g.destroy();
   const t = scene.textures.get('companions');
-  for (let i = 0; i < 6; i++) t.add(i, 0, i * 12, 0, 12, 10);
+  for (let i = 0; i < 8; i++) t.add(i, 0, i * 12, 0, 12, 10);
 }
 
 /**

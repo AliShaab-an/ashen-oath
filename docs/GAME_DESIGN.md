@@ -152,6 +152,8 @@ the existing ability button, not a new control scheme.
 | **Throwing Spears** (replaces Oath Javelins; no ember) | Limited ammo, picked back up | Piercing Throw |
 | **Shield** (World 1 only) | Block. Given at the start of World 1, **sold at its end (cutscene)** | On sale: block is removed and the **parry is upgraded** (wider window, stronger stun) |
 
+> **Implementation note (Step 3B-1).** Internal ids are unchanged: weapon families `khopesh`, `maul`, `javelins`, `sayf`; abilities `ash`, `bolt`, `veil`; the Resolve meter is the `ash` field. Outfits have new ids (`wanderer`, `mail`, `veteran`, `nightrider`, `trader`) and companions too (`falcon`, `saluki`, `fox`).
+
 **Other abilities** (reskins of existing ones, no new mechanics): Ember Bolt becomes **Spear Volley**
 (a burst of throwing spears); Sand Veil becomes **War Cry** (a shout that staggers nearby enemies and
 knocks arrows away).

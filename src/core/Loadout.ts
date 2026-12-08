@@ -14,9 +14,13 @@ import {
   type VersionDef,
 } from '../data/catalog';
 import { WEAPONS } from '../data';
+import { T } from '../config/tuning';
 import { save } from './Save';
 
 // ------------------------------------------------------------------ armor
+
+/** The outfit that is Rakan's own look (no skin to load). */
+export const BASE_ARMOR = 'wanderer';
 
 /** The equipped armor id (it is also Rakan's look). */
 export function armor(): string {
@@ -51,6 +55,21 @@ export function armorMult(stat: ArmorStat): number {
   return 1 + armorBonus(stat) / 100;
 }
 
+// ------------------------------------------------------------------ shield and parry
+
+/** The World 1 shield: while it is owned, holding PARRY keeps the guard up (a block). Sold at the end of World 1. */
+export function hasShield(): boolean {
+  return !save.data.shieldSold;
+}
+
+/** Without the shield the parry is upgraded: a wider timing window and a longer stun. */
+export function parryWindowMs(): number {
+  return T.parryWindowMs * (hasShield() ? 1 : 1.6);
+}
+export function parryStunMult(): number {
+  return hasShield() ? 1 : 1.4;
+}
+
 // ------------------------------------------------------------------ weapons
 
 /** Equipped forged version of a weapon family. */
@@ -81,7 +100,7 @@ export function slotAbility(slot: 0 | 1): AbilityDef | undefined {
   return id ? ABILITY_BY_ID[id] : undefined;
 }
 
-/** Ability damage at its level, with the Djinn-Touched bonus. */
+/** Ability damage at its level, with the armor's ability bonus. */
 export function abilityDamage(a: AbilityDef): number {
   const lvl = abilityLevel(a.id);
   return ((a.damage ?? 0) + (a.perLevel ?? 0) * (lvl - 1)) * armorMult('ability');
@@ -95,9 +114,9 @@ export function companion(): { def: CompanionDef; level: number } | null {
 
 // ------------------------------------------------------------------ look (armor recolours)
 
-/** Rakan texture / anim key for an armor: 'rakan_idle' -> 'rakan_idle@wraith'. */
+/** Rakan texture / anim key for an armor: 'rakan_idle' -> 'rakan_idle@veteran'. */
 export function rakanKey(base: string, armorId = armor()): string {
-  return armorId === 'oathguard' || !ARMOR_BY_ID[armorId] ? base : `${base}@${armorId}`;
+  return armorId === BASE_ARMOR || !ARMOR_BY_ID[armorId] ? base : `${base}@${armorId}`;
 }
 
 const hex = (s: string): number => parseInt(s.slice(1), 16);
@@ -108,7 +127,7 @@ const hex = (s: string): number => parseInt(s.slice(1), 16);
  */
 export function ensureSkin(scene: Phaser.Scene, armorId = armor()): void {
   const def = ARMOR_BY_ID[armorId];
-  if (!def || armorId === 'oathguard') return;
+  if (!def || armorId === BASE_ARMOR) return;
   const map = new Map<number, number>();
   for (const part of ['cloak', 'scarf', 'leather'] as const) {
     const to = def[part];

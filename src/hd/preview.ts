@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BASE_ARMOR } from '../core/Loadout';
 import { HD_PARTS, loadHdSkin } from './assets';
 import { RAKAN_RIG } from './characters';
 import { Rig, type RigCtx } from './rig';
@@ -17,14 +18,14 @@ export class RakanPreview {
     scene: Phaser.Scene,
     x: number,
     y: number,
-    armor = 'oathguard',
+    armor = BASE_ARMOR,
     k = 1,
     private readonly state = 'idle',
     private readonly ctx: RigCtx = { weapon: 'khopesh' },
   ) {
     this.rig = new Rig(scene, RAKAN_RIG, HD_PARTS);
     this.rig.c.setPosition(x, y).setScale(RAKAN_RIG.scale * k);
-    this.skin = armor === 'oathguard' ? '' : armor;
+    this.skin = armor === BASE_ARMOR ? '' : armor;
     if (this.skin) loadHdSkin(scene, armor); // skins other than the equipped one load when first shown
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
     this.rig.c.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this));

@@ -248,10 +248,21 @@ moments get no new mechanics).
 | Step | Content | State |
 |---|---|---|
 | 3A | Story and powers in the docs (this) | done |
-| 3B | Apply the new powers to Worlds 1-2 (impact list below) | planned |
+| 3B-1 | New powers, data side: outfits, companions, weapon and ability names, Resolve, Spear Volley, War Cry, shield block, save migration | **done 2026-12-08** (below) |
+| 3B-2 | Lion's Strike: slow motion, camera push-in, white slash, cut and crumble (the Ash burst still runs under its name until then) | planned |
+| 3B-3 | New art: Arabian sword, mace and spear rig parts, outfit palettes, ability and weapon icons, hound and fox | planned |
 | 4 | Not specified yet. Natural candidate: the cutscene system and the Chronicles menu, needed by every story event | to define |
 | 5 | Rebuild World 1 as The Years of Light (Wells, Hill, Trench) with its cutscenes | planned |
 | later | World 2 text pass and the 2-9 gate-pull cutscene; Interlude; Worlds 3-7 | planned |
+
+### Step 3B-1 (done): what changed
+- **Internal ids stayed** (so saves, rig parts, anims and levels keep working): weapon families `khopesh` (Arabian sword), `maul` (War Mace), `javelins` (Throwing Spears), `sayf` (forked sword); abilities `ash` (Lion's Strike), `bolt` (Spear Volley), `veil` (War Cry); the HUD/Save field `ash` is the Resolve meter. Only names, text, stats and art change. Version ids (`khopesh_ember`...) also stay; the forged versions are renamed and re-tinted gold (Gilded Sword, Radiant Sword, Bright Spears...).
+- **Outfits** (`armors.json`): `wanderer` (Wanderer's Thobe, the free starter and Rakan's own look), `mail`, `veteran`, `nightrider`, `trader`. Old saves map: oathguard to wanderer, sentinel to mail, wraith and djinn to veteran, scout to nightrider, sunguard to trader (levels kept at the highest). The skins are still the old palettes until 3B-3.
+- **Companions:** falcon kept; `saluki` (a ground hound that leaps at foes) and `fox` (gathers gold; replaces the Palm Sprite and the Sand Scarab). Old saves: wisp to saluki, scarab and sprite to fox. Art: new frames in the companion sheet.
+- **Resolve** replaces Ash in the data, the HUD (gold/white bar) and the texts; it fills from hits and kills, perfect parries, combos and **now also while holding your ground** (still on the floor with a foe within 90 px; `resolveStandPerSec`). Outfit stat `ash` is now `resolve`.
+- **Spear Volley** (three spears, no ammo, not picked up) and **War Cry** (staggers every foe in 70 px, bosses for half as long, knocks arrows away; no longer a shield) replace Ember Bolt and Sand Veil.
+- **Shield** (`save.shieldSold`): until sold, holding PARRY after the timing window keeps a block up (frontal hits do no damage). It is sold at the end of World 1 (a placeholder: completing 1-10 sets the flag; the real cutscene comes with Step 4/5); then the parry window is 1.6x wider and its stun 1.4x longer. Saves that already finished World 1 start with it sold.
+- Not yet done in 3B: Lion's Strike itself (still the old burst, gold-coloured), new weapon art and poses, outfit palettes, icons (the Spear Volley and War Cry buttons still show the old icons), the ember glow on the hero's weapons.
 
 ### Step 3B impact list: the new powers in Worlds 1-2
 Goal: Arabian sword, forked sword, War Mace, Throwing Spears, Shield (W1), Lion's Strike, Resolve, Spear

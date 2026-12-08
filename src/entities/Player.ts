@@ -9,6 +9,8 @@ import {
   abilityLevel,
   armorBonus,
   armorMult,
+  hasShield,
+  parryWindowMs,
   effectOf,
   healthBonus,
   rakanKey,
@@ -40,8 +42,8 @@ export interface World {
   groundSlam(x: number, y: number, damage: number, radius: number, effect: string): void;
   piercingThrow(x: number, y: number, facing: 1 | -1, damage: number, speed: number, effect: string): void;
   /** Abilities. */
-  emberBolt(x: number, y: number, facing: 1 | -1, damage: number, speed: number): void;
-  sandVeil(ms: number): void;
+  spearVolley(x: number, y: number, facing: 1 | -1, damage: number, speed: number): void;
+  warCry(x: number, y: number, radius: number, stunMs: number): void;
   /** Down strike landed on the floor (Quake Maul shockwave, dust). */
   plungeLanded(x: number, y: number, a: AttackDef): void;
   plungeBounced(): void;
@@ -131,6 +133,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private castStart = 0;
   /** Sand Veil: blocks every hit until then. */
   veilUntil = 0;
+  /** The shield is up past the parry window (PARRY held): frontal hits are blocked. */
+  blocking = false;
 
   constructor(
     private readonly lvl: World,
@@ -180,13 +184,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.godMode ||
       this.mode === 'ash' ||
       now < this.iframesUntil ||
-      now < this.veilUntil ||
       (this.mode === 'dash' && now - this.dashStart < this.iframesMs)
     );
   }
   /** The guard is up: enemy attacks and projectiles that touch Rakan now are parried. */
   get parrying(): boolean {
-    return this.mode === 'parry' && !this.parryHit && this.lvl.now - this.parryStart < T.parryWindowMs;
+    return this.mode === 'parry' && !this.parryHit && this.lvl.now - this.parryStart < parryWindowMs();
   }
   /** 0..1 dash recharge for the HUD / touch button (1 = ready). */
   dashCharge(): number {
@@ -636,7 +639,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (now >= this.parryEndAt || this.lvl.controls.buffered('attack', now, T.attackBufferMs)) this.mode = 'move';
       return;
     }
-    if (now - this.parryStart >= T.parryWindowMs + T.parryRecoveryMs) this.mode = 'move';
+    if (hasShield() && this.lvl.controls.down.parry && now - this.parryStart >= parryWindowMs()) {
+      this.blocking = true; // the shield stays up while PARRY is held
+      return;
+    }
+    this.blocking = false;
+    if (now - this.parryStart >= parryWindowMs() + T.parryRecoveryMs) this.mode = 'move';
   }
 
   // ------------------------------------------------------------------ down strike
@@ -826,15 +834,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private cast(a: AbilityDef, now: number): void {
     const b = this.arcade;
     if (a.id === 'bolt') {
+      // Spear Volley
       this.mode = 'cast';
       this.atk = null;
       this.castStart = now;
       this.face(this.lvl.controls.axisX());
-      this.lvl.emberBolt(this.x + this.facing * 10, b.bottom - 17, this.facing, abilityDamage(a), a.speed ?? 300);
+      this.lvl.spearVolley(this.x + this.facing * 10, b.bottom - 17, this.facing, abilityDamage(a) * 0.7, a.speed ?? 340);
     } else if (a.id === 'veil') {
-      const ms = (a.durationMs ?? 1400) + (a.perLevelMs ?? 0) * (abilityLevel(a.id) - 1);
-      this.veilUntil = now + ms;
-      this.lvl.sandVeil(ms);
+      // War Cry: a shout that staggers nearby foes; arrows near Rakan are knocked away for a moment
+      this.mode = 'cast';
+      this.atk = null;
+      this.castStart = now;
+      this.veilUntil = now + 500;
+      const ms = (a.stunMs ?? 1100) + (a.perLevelMs ?? 0) * (abilityLevel(a.id) - 1);
+      this.lvl.warCry(this.x, b.center.y, a.radius ?? 70, ms);
     }
   }
 
@@ -1013,7 +1026,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
       case 'parry': {
         const t = now - this.parryStart;
-        const f = this.parryHit ? 1 : t < 40 ? 0 : t < T.parryWindowMs ? 1 : 2;
+        const f = this.parryHit || this.blocking ? 1 : t < 40 ? 0 : t < parryWindowMs() ? 1 : 2;
         this.showFrame(`rakan_parry${POSE[this.weaponId] ?? ''}`, f);
         return;
       }
@@ -1072,6 +1085,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   hurt(damage: number, fromX: number): boolean {
     if (this.mode === 'dead' || this.invulnerable) return false;
     const now = this.lvl.now;
+    if (this.mode === 'parry' && this.blocking && (fromX >= this.x ? 1 : -1) === this.facing) {
+      // shield block: no damage, a small push back
+      this.iframesUntil = now + 140;
+      this.arcade.setVelocityX((this.x >= fromX ? 1 : -1) * 120);
+      this.lvl.feel.fx('spark', this.x + this.facing * 10, this.y - 12, this.facing);
+      this.lvl.feel.hitStop(40);
+      sfx('deflect');
+      return true;
+    }
     damage = Math.max(1, Math.round(damage * (1 - armorBonus('armor') / 100)));
     this.health = Math.max(0, this.health - damage);
     this.atk = null;

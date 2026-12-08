@@ -1,5 +1,23 @@
 {
- "wanderer": [
+ "mail": [
+  "r_thigh",
+  "r_shin",
+  "r_torso",
+  "r_cape",
+  "r_tails",
+  "r_head_idle",
+  "r_head_blink",
+  "r_head_shout",
+  "r_head_hurt",
+  "r_uarm_b",
+  "r_farm_b",
+  "r_uarm_f",
+  "r_farm_f",
+  "r_khopesh",
+  "r_maul",
+  "r_shield"
+ ],
+ "veteran": [
   "r_thigh",
   "r_shin",
   "r_torso",
@@ -14,7 +32,7 @@
   "r_uarm_f",
   "r_farm_f"
  ],
- "sentinel": [
+ "nightrider": [
   "r_thigh",
   "r_shin",
   "r_torso",
@@ -32,58 +50,7 @@
   "r_maul",
   "r_shield"
  ],
- "wraith": [
-  "r_thigh",
-  "r_shin",
-  "r_torso",
-  "r_cape",
-  "r_tails",
-  "r_head_idle",
-  "r_head_blink",
-  "r_head_shout",
-  "r_head_hurt",
-  "r_uarm_b",
-  "r_farm_b",
-  "r_uarm_f",
-  "r_farm_f"
- ],
- "djinn": [
-  "r_thigh",
-  "r_shin",
-  "r_torso",
-  "r_cape",
-  "r_tails",
-  "r_head_idle",
-  "r_head_blink",
-  "r_head_shout",
-  "r_head_hurt",
-  "r_uarm_b",
-  "r_farm_b",
-  "r_uarm_f",
-  "r_farm_f",
-  "r_khopesh",
-  "r_maul",
-  "r_shield"
- ],
- "sunguard": [
-  "r_thigh",
-  "r_shin",
-  "r_torso",
-  "r_cape",
-  "r_tails",
-  "r_head_idle",
-  "r_head_blink",
-  "r_head_shout",
-  "r_head_hurt",
-  "r_uarm_b",
-  "r_farm_b",
-  "r_uarm_f",
-  "r_farm_f",
-  "r_khopesh",
-  "r_maul",
-  "r_shield"
- ],
- "scout": [
+ "trader": [
   "r_thigh",
   "r_shin",
   "r_torso",

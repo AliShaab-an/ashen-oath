@@ -8,8 +8,8 @@
     "maxLevel": 5
   },
   "ash": {
-    "name": "Ash Strike",
-    "desc": "Unleash the curse when the Ash meter is full: a big burst around you.",
+    "name": "Lion's Strike",
+    "desc": "Full Resolve: time slows and a white cut crosses the screen. Foes in reach are cut in two; bosses take heavy damage.",
     "usesAsh": true,
     "cooldownMs": 0,
     "damage": 4,
@@ -36,8 +36,8 @@
     ]
   },
   "bolt": {
-    "name": "Ember Bolt",
-    "desc": "Hurl a bolt of ember fire straight ahead.",
+    "name": "Spear Volley",
+    "desc": "Throw a burst of spears straight ahead.",
     "cooldownMs": 2200,
     "damage": 2,
     "perLevel": 0.5,
@@ -63,10 +63,9 @@
     ]
   },
   "veil": {
-    "name": "Sand Veil",
-    "desc": "A whirl of sand shields you: blocks every hit and sends projectiles back.",
+    "name": "War Cry",
+    "desc": "A shout that staggers nearby foes and knocks arrows away.",
     "cooldownMs": 9000,
-    "durationMs": 1400,
     "perLevelMs": 250,
     "cost": {
       "gold": 450,
@@ -87,6 +86,8 @@
         "gold": 850,
         "shards": 2
       }
-    ]
+    ],
+    "radius": 70,
+    "stunMs": 1100
   }
 }

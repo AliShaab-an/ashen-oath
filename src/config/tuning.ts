@@ -104,6 +104,8 @@ export const T = {
   // ---------------------------------------------------------------- Ash meter / Ash Strike
   ashPerHit: 6,
   ashPerKill: 14,
+  /** Resolve per second while holding your ground with a foe close by. */
+  resolveStandPerSec: 4,
   ashRadius: 76,
   ashDamage: 4,
   ashKnockback: 320,

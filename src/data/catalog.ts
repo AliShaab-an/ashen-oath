@@ -26,7 +26,7 @@ export const RAKAN_RAMPS: Record<'cloak' | 'scarf' | 'leather', Ramp> = {
 
 // ------------------------------------------------------------------ armors
 
-export type ArmorStat = 'health' | 'speed' | 'armor' | 'ash' | 'ability' | 'gold' | 'dash';
+export type ArmorStat = 'health' | 'speed' | 'armor' | 'resolve' | 'ability' | 'gold' | 'dash';
 
 export interface ArmorDef {
   id: string;
@@ -54,7 +54,7 @@ export const STAT_LABEL: Record<ArmorStat, (v: number) => string> = {
   health: (v) => `+${v} max health`,
   speed: (v) => `+${v}% run and dash speed`,
   armor: (v) => `${v}% less damage taken`,
-  ash: (v) => `+${v}% Ash meter gain`,
+  resolve: (v) => `+${v}% Resolve meter gain`,
   ability: (v) => `+${v}% ability damage`,
   gold: (v) => `+${v}% gold`,
   dash: (v) => `+${v}% faster dash recharge`,
@@ -68,6 +68,7 @@ export interface VersionDef {
   id: string;
   weapon: string;
   name: string;
+  short?: string;
   desc: string;
   effect: VariantEffect;
   /** Tint for the weapon icon and projectiles. */
@@ -86,7 +87,7 @@ export interface AbilityDef {
   id: string;
   name: string;
   desc: string;
-  /** Ash Strike: fired by a full Ash meter instead of a cooldown. */
+  /** Lion's Strike: fired by a full Resolve meter instead of a cooldown. */
   usesAsh?: boolean;
   cooldownMs: number;
   damage?: number;
@@ -94,6 +95,8 @@ export interface AbilityDef {
   radius?: number;
   speed?: number;
   durationMs?: number;
+  /** War Cry: how long foes stay staggered. */
+  stunMs?: number;
   perLevelMs?: number;
   cost: Cost;
   upgrade: Cost[];

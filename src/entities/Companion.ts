@@ -11,16 +11,14 @@ export interface CompanionWorld {
   liveEnemies(): Enemy[];
   /** A companion's hit on an enemy (goes through the parry bonus, fills ash a little). */
   companionHit(e: Enemy, damage: number, fromX: number): void;
-  /** Ember Wisp shot. */
-  companionShot(x: number, y: number, tx: number, ty: number, damage: number): void;
   burst(kind: 'dust' | 'embers' | 'sand', x: number, y: number, n: number): void;
 }
 
 /**
  * Companions follow Rakan and help:
  *  - Desert Falcon circles above and dives at the nearest foe;
- *  - Ember Wisp floats at his shoulder and shoots small embers;
- *  - Sand Scarab scuttles behind him and gathers gold from further away (GameScene reads magnetRadius).
+ *  - Saluki Hound runs along the ground behind him and leaps at the nearest foe;
+ *  - Desert Fox trots behind him and gathers gold from further away (GameScene reads magnetRadius).
  */
 export class Companion extends Phaser.GameObjects.Sprite {
   private nextAct = 0;
@@ -37,12 +35,17 @@ export class Companion extends Phaser.GameObjects.Sprite {
     const p = cw.player;
     super(scene, p.x, p.y - 30, 'companions', Companion.baseFrame(def.id));
     scene.add.existing(this);
-    this.setDepth(def.id === 'scarab' ? DEPTH.player - 1 : DEPTH.player + 2);
+    this.setDepth(Companion.onGround(def.id) ? DEPTH.player - 1 : DEPTH.player + 2);
     this.nextAct = cw.now + 1200;
   }
 
   private static baseFrame(id: string): number {
-    return id === 'falcon' ? 0 : id === 'wisp' ? 2 : id === 'sprite' ? 6 : 4;
+    return id === 'falcon' ? 0 : id === 'saluki' ? 2 : 6;
+  }
+
+  /** The hound and the fox walk on the floor; only the falcon flies. */
+  private static onGround(id: string): boolean {
+    return id !== 'falcon';
   }
 
   get cooldown(): number {
@@ -51,34 +54,47 @@ export class Companion extends Phaser.GameObjects.Sprite {
   get damage(): number {
     return (this.def.damage ?? 1) + (this.def.perLevel ?? 0) * (this.level - 1);
   }
-  /** Sand Scarab: gold within this distance flies to Rakan. */
+  /** Desert Fox: gold within this distance flies to Rakan. */
   get magnetRadius(): number {
-    return this.def.id === 'scarab' || this.def.id === 'sprite' ? (this.def.radius ?? 90) + (this.def.perLevelRadius ?? 0) * (this.level - 1) : 0;
+    return this.def.id === 'fox' ? (this.def.radius ?? 90) + (this.def.perLevelRadius ?? 0) * (this.level - 1) : 0;
   }
-  /** Sand Scarab: chance that a slain foe drops extra gold. */
+  /** Desert Fox: chance that a slain foe drops extra gold. */
   get findChance(): number {
-    return this.def.id === 'scarab' || this.def.id === 'sprite' ? (this.def.findChance ?? 0) + (this.def.perLevelChance ?? 0) * (this.level - 1) : 0;
+    return this.def.id === 'fox' ? (this.def.findChance ?? 0) + (this.def.perLevelChance ?? 0) * (this.level - 1) : 0;
   }
 
   /** Snap next to Rakan (respawn / level start). */
   home(): void {
     const p = this.cw.player;
     this.dive = null;
-    this.setPosition(p.x - p.facing * 14, p.y - (this.def.id === 'scarab' ? 0 : 32));
+    this.setPosition(p.x - p.facing * 14, Companion.onGround(this.def.id) ? p.arcade.bottom : p.y - 32);
   }
 
   tick(dt: number): void {
     const now = this.cw.now;
     const p = this.cw.player;
     const base = Companion.baseFrame(this.def.id);
-    this.setFrame(base + (Math.floor(now / (this.def.id === 'scarab' ? 120 : 160)) % 2));
+    this.setFrame(base + (Math.floor(now / (Companion.onGround(this.def.id) ? 120 : 160)) % 2));
     this.setVisible(!p.dead);
-    if (this.def.id === 'scarab') {
-      // scuttle along the floor behind Rakan
-      const tx = p.x - p.facing * 16;
-      this.x += Phaser.Math.Clamp(tx - this.x, -160 * dt, 160 * dt);
+    if (Companion.onGround(this.def.id)) {
+      this.setOrigin(0.5, 1);
+      if (this.dive) {
+        this.updateDive(dt);
+        return;
+      }
+      // trot along the floor behind Rakan
+      const tx = p.x - p.facing * 18;
+      this.x += Phaser.Math.Clamp(tx - this.x, -190 * dt, 190 * dt);
       this.y += (p.arcade.bottom - this.y) * Math.min(1, dt * 12);
-      this.setOrigin(0.5, 1).setFlipX(tx < this.x ? true : p.facing < 0);
+      this.setFlipX(Math.abs(tx - this.x) < 2 ? p.facing < 0 : tx < this.x);
+      if (this.def.id === 'saluki' && now >= this.nextAct && !p.dead) {
+        const target = this.nearest(this.def.range ?? 130);
+        if (target) {
+          this.nextAct = now + this.cooldown;
+          this.dive = { target, back: false };
+          sfx('screech');
+        }
+      }
       return;
     }
     if (this.dive) {
@@ -93,18 +109,12 @@ export class Companion extends Phaser.GameObjects.Sprite {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.setFlipX(p.facing < 0);
-    if (this.def.id === 'sprite') return; // the Palm Sprite only gathers gold (GameScene reads magnetRadius)
     if (now < this.nextAct || p.dead) return;
     const target = this.nearest(this.def.id === 'falcon' ? 150 : (this.def.range ?? 140));
     if (!target) return;
     this.nextAct = now + this.cooldown;
-    if (this.def.id === 'falcon') {
-      this.dive = { target, back: false };
-      sfx('screech');
-    } else {
-      const c = target.arcade.center;
-      this.cw.companionShot(this.x, this.y, c.x, c.y, this.damage);
-    }
+    this.dive = { target, back: false };
+    sfx('screech');
   }
 
   private nearest(range: number): Enemy | undefined {
@@ -132,7 +142,7 @@ export class Companion extends Phaser.GameObjects.Sprite {
     const dist = Phaser.Math.Distance.Between(this.x, this.y, goal.x, goal.y);
     if (!d.back && d.target.alive && dist < 10) {
       this.cw.companionHit(d.target, this.damage, this.x);
-      this.cw.burst('embers', this.x, this.y, 6);
+      this.cw.burst(this.def.id === 'falcon' ? 'sand' : 'dust', this.x, this.y, 6);
       d.back = true;
     } else if (!d.back && !d.target.alive) d.back = true;
     else if (d.back && dist < 12) this.dive = null;

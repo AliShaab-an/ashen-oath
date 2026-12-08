@@ -5,7 +5,7 @@ import { Debug } from '../core/Debug';
 import { DEPTH, GAME_H, GAME_W, RENDER, TILE } from '../core/depth';
 import { Feel } from '../core/Feel';
 import { Input } from '../core/Input';
-import { abilityDamage, armorMult, companion, effectOf, ensureSkin, rakanKey, version } from '../core/Loadout';
+import { abilityDamage, armorMult, companion, effectOf, ensureSkin, parryStunMult, rakanKey, version } from '../core/Loadout';
 import { achieve } from '../core/Achievements';
 import { save } from '../core/Save';
 import { playAmbience, playMusic, sfx } from '../core/Sfx';
@@ -17,6 +17,7 @@ import { BACKGROUNDS } from '../data/assets';
 import { createEnemy, type Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
+import { skinTextures } from '../hd/assets';
 import { HdLevel } from '../hd/HdLevel';
 import {
   Arrow,
@@ -98,7 +99,7 @@ export interface HudState {
   parry: number;
   special: number;
   specialName: string;
-  /** Ability slots: short label + recharge (Ash Strike: the meter). */
+  /** Ability slots: short label + recharge (Lion's Strike: the Resolve meter). */
   slots: { label: string; charge: number }[];
   veil: boolean;
 }
@@ -139,7 +140,7 @@ const KEY_HINTS: Record<string, [desktop: string, touch: string]> = {
   jump: ['[Space]', 'the jump button'],
   dash: ['[C]', 'the dash button'],
   parry: ['[V]', 'the shield button'],
-  ash: ['[F]', 'the flame button'],
+  ash: ['[F]', "the Lion's Strike button"],
   down: ['[Down]', 'the down arrow'],
   swap: ['[Q]', 'tap your weapon'],
 };
@@ -214,9 +215,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   private secretZones: { rect: Phaser.Geom.Rectangle; found: boolean; index: number }[] = [];
   private shards = 0;
   private companion?: Companion;
-  private emberShots: Phaser.GameObjects.Image[] = [];
-  private veilFx?: Phaser.GameObjects.Particles.ParticleEmitter;
-  private veilRing?: Phaser.GameObjects.Arc;
   private damageTaken = 0;
   private exitZone?: Phaser.Geom.Rectangle;
   private exitLocked = false;
@@ -273,9 +271,6 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.secretZones = [];
     this.shards = 0;
     this.companion = undefined;
-    this.emberShots = [];
-    this.veilFx = undefined;
-    this.veilRing = undefined;
     this.damageTaken = 0;
     this.lastHealth = -1;
     this.wave = 0;
@@ -337,6 +332,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     makeTrapTextures(this);
     makeChestTexture(this);
     makeCompanionTextures(this);
+    skinTextures(this.textures); // companions are made here: point them at the HD art
     const prog = this.run ? null : save.level(this.level.id);
 
     // parallax: the painted backdrop, with the buried skyline of Ur-Saba slotted between its layers
@@ -1476,6 +1472,21 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     }
   }
 
+  private stand = 0;
+
+  /** Resolve also fills while Rakan holds his ground: still, on the floor, with a foe close by. */
+  private standGround(dt: number): void {
+    const p = this.player;
+    const still = !p.dead && p.arcade.blocked.down && Math.abs(p.arcade.velocity.x) < 8 && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'parry');
+    const near = still && this.enemies.some((e) => e.alive && Math.abs(e.x - p.x) < 90 && Math.abs(e.y - p.y) < 50);
+    if (!near) {
+      this.stand = 0;
+      return;
+    }
+    this.stand += dt;
+    if (this.stand > 0.5) this.addAsh(T.resolveStandPerSec * dt);
+  }
+
   ashReady(): boolean {
     return this.ash >= 100;
   }
@@ -1499,10 +1510,10 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private addAsh(n: number): void {
     if (this.ash >= 100) return;
-    this.ash = Math.min(100, this.ash + n * armorMult('ash'));
+    this.ash = Math.min(100, this.ash + n * armorMult('resolve'));
     if (this.ash >= 100) {
       sfx('ashReady');
-      this.toast(services.platform.isMobile() || wantsTouch() ? 'ASH STRIKE READY' : 'ASH STRIKE READY  [F]');
+      this.toast(services.platform.isMobile() || wantsTouch() ? "LION'S STRIKE READY" : "LION'S STRIKE READY  [F]");
     }
     this.emitHud();
   }
@@ -1697,35 +1708,38 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   // ------------------------------------------------------------------ abilities
 
-  emberBolt(x: number, y: number, facing: 1 | -1, damage: number, speed: number): void {
-    const bolt = this.add.image(x, y, 'glow').setTint(0xff6e28).setBlendMode(Phaser.BlendModes.ADD).setScale(0.35, 0.22).setDepth(DEPTH.projectiles);
-    bolt.setData({ vx: facing * speed, vy: 0, damage, born: this.now, kind: 'bolt' });
-    this.emberShots.push(bolt);
-    this.feel.burst('embers', x, y, 8);
-    sfx('burn');
+  /** Spear Volley: a burst of throwing spears that fan out a little. Uses no ammo and is not picked up again. */
+  spearVolley(x: number, y: number, facing: 1 | -1, damage: number, speed: number): void {
+    for (const ang of [-0.13, 0, 0.13]) {
+      const j = new Javelin(this, x, y, facing, damage, this.now);
+      this.javelins.add(j);
+      const b = j.body as Phaser.Physics.Arcade.Body;
+      b.setAllowGravity(false);
+      b.setVelocity(Math.cos(ang) * speed * facing, Math.sin(ang) * speed);
+      j.special = true;
+      j.pierce = 1;
+    }
+    this.feel.burst('dust', x, y, 6);
+    sfx('throw');
   }
 
-  sandVeil(ms: number): void {
-    const p = this.player;
-    this.veilRing?.destroy();
-    this.veilFx?.destroy();
-    this.veilRing = this.add.circle(p.x, p.y - 14, 20, 0xe0b070, 0.12).setStrokeStyle(1.5, 0xffe0a0, 0.8).setDepth(DEPTH.player + 1);
-    this.veilFx = this.add.particles(0, 0, 'particles', {
-      frame: [0, 1, 7],
-      emitZone: { type: 'edge', source: new Phaser.Geom.Circle(0, 0, 20), quantity: 24 } as Phaser.Types.GameObjects.Particles.EmitZoneData,
-      lifespan: 300,
-      speed: { min: 10, max: 30 },
-      frequency: 25,
-      alpha: { start: 0.9, end: 0 },
-    });
-    this.veilFx.setDepth(DEPTH.player + 1);
-    sfx('dodge');
-    this.time.delayedCall(ms, () => {
-      this.veilRing?.destroy();
-      this.veilFx?.destroy();
-      this.veilRing = undefined;
-      this.veilFx = undefined;
-    });
+  /** War Cry: a shout that staggers every foe near Rakan (bosses for half as long) and knocks arrows away. */
+  warCry(x: number, y: number, radius: number, stunMs: number): void {
+    const ring = this.add.circle(x, y, 8, 0xfff0c0, 0.16).setStrokeStyle(2, 0xfff0c0, 0.9).setDepth(DEPTH.fx);
+    this.tweens.add({ targets: ring, scale: radius / 8, alpha: 0, duration: 380, ease: 'Cubic.out', onComplete: () => ring.destroy() });
+    this.feel.shake(T.shakeHeavy * 0.6, 220);
+    sfx('screech');
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const b = e.arcade;
+      if (Phaser.Math.Distance.Between(x, y, b.center.x, b.center.y) > radius + b.width / 2) continue;
+      e.stun(e.isBoss ? stunMs * 0.5 : stunMs);
+    }
+    for (const g of [this.arrows, this.fireballs]) {
+      for (const s of g.getChildren() as (Arrow | Fireball)[]) {
+        if (Phaser.Math.Distance.Between(x, y, s.x, s.y) < radius + 20) this.deflect(s, s.x > x ? 1 : -1);
+      }
+    }
   }
 
   // ------------------------------------------------------------------ companions
@@ -1754,61 +1768,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     sfx('hit');
   }
 
-  companionShot(x: number, y: number, tx: number, ty: number, damage: number): void {
-    const ang = Math.atan2(ty - y, tx - x);
-    const shot = this.add.image(x, y, 'glow').setTint(0xffc060).setBlendMode(Phaser.BlendModes.ADD).setScale(0.18).setDepth(DEPTH.projectiles);
-    shot.setData({ vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240, damage, born: this.now, kind: 'wisp' });
-    this.emberShots.push(shot);
-    sfx('throw');
-  }
-
   burst(kind: 'dust' | 'embers' | 'sand', x: number, y: number, n: number): void {
     this.feel.burst(kind, x, y, n);
-  }
-
-  /** Ember Bolts and wisp embers: fly straight, burst on walls, hit the first foe. */
-  private updateEmberShots(dt: number): void {
-    const cam = this.cameras.main;
-    this.emberShots = this.emberShots.filter((s) => {
-      if (!s.active) return false;
-      s.x += s.getData('vx') * dt;
-      s.y += s.getData('vy') * dt;
-      if (Math.random() < 0.5) this.feel.burst('embers', s.x, s.y, 1);
-      const r = new Phaser.Geom.Rectangle(s.x - 4, s.y - 4, 8, 8);
-      let hit = this.isSolidAt(s.x, s.y) || s.x < cam.scrollX - 32 || s.x > cam.scrollX + GAME_W + 32 || this.now - s.getData('born') > 2500;
-      if (!hit) {
-        for (const e of this.enemies) {
-          if (!e.alive) continue;
-          const b = e.arcade;
-          if (!Phaser.Geom.Intersects.RectangleToRectangle(r, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height))) continue;
-          const bolt = s.getData('kind') === 'bolt';
-          if (bolt) {
-            const hp = e.hp;
-            const bonus = e.bonusDamage(s.getData('damage'));
-            if (bonus.crit) this.critFx(s.x, s.y);
-            const killed = e.takeHit(bonus.damage, s.x - Math.sign(s.getData('vx')) * 10, 140, 60, false);
-            if (e.hp < hp) this.addAsh(T.ashPerHit);
-            if (e.alive) e.ignite(this.now);
-            this.feel.impact(killed ? 'kill' : 'light');
-            sfx('burn');
-          } else this.companionHit(e, s.getData('damage'), s.x);
-          hit = true;
-          break;
-        }
-        for (const pot of this.pots) {
-          if (!hit && !pot.broken && Phaser.Geom.Intersects.RectangleToRectangle(r, pot.bounds())) {
-            this.breakPot(pot);
-            hit = true;
-          }
-        }
-      }
-      if (hit) {
-        this.feel.burst('embers', s.x, s.y, 8);
-        s.destroy();
-        return false;
-      }
-      return true;
-    });
   }
 
   /** Sends a projectile back (parry or swing). Falling embers just burst. */
@@ -1849,7 +1810,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     const p = this.player;
     if (!p.parrying) return;
     p.parrySuccess(e.x);
-    e.stun(e.isBoss ? T.parryBossStunMs : T.parryStunMs);
+    e.stun((e.isBoss ? T.parryBossStunMs : T.parryStunMs) * parryStunMult());
     this.countParry();
     this.parryFx((p.x + e.x) / 2, p.y - 16, p.facing);
     this.addAsh(T.ashPerHit * 2);
@@ -2250,7 +2211,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     });
   }
 
-  /** Death screen choice: Rise Again (rewarded ad). Story: checkpoint, no gold lost, full Ash.
+  /** Death screen choice: Rise Again (rewarded ad). Story: checkpoint, no gold lost, full Resolve.
    *  Trial: the run goes on from the room's start (once per run). */
   async riseAgain(): Promise<void> {
     if (this.reviveUsed) return;
@@ -2303,12 +2264,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.controls.update(this.now);
 
     this.player.tick(dt);
+    this.standGround(dt);
     this.companion?.tick(dt);
-    this.updateEmberShots(dt);
-    if (this.veilRing) {
-      this.veilRing.setPosition(this.player.x, this.player.y - 14);
-      this.veilFx?.setPosition(this.player.x, this.player.y - 14);
-    }
     for (const e of this.enemies) {
       e.tick();
       e.fadeCorpse(this.now);
@@ -2873,7 +2830,7 @@ ${caption}`);
     const x = p.x + p.facing * 8;
     const y = p.y - 19;
     const full = this.ash >= 100;
-    // the old curse no longer glows on his arm: the glow and embers show only when the Ash meter is full (the Ash Strike is ready)
+    // the old curse no longer glows on his arm: the glow and embers show only when the Resolve meter is full (Lion's Strike is ready)
     this.armGlow.setPosition(x, y).setVisible(!p.dead && full);
     this.armGlow.setAlpha(0.5 + Math.sin(this.now / 90) * 0.08).setScale(0.8);
     this.armEmbers.setPosition(x, y);
@@ -2945,6 +2902,7 @@ ${caption}`);
     prog.chests = [...new Set([...prog.chests, ...chestsRun])];
     prog.secrets = [...new Set([...prog.secrets, ...secretsRun])];
     prog.bestTime = Math.min(prog.bestTime ?? Infinity, Math.floor(this.now));
+    if (this.levelIndex === 9) save.data.shieldSold = true; // the end of World 1: the shield is sold (a cutscene later)
     save.data.unlocked = Math.max(save.data.unlocked, Math.min(ALL_LEVELS.length - 1, this.levelIndex + 1));
     save.data.gold += this.gold;
     save.data.shards += this.shards;

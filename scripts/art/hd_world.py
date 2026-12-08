@@ -590,7 +590,7 @@ def ash_bg(_):
 
 
 def ash_fill(_):
-    return (f'<defs><linearGradient id="af" x1="0" x2="1"><stop offset="0" stop-color="#C83A1A"/><stop offset="1" stop-color="#FFB040"/></linearGradient></defs>'
+    return (f'<defs><linearGradient id="af" x1="0" x2="1"><stop offset="0" stop-color="#E0A030"/><stop offset="1" stop-color="#FFF4D0"/></linearGradient></defs>'
             f'<rect x="0" y="0" width="60" height="6" rx="2.6" fill="url(#af)"/><rect x="1" y="0.8" width="58" height="1.4" rx="0.7" fill="#FFE6A0" opacity="0.8"/>')
 
 
@@ -762,8 +762,8 @@ def ash_fx(i):
     f = (i + 1) / 8
     r = 10 + f * 52
     return (f'<circle cx="64" cy="64" r="{r:.1f}" fill="none" stroke="{INK}" stroke-width="{12 * (1 - f) + 3:.1f}" opacity="{1 - f * 0.7:.2f}"/>'
-            f'<circle cx="64" cy="64" r="{r:.1f}" fill="none" stroke="{EMBER}" stroke-width="{9 * (1 - f) + 1.6:.1f}" opacity="{1 - f * 0.7:.2f}"/>'
-            f'<circle cx="64" cy="64" r="{r:.1f}" fill="none" stroke="{EMBER_HI}" stroke-width="{3 * (1 - f) + 0.6:.1f}" opacity="{1 - f * 0.7:.2f}"/>')
+            f'<circle cx="64" cy="64" r="{r:.1f}" fill="none" stroke="#F2C440" stroke-width="{9 * (1 - f) + 1.6:.1f}" opacity="{1 - f * 0.7:.2f}"/>'
+            f'<circle cx="64" cy="64" r="{r:.1f}" fill="none" stroke="#FFF6E0" stroke-width="{3 * (1 - f) + 0.6:.1f}" opacity="{1 - f * 0.7:.2f}"/>')
 
 
 def chip(_):
@@ -780,23 +780,28 @@ def companion(i):
                 + s('M1,5.6 Q2,3.6 6,3.6 Q9,3.4 10,4.8 L11.6,5.4 L10,6 Q8,7.4 5,7.2 Q2,7 1,5.6 Z', 'wood', 'M1,6 H12 V8 H1 Z', '', sw=1.4)
                 + s('M7.4,3.8 Q9.6,3.6 10,5.4 L8,5.8 Z', 'cream', '', '', sw=0.8) + f'<circle cx="8.6" cy="4.6" r="0.5" fill="{INK}"/>'
                 + s('M10.4,4.8 L11.8,5.4 L10.4,5.8 Z', 'gold', '', '', sw=0.6))
-    if kind == 'wisp':
-        h = 1.2 if f else 0
-        return (f'<circle cx="6" cy="5.4" r="4.6" fill="{EMBER}" opacity="0.25"/>'
-                + s(f'M3,8.6 Q2.4,5.4 4.2,4 Q4.6,{1.6 + h} 6,{0.6 + h} Q7.4,{1.6 + h} 7.8,4 Q9.6,5.4 9,8.6 Z', 'flame', '', '', sw=1.2)
-                + f'<path d="M4.6,8.4 Q4.4,6.4 6,5.4 Q7.6,6.4 7.4,8.4 Z" fill="{EMBER_HI}"/>'
-                + f'<circle cx="5" cy="6.6" r="0.6" fill="{INK}"/><circle cx="7" cy="6.6" r="0.6" fill="{INK}"/>')
-    if kind == 'scarab':
-        ly = 8.4 if f == 0 else 9.2
-        legs = ''.join(ln([(x, 7), (x + (0.8 if f else -0.8), ly)], INK, 0.6) for x in (3.6, 6, 8.4))
-        return (legs + s('M2,6 Q2,2.6 6,2.6 Q10,2.6 10,6 Q10,8 6,8 Q2,8 2,6 Z', 'slate', 'M6,2 H11 V9 H6 Z',
-                         ln([(6, 2.8), (6, 7.8)], INK, 0.6) + f'<path d="M3.4,4 Q4.6,3.2 5.4,3.6" stroke="#5AB4A8" stroke-width="0.6" fill="none"/>', sw=1.3)
-                + s('M9.6,4.4 Q11.4,4.6 11.2,6 Q10.6,7 9.6,6.6 Z', 'gold', '', '', sw=0.8))
-    lift = 0.8 if f else 0
-    return (s(f'M0.6,{3.4 + lift} Q2,{1.6 + lift} 4.4,{3.6 + lift} Q2.6,{5 + lift} 0.6,{3.4 + lift} Z', 'moss', '', '', sw=1)
-            + s(f'M11.4,{3.4 + lift} Q10,{1.6 + lift} 7.6,{3.6 + lift} Q9.4,{5 + lift} 11.4,{3.4 + lift} Z', 'moss', '', '', sw=1)
-            + s('M4.4,8 Q4,4.6 6,3.6 Q8,4.6 7.6,8 Z', 'gold', 'M6.4,3 H8 V8.4 H6.4 Z', f'<circle cx="5.3" cy="5.6" r="0.5" fill="{INK}"/><circle cx="6.7" cy="5.6" r="0.5" fill="{INK}"/>', sw=1.1)
-            + s('M5.6,3.8 Q5.4,1.6 6.4,0.6 Q6.8,2 6.4,3.8 Z', 'moss', '', '', sw=0.8))
+    if kind == 'wisp':  # the Saluki hound (this slot was the Ember Wisp)
+        d = 0.9 if f else -0.9
+        legs = ''.join(ln([(x, 6), (x + dx * d, 9.2)], INK, 1.5) + ln([(x, 6), (x + dx * d, 9.2)], C['sand'][1], 0.7)
+                       for x, dx in ((3.2, 1), (4.4, -1), (7.2, -1), (8.4, 1)))
+        return (legs
+                + ln([(2.6, 4.6), (1.4, 3.8), (1.0, 2.2)], INK, 1.5) + ln([(2.6, 4.6), (1.4, 3.8), (1.0, 2.2)], C['sand'][0], 0.8)
+                + s('M2,5 Q2.4,3.4 5,3.4 Q7.4,3.2 8.6,3.8 L9.4,2.4 Q10.2,2.2 10.8,2.8 L11.8,3.8 L11,4.6 L9.6,4.8 Q9,6.2 8,6.3 H3.6 Q2.2,6.3 2,5 Z',
+                    'sand', 'M2,5.2 H10 V7 H2 Z', ln([(5.4, 3.8), (5.2, 5.6)], C['sand'][1], 0.5), sw=1.2)
+                + s('M9.2,2.6 Q8.8,1 9.8,0.6 Q10.4,1.8 10.2,2.8 Z', 'wood', '', '', sw=0.8)
+                + f'<circle cx="10.2" cy="3.4" r="0.45" fill="{INK}"/><circle cx="11.7" cy="3.8" r="0.4" fill="{INK}"/>')
+    if kind == 'scarab':  # unused slot (the Sand Scarab was retired)
+        return ''
+    # the Desert Fox (this slot was the Palm Sprite)
+    d = 0.7 if f else -0.7
+    legs = ''.join(ln([(x, 6.4), (x + dx * d, 9)], INK, 1.5) + ln([(x, 6.4), (x + dx * d, 9)], C['leather'][0], 0.7) for x, dx in ((3.6, 1), (5, -1), (7.2, -1), (8.4, 1)))
+    return (legs
+            + s('M2.6,5 Q0.4,5.4 0.4,3 Q0.8,1.4 2.4,2.6 Q3.6,3.6 3.4,5 Z', 'rust', '', '', sw=1.1)
+            + s('M0.4,3 Q0.8,1.4 1.6,2 Q1.2,3 0.4,3 Z', 'cream', '', '', sw=0.6)
+            + s('M2.6,5 Q2.6,3.4 5,3.4 Q7.6,3.2 8.6,4 L9.6,2.6 Q10.2,2.4 10.6,3.2 L11.8,4.4 L10.8,5.2 L9.2,5.2 Q8.6,6.6 7.6,6.6 H4 Q2.6,6.6 2.6,5 Z',
+                'rust', 'M2.6,5.4 H10 V7 H2.6 Z', f'<path d="M8.4,5 Q9.8,5.4 10.6,4.8 L10.8,5.2 L9.2,5.2 Z" fill="{C["cream"][0]}"/>', sw=1.2)
+            + s('M8.6,3.4 Q8.4,1.2 9.6,0.6 Q10.2,1.8 9.8,3.2 Z', 'rust', '', '', sw=0.9)
+            + f'<circle cx="10" cy="3.7" r="0.45" fill="{INK}"/><circle cx="11.7" cy="4.3" r="0.42" fill="{INK}"/>')
 
 
 def chain_tile():
