@@ -1269,6 +1269,26 @@
   "w": 16,
   "h": 32
  },
+ "__ladder_tomb": {
+  "file": "tile_ladder_tomb",
+  "w": 64,
+  "h": 64
+ },
+ "__ladder_desert": {
+  "file": "tile_ladder_desert",
+  "w": 64,
+  "h": 64
+ },
+ "__ladder_valley": {
+  "file": "tile_ladder_valley",
+  "w": 64,
+  "h": 64
+ },
+ "__ladder_valley_in": {
+  "file": "tile_ladder_valley_in",
+  "w": 64,
+  "h": 64
+ },
  "chip": {
   "file": "s_chip",
   "k": 4,

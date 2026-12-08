@@ -822,6 +822,24 @@ def chain_tile():
             '</svg>')
 
 
+def ladder_tile(wood: str, shade_extra: str = '') -> str:
+    """One 16 x 16 world-px piece of a ladder (two rails, two rungs), seamless when tiled up a column.
+    Ink outline, one shade tone, the theme's wood."""
+    rungs = ''.join(s(f'M4.2,{y - 1.2} H11.8 V{y + 1.2} H4.2 Z', wood, f'M4.2,{y + 0.1} H11.8 V{y + 1.2} H4.2 Z', '', sw=1.5) for y in (4, 12))
+    rails = ''.join(s(f'M{x0},-3 H{x0 + 2.6} V19 H{x0} Z', wood, f'M{x0 + 1.5},-3 H{x0 + 2.6} V19 H{x0 + 1.5} Z', '', sw=1.7) for x0 in (2.6, 10.8))
+    knots = ''.join(f'<circle cx="{x}" cy="{y}" r="0.55" fill="{INK}"/>' for x in (3.9, 12.1) for y in (4, 12))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g transform="scale(4)">'
+            + rungs + rails + knots + shade_extra + '</g></svg>')
+
+
+LADDER_THEMES = {
+    'tomb': ('rust', ''),
+    'desert': ('sand', ''.join(f'<path d="M2.6,{y} H5.2 M10.8,{y} H13.4" stroke="{INK}" stroke-width="2.4"/><path d="M2.6,{y} H5.2 M10.8,{y} H13.4" stroke="{C["cream"][0]}" stroke-width="1"/>' for y in (3, 11))),
+    'valley': ('wood', ''),
+    'valley_in': ('leather', ''),
+}
+
+
 def world():
     terrain('desert')
     terrain('valley')
@@ -844,6 +862,9 @@ def world():
     SHEETS['__sandtile'] = {'file': 'tile_trap_sand', 'w': 64, 'h': 64}
     (OUT / 'tile_trap_chain.svg').write_text(chain_tile(), encoding='utf-8')
     SHEETS['__chaintile'] = {'file': 'tile_trap_chain', 'w': 16, 'h': 32}
+    for name, (col, extra) in LADDER_THEMES.items():
+        (OUT / f'tile_ladder_{name}.svg').write_text(ladder_tile(col, extra), encoding='utf-8')
+        SHEETS[f'__ladder_{name}'] = {'file': f'tile_ladder_{name}', 'w': 64, 'h': 64}
     sheet('chip', 4, 2, 1, chip)
     sheet('companions', 12, 10, 8, companion)
     import hd_desert  # noqa: E402  (Stage 2B: desert decor, lever, gate)

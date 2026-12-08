@@ -49,6 +49,7 @@ class Map:
         self.chest_range = (8, 14)
         self.guard_kind = 'sand_husk'
         self.fly_kind: str | None = 'tomb_bat'
+        self.ladders: list[tuple[int, int, int]] = []  # (column, top floor row, bottom floor row)
 
     # ------------------------------------------------------------------ cells
     def line(self, c: int, r: int, mat: int) -> None:
@@ -90,6 +91,14 @@ class Map:
             self.g[row][c] = mat
 
     # ------------------------------------------------------------------ objects
+    def ladder(self, x: int, top: int, bottom: int) -> None:
+        """A ladder in column `x` from the floor whose surface row is `bottom` up to the floor whose surface row is
+        `top` (rows count as for chests: a floor row is the first solid row, Rakan's feet stand in row-1). The
+        column between must be open (wooden planks are fine). The game rectangle runs one tile above the top floor."""
+        assert top < bottom
+        self.ladders.append((x, top, bottom))
+        self.objects.append({'type': 'ladder', 'tx': x, 'row': top - 1, 'w': 1, 'h': bottom - top + 1, 'props': {}})
+
     def obj(self, kind: str, x: int, row: int, w: int = 0, h: int = 0, **props) -> None:
         self.objects.append({'type': kind, 'tx': x, 'row': row, 'w': w, 'h': h, 'props': props})
 
@@ -217,6 +226,18 @@ class Map:
                     rr += 1
                 if self.floor(cc, rr) and rr > r:
                     out.append((cc, rr))
+            # ladders: from a floor beside one onto it, along its column, and off it again
+            for (lc, lt, lb) in self.ladders:
+                cells = [(lc, r) for r in range(lt - 1, lb)]
+                if node in cells:
+                    out.extend(x for x in cells if x != node)
+                    for dc in range(-2, 3):
+                        for dr in (-1, 0, 1):
+                            t = (lc + dc, node[1] + dr)
+                            if t != node and self.floor(*t):
+                                out.append(t)
+                elif abs(c - lc) <= 1 and lt - 1 <= r <= lb - 1 and self.floor(c, r):
+                    out.append((lc, r))
             edges[node] = out
             for n in out:
                 if n not in seen:
@@ -273,6 +294,12 @@ class Map:
                 for c in range(o['tx'], o['tx'] + o['w']):
                     self.hazard.add((c, o['row'] - 1))
         start = (spawn['tx'], spawn['row'] - 1)
+        for (lc, lt, lb) in self.ladders:
+            bad = [r for r in range(lt - 1, lb) if not self.free(lc, r)]
+            if bad:
+                errs.append(f'ladder at x={lc} rows {lt}-{lb} is blocked at row {bad[0]}')
+            elif not self.floor(lc, lt - 1) and not any(self.floor(lc + d, lt - 1) for d in (-2, -1, 1, 2)):
+                errs.append(f'ladder at x={lc} has no floor to step onto at its top (row {lt})')
         for o in self.objects:  # sand pit cells walk like floor
             if o['type'] == 'crumble':
                 for c in range(o['tx'], o['tx'] + o['w']):

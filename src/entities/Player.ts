@@ -53,9 +53,11 @@ export interface World {
   isSolidAt(x: number, y: number): boolean;
   onPlayerDeath(): void;
   toast(text: string): void;
+  /** The ladder (a world-space rectangle, one tile wide) whose column is near x and that spans y, if any. */
+  ladderAt(x: number, y: number): Phaser.Geom.Rectangle | null;
 }
 
-export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'hang' | 'climb' | 'special' | 'cast' | 'ash' | 'hurt' | 'dead';
+export type PlayerMode = 'move' | 'attack' | 'plunge' | 'dash' | 'parry' | 'hang' | 'climb' | 'ladder' | 'special' | 'cast' | 'ash' | 'hurt' | 'dead';
 type Phase = 'startup' | 'active' | 'recovery';
 
 const BODY_W = 12;
@@ -313,6 +315,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     if (this.mode === 'move' || this.mode === 'attack') {
       const inp = this.lvl.controls;
+      if (this.mode === 'move' && this.tryLadder(now)) return this.endTick(now);
       if (this.tryParry(now)) return this.endTick(now);
       if (inp.consume('swap', now, 120)) this.swapWeapon();
       if (inp.consume('ability1', now, 150)) this.useAbility(0, now);
@@ -342,6 +345,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         break;
       case 'climb':
         this.updateClimb(now);
+        break;
+      case 'ladder':
+        this.updateLadder(now);
         break;
       case 'ash':
         this.updateAsh(now, dt);
@@ -435,6 +441,104 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       sfx('jump2');
     }
     return true;
+  }
+
+  // ------------------------------------------------------------------ ladder
+
+  private ladder: Phaser.Geom.Rectangle | null = null;
+  /** distance climbed (drives the climbing pose: hands and feet alternate) */
+  climbPhase = 0;
+  private ladderOff = 0;
+
+  /** UP next to a ladder grabs it; DOWN on the top of one climbs down onto it. */
+  private tryLadder(now: number): boolean {
+    const inp = this.lvl.controls;
+    if (this.inSand || (!inp.down.up && !inp.down.down) || now - this.ladderOff < 220) return false;
+    const b = this.arcade;
+    const feet = b.bottom;
+    let lad: Phaser.Geom.Rectangle | null = null;
+    // UP: grab a ladder the body overlaps (below its top floor, so UP on a ladder's top still jumps)
+    if (inp.down.up) {
+      lad = this.lvl.ladderAt(b.center.x, feet - 6);
+      if (lad && (feet < lad.y + 20 || feet > lad.bottom + 1)) lad = null;
+    }
+    // DOWN while standing on the top of a ladder: climb down onto it
+    if (!lad && inp.down.down && this.grounded) {
+      const l = this.lvl.ladderAt(b.center.x, feet + 6);
+      if (l && feet <= l.y + 18) lad = l;
+    }
+    if (!lad) return false;
+    this.ladder = lad;
+    this.mode = 'ladder';
+    this.atk = null;
+    this.queued = null;
+    this.airJumps = 0;
+    this.airDashes = 0;
+    this.airAttacks = 0;
+    inp.consume('jump', now, 300); // the UP press also counted as a jump
+    b.setAllowGravity(false);
+    b.checkCollision.none = true;
+    b.setVelocity(0, 0);
+    b.reset(lad.centerX, Math.min(feet, lad.bottom));
+    return true;
+  }
+
+  private leaveLadder(now: number, x: number, y: number): void {
+    const b = this.arcade;
+    this.mode = 'move';
+    this.ladder = null;
+    this.ladderOff = now;
+    b.setAllowGravity(true);
+    b.checkCollision.none = false;
+    b.reset(x, y);
+  }
+
+  private updateLadder(now: number): void {
+    const lad = this.ladder;
+    const inp = this.lvl.controls;
+    const b = this.arcade;
+    if (!lad) {
+      this.leaveLadder(now, this.x, this.y);
+      return;
+    }
+    // jump off (Space / Z, with a direction): up and away; no attacking or dashing while climbing
+    if (inp.consumeJumpOnly(now, 120)) {
+      const dir = inp.axisX();
+      this.leaveLadder(now, b.center.x + dir * 3, b.bottom);
+      b.setVelocity(dir * 150, -T.jumpVelocity * 0.85);
+      if (dir) this.face(dir);
+      this.lastGroundedAt = -1e9;
+      sfx('jump');
+      return;
+    }
+    const up = inp.down.up;
+    const down = inp.down.down;
+    const vy = up ? -62 : down ? 120 : 0; // down is a fast slide
+    b.setVelocity(0, vy);
+    if (vy !== 0) this.climbPhase += (Math.abs(vy) * 0.016) / 9;
+    if (down && vy > 100 && now > this.runDustAt) {
+      this.runDustAt = now + 140;
+      this.lvl.feel.burst('dust', b.center.x, b.bottom - 4, 1);
+    }
+    const bottom = lad.bottom;
+    const topFloor = lad.y + 16; // the feet height of the floor at the top
+    if (vy > 0 && b.bottom >= bottom - 1) {
+      this.leaveLadder(now, lad.centerX, bottom);
+      this.lastGroundedAt = now;
+      return;
+    }
+    if (vy < 0 && b.bottom <= topFloor + 1) {
+      this.leaveLadder(now, lad.centerX, topFloor);
+      this.lastGroundedAt = now;
+      return;
+    }
+    // stepping off sideways at the foot of the ladder
+    const dx = inp.axisX();
+    if (dx !== 0 && b.bottom >= bottom - 3 && !up) {
+      this.leaveLadder(now, lad.centerX + dx * 4, bottom);
+      this.face(dx);
+      this.lastGroundedAt = now;
+    }
   }
 
   // ------------------------------------------------------------------ ledge hang / climb
@@ -1064,6 +1168,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         return;
       case 'hurt':
         this.anim('rakan_hurt');
+        return;
+      case 'ladder':
+        this.showFrame('rakan_climb', 0);
         return;
       case 'ash': {
         const f = Math.min(5, Math.floor(((now - this.ashStart) / ASH_MS) * 6));

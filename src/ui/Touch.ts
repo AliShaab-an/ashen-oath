@@ -15,7 +15,7 @@ export const ICON = { left: 0, right: 1, down: 2, jump: 3, attack: 4, dash: 5, p
 const FILL = 0x0e101c;
 const FILL_A = 0.42;
 const RING = 0xe8dec4;
-const LIT = 0xff6e28;
+const LIT = 0xf2c440;
 
 interface Btn {
   action: Action;
@@ -61,6 +61,10 @@ export class TouchControls {
     this.add('left', L + 32, H - 32, 26, 6, ICON.left);
     this.add('right', L + 94, H - 32, 26, 6, ICON.right);
     this.add('down', L + 63, H - 86, 16, 8, ICON.down);
+    this.add('up', L + 63, H - 124, 16, 8, ICON.jump);
+    this.btns.get('up')!.visible = false;
+    this.btns.get('up')!.c.setVisible(false);
+    this.btns.get('up')!.icon.setVisible(false);
     this.add('jump', R - 34, H - 38, 28, 10, ICON.jump);
     this.add('attack', R - 96, H - 28, 24, 8, ICON.attack);
     this.add('dash', R - 100, H - 84, 17, 7, ICON.dash);
@@ -73,7 +77,7 @@ export class TouchControls {
     }
     // the move pad: anything left of this x (and below padTop) is left / right / down
     this.padSplit = L + 63;
-    this.padTop = H - 120;
+    this.padTop = H - 142;
 
     const sync = (): void => this.sync();
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -103,6 +107,8 @@ export class TouchControls {
   private hit(x: number, y: number): Action | null {
     // move pad: generous, the thumb never has to look for the arrows
     if (x < this.padSplit + 64 && y > this.padTop) {
+      const u = this.btns.get('up')!;
+      if (u.visible && Math.hypot(x - u.x, y - u.y) <= u.r + u.reach) return 'up';
       const d = this.btns.get('down')!;
       if (Math.hypot(x - d.x, y - d.y) <= d.r + d.reach) return 'down';
       if (y > d.y + d.r) return x < this.padSplit ? 'left' : 'right';
@@ -121,6 +127,17 @@ export class TouchControls {
   }
 
   private enabled = true;
+
+  /** The UP button (climb) is only there while a ladder is in reach. */
+  setLadder(near: boolean): void {
+    const b = this.btns.get('up');
+    if (!b) return;
+    b.visible = near;
+    if (!this.enabled) return;
+    b.c.setVisible(near);
+    b.icon.setVisible(near);
+    if (!near && this.held.has('up')) this.set('up', false);
+  }
 
   /** Hide the buttons (conversations) or bring them back. */
   setEnabled(on: boolean): void {
@@ -178,7 +195,7 @@ export class TouchControls {
       return;
     }
     if (weaponIcon) b.icon.setTexture('weapon_icons', weaponIcon.frame).setTint(weaponIcon.tint);
-    else b.icon.setTexture('ui_icons', /bolt/i.test(name) ? ICON.bolt : /veil/i.test(name) ? ICON.veil : ICON.ash);
+    else b.icon.setTexture('ui_icons', /bolt|volley/i.test(name) ? ICON.bolt : /veil|cry/i.test(name) ? ICON.veil : ICON.ash);
     const ready = charge >= 1;
     b.ready = ready;
     b.icon.setAlpha(ready ? 1 : 0.55);

@@ -152,6 +152,7 @@ export class HudScene extends Phaser.Scene {
     on('achievement', (a: { name: string; shards: number }) => this.showAchievement(a));
     on('talk', (lines: TalkLine[], id: string) => this.showTalk(game, lines, id));
     on('combo', (n: number) => this.showCombo(n));
+    on('ladder', (near: boolean) => this.touch?.setLadder(near));
     game.emitHud(true);
   }
 

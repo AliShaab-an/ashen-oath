@@ -252,7 +252,7 @@ moments get no new mechanics).
 | 3B-2 | Lion's Strike: slow motion, camera push-in, white slash, cut and crumble | **done 2026-12-08** (below) |
 | 3B-3 | New art: Arabian sword, mace and spear rig parts, outfit palettes, ability and weapon icons, hound and fox | **done 2026-12-08** (below) |
 | 4A | Cutscene system + Chronicles (Prologue, 2-9 gate pull) | **done 2026-12-08** (below) |
-| 4B | Ladders (tiles, climb state, builder and validator support, World 2 placement) | planned |
+| 4B | Ladders (tiles, climb state, builder and validator support, World 2 placement) | **done 2026-12-08** (below) |
 | 4C | Combat feel: death animations, difficulty curve and elites, Crossbowman and turrets, 3B leftovers | planned |
 | 5 | Rebuild World 1 as The Years of Light (Wells, Hill, Trench) with its cutscenes | planned |
 | later | World 2 text pass and the 2-9 gate-pull cutscene; Interlude; Worlds 3-7 | planned |
@@ -264,6 +264,13 @@ moments get no new mechanics).
 - **Prologue, The Chronicler** (about 40 s): night camp, Sefa with the Lantern and three young listeners (rig puppets in other outfits), the mentor's light swelling above the fire as she speaks of him. Plays before World 1 the first time (Menu, Level select and Loadout start levels through `cutscene/flow.ts`).
 - **2-9 gate pull** (about 17 s): the ram rushes the gate and shatters (sand and splinters), Rakan answers, grips the gate (the existing pull pose), slow motion, the camera pushes in, the gate shakes, the hinges burst, flash, it tears free (`tearGate` = state change only), then the existing carry / throw / bridge section. The old playable grip-and-mash (`Input.carry = 'pull'` meter, `presses` counting while pulling, the UP / stand-still prompt) is gone; `carry` stays only for the pose and the carry state.
 - Not in 4A: a Chronicles entry for cutscenes of unseen levels is shown as sealed; the mentor's voice line style (no portrait) is ready but only the Prologue uses it.
+
+### Step 4B (done): ladders
+- **Map data:** a `ladder` object (a rectangle one tile wide; the Tiled objects layer). **Art:** an ink-style tile per theme (`tile_ladder_<tomb|desert|valley|valley_in>.svg`, two rails and rungs; desert has rope lashings), tiled up the column by `GameScene` (`hd2___ladder_<theme>`).
+- **Climb state** (`Player` mode `ladder`): UP next to a ladder (below its top floor) grabs it, DOWN while standing on its top climbs down onto it; UP climbs (62 px/s), DOWN slides fast (120 px/s, with dust); Space / Z / touch-jump jumps off (with a direction); no attacking, dashing or parrying on a ladder; at the top the hero steps onto the floor, at the bottom he lands (or steps off sideways). Collisions are off while on the ladder, so it passes through wooden planks. `Input.consumeJumpOnly` tells a real jump from UP / W (which also jump). A climbing pose for Rakan's rig (`ladderPose`: hands and feet alternate with the distance climbed).
+- **Touch:** an UP button above DOWN, shown only while a ladder is in reach (`ladder` event from the level to the HUD). The ability buttons now pick the right icons for Spear Volley and War Cry, and their rings are gold.
+- **Builder and validator** (`scripts/levels/rooms.py`): `Map.ladder(x, top, bottom)` (floor rows, like chests); the reachability solver treats a ladder as vertical edges (floor beside it to its cells and along the column, and off it again) and checks that the column is open and has a floor to step onto at the top.
+- **World 2:** ladders up to the archer and pourer ledges in 2-3 (the cellar), 2-4 (two in the deep channels) and 2-5 (two on floor two): a second way up that skips the stairs of the ledge. World 1 gets ladders in its rebuild.
 
 ### Step 3B-1 (done): what changed
 - **Internal ids stayed** (so saves, rig parts, anims and levels keep working): weapon families `khopesh` (Arabian sword), `maul` (War Mace), `javelins` (Throwing Spears), `sayf` (forked sword); abilities `ash` (Lion's Strike), `bolt` (Spear Volley), `veil` (War Cry); the HUD/Save field `ash` is the Resolve meter. Only names, text, stats and art change. Version ids (`khopesh_ember`...) also stay; the forged versions are renamed and re-tinted gold (Gilded Sword, Radiant Sword, Bright Spears...).

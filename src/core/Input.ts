@@ -28,6 +28,9 @@ export class Input {
   private prevDown: Record<Action, boolean> = blank();
   private pressedAt: Record<Action, number> = { ...blank(-1e9) };
   readonly down: Record<Action, boolean> = blank();
+  /** Space / Z / the touch jump button only: UP and W also jump, but on a ladder they climb. */
+  private jumpOnlyAt = -1e9;
+  private jumpOnlyPrev = false;
   /** While a conversation is on screen the hero ignores every button. */
   locked = false;
   /**
@@ -69,6 +72,18 @@ export class Input {
       this.prevDown[a] = isDown;
       this.down[a] = isDown;
     }
+    const jo = !this.locked && (this.touch.jump || (this.keys.jump?.slice(0, 2).some((k) => k.isDown) ?? false));
+    if (jo && !this.jumpOnlyPrev) this.jumpOnlyAt = now;
+    this.jumpOnlyPrev = jo;
+  }
+
+  /** A fresh Space / Z / touch-jump press (not UP / W) within the window; consumed. */
+  consumeJumpOnly(now: number, windowMs: number): boolean {
+    if (now - this.jumpOnlyAt <= windowMs) {
+      this.jumpOnlyAt = -1e9;
+      return true;
+    }
+    return false;
   }
 
   /** True (once) if `a` was pressed within the last `windowMs`. */

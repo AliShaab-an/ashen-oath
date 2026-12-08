@@ -576,11 +576,36 @@ function gatePose(
  * sayf), mode (the player's mode), carry (Great Gate: none / pull / carry), gateThrow (0..1 after a
  * heave), tint (the weapon version's colour), block (1 = shield up).
  */
+/** Climbing a ladder: hands reach up in turn, the feet follow, the weapon is slung. `phase` grows with the distance climbed. */
+function ladderPose(phase: number): PoseOut {
+  const s = Math.sin(phase * Math.PI);
+  return {
+    pose: {
+      hipY: 6,
+      hipX: -2,
+      torso: -6,
+      head: -10,
+      uarmF: -150 + s * 28,
+      farmF: -14,
+      uarmB: -150 - s * 28,
+      farmB: -14,
+      thighF: -34 + s * 36,
+      shinF: 44 - s * 18,
+      thighB: -34 - s * 36,
+      shinB: 44 + s * 18,
+      cape: 12,
+      tails: 14,
+    },
+    fx: { show: { weapon: false } },
+  };
+}
+
 function rakanPose(state: string, t: number, clock: number, ctx: RigCtx): PoseOut {
   const weapon = String(ctx.weapon ?? 'khopesh');
   const mode = String(ctx.mode ?? '');
   let out: PoseOut;
-  if (state === 'block' || ctx.block)
+  if (mode === 'ladder') out = ladderPose(Number(ctx.climbPhase ?? 0));
+  else if (state === 'block' || ctx.block)
     out = { pose: BLOCK, fx: { show: { shield: true } }, snap: 0.6 };
   else if (state === 'ash') out = ashStrike(t, clock);
   else if (state === 'throw' && mode === 'cast') out = castPose(t);

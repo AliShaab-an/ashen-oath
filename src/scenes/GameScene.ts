@@ -302,6 +302,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.npcs = [];
     this.talking = false;
     this.levers = [];
+    this.ladders = [];
+    this.ladderNear = false;
     this.shrines = [];
     this.hearts = [];
     this.memories = [];
@@ -479,6 +481,13 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         case 'checkpoint':
           this.checkpoints.push(new Checkpoint(this, x, y));
           break;
+        case 'ladder': {
+          // a ladder: a rectangle one tile wide; its picture tiles up the column (the theme's own wood)
+          this.ladders.push(new Phaser.Geom.Rectangle(x, y, w, h));
+          const key = `hd2___ladder_${this.hdTheme() ?? 'tomb'}`;
+          if (this.textures.exists(key)) this.add.tileSprite(x, y, w, h, key).setOrigin(0).setTileScale(1 / RENDER.scale).setDepth(DEPTH.props - 1);
+          break;
+        }
         case 'cavebg':
           // the dark earth behind a cave (in front of the far backdrop, behind everything else)
           this.add.rectangle(x, y, w, h, 0x1c130e).setOrigin(0).setDepth(DEPTH.bg + 10);
@@ -673,7 +682,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         dark: () => this.dark,
         foreground: () => this.fgImgs,
         player: () => this.player,
-        rakan: () => ({ weapon: this.player.weaponId, mode: this.player.mode, carry: this.controls.carry, tint: version(this.player.weaponId).tint }),
+        rakan: () => ({ weapon: this.player.weaponId, mode: this.player.mode, climbPhase: this.player.climbPhase, carry: this.controls.carry, tint: version(this.player.weaponId).tint }),
         enemies: () => this.enemies,
       },
       this.hdTheme(),
@@ -887,6 +896,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         t.index = base(kind === K_ROCK ? 1 : 0) + col;
       }
     }
+  }
+
+  private ladders: Phaser.Geom.Rectangle[] = [];
+  private ladderNear = false;
+
+  /** The ladder whose column is within 7 px of x and that spans y (null if none). */
+  ladderAt(x: number, y: number): Phaser.Geom.Rectangle | null {
+    for (const l of this.ladders) if (Math.abs(x - l.centerX) <= 7 && y >= l.y && y <= l.bottom) return l;
+    return null;
   }
 
   isSolidAt(x: number, y: number): boolean {
@@ -2363,6 +2381,14 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
     this.player.tick(dt);
     this.standGround(dt);
+    if (this.ladders.length) {
+      // the touch UP button shows while a ladder is within reach
+      const near = !this.player.dead && this.ladderAt(this.player.arcade.center.x, this.player.arcade.bottom - 6) !== null;
+      if (near !== this.ladderNear) {
+        this.ladderNear = near;
+        this.events.emit('ladder', near);
+      }
+    }
     this.companion?.tick(dt);
     for (const e of this.enemies) {
       e.tick();
