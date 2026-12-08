@@ -538,7 +538,7 @@ def fireball(_):
 
 
 def javelin(_):
-    return s('M1,3 H17 V4 H1 Z', 'wood', '', '', sw=1.6) + s('M16,1 L23.4,3.5 L16,6 Z', 'bronze', '', ln([(17, 3.5), (22, 3.5)], '#FFF2C8', 0.5), sw=1.6) + s('M3,2.4 H6 V4.6 H3 Z', 'red', '', '', sw=1)
+    return s('M1,3 H17 V4 H1 Z', 'wood', '', '', sw=1.6) + s('M16,1 L23.4,3.5 L16,6 Z', 'steel', '', ln([(17, 3.5), (22, 3.5)], '#FFFFFF', 0.5), sw=1.6) + s('M14.6,2.4 H16.4 V4.6 H14.6 Z', 'leather', '', '', sw=1)
 
 
 ICONS = ['left', 'right', 'down', 'up', 'sword', 'dash', 'shield', 'fireball', 'ring', 'flame', 'pause', 'chest', 'secret', 'speech', 'heart', 'map']
@@ -556,12 +556,17 @@ def ui_icon(i):
         return s('M3,4 L9,10 L3,16 L3,12 L5,10 L3,8 Z M10,4 L16,10 L10,16 L10,12 L12,10 L10,8 Z', 'cream')
     if k == 'shield':
         return s('M10,2.4 L16.4,4.6 Q16.4,13 10,17.6 Q3.6,13 3.6,4.6 Z', 'bronze', 'M10,0 H20 V20 H10 Z', ln([(10, 4.4), (10, 15)], INK, W_IN))
-    if k == 'fireball':
-        return f'<circle cx="11" cy="10" r="6.4" fill="{EMBER}" opacity="0.3"/>' + s('M2,10 Q6,5 11,4.6 Q16.4,5 16.4,10 Q16.4,15 11,15.4 Q6,15 2,10 Z', 'flame', '', f'<path d="{ell(11.6, 10, 3, 2.8)}" fill="{EMBER_HI}"/>')
-    if k == 'ring':
-        return s(ell(10, 10, 7, 7), 'cream', '', '', sw=2.6) + f'<path d="{ell(10, 10, 4.2, 4.2)}" fill="{INK}"/>' + s('M10,6.4 L11,9 L10,10 Z', 'red', '', '', sw=0.8)
-    if k == 'flame':
-        return s('M10,18 Q3.6,17 4,11 Q4.6,7 8,3 Q8,7.6 10,8 Q11,5 13.4,2.6 Q16.4,8 16,12 Q15.6,17 10,18 Z', 'flame', '', f'<path d="M10,17 Q7,16 7.6,13 Q8.4,11 10,10.4 Q12.6,12 12.4,14 Q12.4,16.6 10,17 Z" fill="{EMBER_HI}"/>')
+    if k == 'fireball':  # Spear Volley: three spears fanned out
+        def spear(x0, y0, x1, y1):
+            return ln([(x0, y0), (x1, y1)], INK, 3.2) + ln([(x0, y0), (x1, y1)], C['wood'][0], 1.5) + s(f'M{x1 - 0.4},{y1 - 2.2} L{x1 + 3.6},{y1} L{x1 - 0.4},{y1 + 2.2} Z', 'steel', '', '', sw=1.1)
+        return spear(2, 14, 14, 5) + spear(2, 10.6, 15, 10.6) + spear(2, 7, 14, 15.6)
+    if k == 'ring':  # War Cry: sound waves leaving a shout
+        arcs = ''.join(f'<path d="M{6 + d},{10 - h} Q{10 + d * 1.2},10 {6 + d},{10 + h}" fill="none" stroke="{INK}" stroke-width="3.6" stroke-linecap="round"/>' for d, h in ((0, 3), (3.4, 5.4), (6.8, 7.6)))
+        arcs += ''.join(f'<path d="M{6 + d},{10 - h} Q{10 + d * 1.2},10 {6 + d},{10 + h}" fill="none" stroke="{C["cream"][0]}" stroke-width="1.7" stroke-linecap="round"/>' for d, h in ((0, 3), (3.4, 5.4), (6.8, 7.6)))
+        return s(ell(4.6, 10, 2.6, 3.2), 'cream', '', '', sw=2) + arcs
+    if k == 'flame':  # Lion's Strike: one white cut with a spark of light
+        return (s('M2,17.6 L15.6,3.6 L17.4,5.4 L4,19 Z', 'cream', '', ln([(4.4, 16.4), (15.6, 5.2)], '#FFFFFF', 1), sw=2.4)
+                + s('M15,1.4 L16,4.2 L18.8,5.2 L16,6.2 L15,9 L14,6.2 L11.2,5.2 L14,4.2 Z', 'gold', '', '', sw=1.2))
     if k == 'pause':
         return s(capsule(4.6, 3.6, 8.4, 16.4, 1), 'cream', '', '') + s(capsule(11.6, 3.6, 15.4, 16.4, 1), 'cream', '', '')
     if k in ('chest', 'secret'):
@@ -576,13 +581,17 @@ def ui_icon(i):
 
 
 def weapon_icon(i):
-    if i == 0:  # khopesh
-        return s('M3,13.6 L6.4,10.4', 'leather', '', '', sw=2.6) + s('M5.6,10.8 L8.6,8 Q12.6,6.6 13.6,2.6 Q14.6,7.6 9.6,10.6 L7,12.4 Z', 'bronze', '', ln([(9, 8.2), (12.8, 4)], '#FFF2C8', 0.6), sw=2.2) + s('M2,12.6 L4.4,15 L3.4,16 L1,13.6 Z', 'leather', '', '', sw=1.6)
-    if i == 1:  # maul
-        return s('M3,14.6 L11,6.6 L12,7.6 L4,15.6 Z', 'wood', '', '', sw=2) + s('M8,4.6 L11.4,1.2 L15,4.8 L11.6,8.2 Z', 'stone', 'M11.6,4.4 L15,4.8 L11.6,8.2 Z', '', sw=2.2)
-    if i == 2:  # javelins
-        return ''.join(s(f'M{2 + o},15 L{12 + o},5 L{12.8 + o},5.8 L{2.8 + o},15.8 Z', 'wood', '', '', sw=1.6) + s(f'M{11.6 + o},4.6 L{14.6 + o},1.6 L{13 + o},6 Z', 'bronze', '', '', sw=1.4) for o in (0, 2.4))
-    return s('M3,14 L6,11', 'leather', '', '', sw=2.6) + s('M5.4,11.6 L12.6,3 L14.4,1.6 L13.6,4 L6.8,12.6 Z', 'gold', '', ln([(7, 10.4), (12.6, 3.6)], EMBER, 0.7), sw=2) + s('M3.4,9.6 L8.4,14.6 L7.4,15.4 L2.6,10.6 Z', 'red', '', '', sw=1.4)
+    if i == 0:  # the Arabian sword: a straight double-edged blade
+        return (s('M3,13.8 L6.2,10.6', 'leather', '', '', sw=2.6) + s('M6.4,9.2 L8.8,11.6 L7.8,12.6 L5.4,10.2 Z', 'bronze', '', '', sw=1.6)
+                + s('M7.6,9.6 L14.6,2.6 L15.4,3.4 L14.6,4.2 L8.4,10.4 Z', 'steel', '', ln([(9, 8.6), (14, 3.8)], '#FFFFFF', 0.5), sw=2.2))
+    if i == 1:  # the war mace
+        return (s('M3,14.6 L10.6,7 L11.8,8.2 L4.2,15.8 Z', 'wood', '', '', sw=2)
+                + s('M9.2,3.6 L11.6,1.2 L14.6,4.2 L12.2,6.6 Z M8.2,8.6 L10.6,6.2 L13.6,9.2 L11.2,11.6 Z', 'iron', '', '', sw=1.8)
+                + s('M8.6,5.2 L13,5.2 L13,9 L8.6,9 Z', 'iron', 'M11,5.2 H13 V9 H11 Z', '', sw=2))
+    if i == 2:  # throwing spears
+        return ''.join(s(f'M{2 + o},15 L{12 + o},5 L{12.8 + o},5.8 L{2.8 + o},15.8 Z', 'wood', '', '', sw=1.6) + s(f'M{11.6 + o},4.6 L{14.6 + o},1.6 L{13 + o},6 Z', 'steel', '', '', sw=1.4) for o in (0, 2.4))
+    return (s('M3,14 L6,11', 'leather', '', '', sw=2.6) + s('M5.4,11.6 L12.6,3 L14.4,1.6 L13.6,4 L6.8,12.6 Z', 'gold', '', ln([(7, 10.4), (12.6, 3.6)], '#FFF4D0', 0.7), sw=2)
+            + s('M3.4,9.6 L8.4,14.6 L7.4,15.4 L2.6,10.6 Z', 'bronze', '', '', sw=1.4))
 
 
 def ash_bg(_):

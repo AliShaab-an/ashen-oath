@@ -9,7 +9,7 @@
   },
   "ash": {
     "name": "Lion's Strike",
-    "desc": "Full Resolve: time slows and a white cut crosses the screen. Foes in reach are cut in two; bosses take heavy damage.",
+    "desc": "Full Resolve: one white cut crosses the screen. Foes in reach are cut in two; bosses take heavy damage.",
     "usesAsh": true,
     "cooldownMs": 0,
     "damage": 4,

@@ -44,6 +44,8 @@ C = {
     'membrane': ('#7A5690', '#56386C'),
     'stone': ('#857462', '#5E5042'),
     'gold': ('#F2C440', '#C08A1E'),
+    'steel': ('#DCE2EC', '#98A2B4'),
+    'iron': ('#7A8290', '#4E5562'),
     # Rakan v2: a green turban and litham, a cream thobe (one tan shade), a brown aba, a dark sash
     'robe': ('#E8DABB', '#BDA77C'),
     'turban': ('#3E8A48', '#2A6234'),
@@ -210,47 +212,51 @@ def rakan() -> None:
          + shape(capsule(-8, 16, 8, 21, 2.5), 'leather', '', stitch('M-6,18.5 H6', '#A8704A'), sw=7)
          + shape(ell(0, 27, 9, 8.6), 'skin', 'M-12,29 H12 V38 H-12 Z', curve('M-4,23 L-4,29') + curve('M2,23 L2,29') + curve('M-7,30 Q0,33 7,30', INK, 2.2)))
     part('r_glow', (-40, -40, 80, 80),
-         '<defs><radialGradient id="g"><stop offset="0" stop-color="#FFB040" stop-opacity="0.9"/>'
-         '<stop offset="0.4" stop-color="#FF6A20" stop-opacity="0.45"/><stop offset="1" stop-color="#FF4A10" stop-opacity="0"/>'
+         '<defs><radialGradient id="g"><stop offset="0" stop-color="#FFF6D0" stop-opacity="0.9"/>'
+         '<stop offset="0.4" stop-color="#F2C440" stop-opacity="0.45"/><stop offset="1" stop-color="#E0A030" stop-opacity="0"/>'
          '</radialGradient></defs><circle cx="0" cy="0" r="40" fill="url(#g)"/>')
-    part('r_khopesh', (-22, -40, 92, 56),
-         shape(capsule(-14, -4, 9, 4, 4), 'leather', 'M-16,1 H11 V6 H-16 Z', curve('M-10,-4 L-7,4', INK, 2.2) + curve('M-4,-4 L-1,4', INK, 2.2) + curve('M2,-4 L5,4', INK, 2.2), sw=9)
-         + shape('M8,-4 L28,-4 Q52,-6 62,-30 Q60,-4 34,6 L8,5 Z', 'bronze', 'M10,1 L36,2 Q56,-6 64,-30 V10 H10 Z',
-                 curve('M30,-4 Q50,-7 60,-26', '#FFF2C8', 3) + curve('M12,0.5 H28', C['bronze'][1], 2.6))
-         + shape(capsule(5, -8, 11, 8, 3), 'bronze', 'M8,-10 H14 V10 H8 Z', '', sw=7))
+    # the Arabian sword: a straight, double-edged steel blade, a bronze cross-guard, a wrapped leather grip
+    part('r_khopesh', (-22, -20, 108, 40),
+         shape(capsule(-14, -4, 8, 4, 3.5), 'leather', 'M-16,1 H10 V6 H-16 Z',
+               ''.join(curve(f'M{x},-4 L{x + 3},4', INK, 2.2) for x in (-10, -4, 2)), sw=9)
+         + shape('M9,-6 L70,-6 L88,0 L70,6 L9,6 Z', 'steel', 'M9,0.6 L88,0.6 L70,6 L9,6 Z',
+                 curve('M14,0 H72', C['steel'][1], 2.6) + curve('M60,-4.2 H74', '#FFFFFF', 1.6))
+         + shape(capsule(4, -14, 11, 14, 3.2), 'bronze', 'M7.5,-16 H13 V16 H7.5 Z', rivet(7.5, -9, 1.5, 'leather') + rivet(7.5, 9, 1.5, 'leather'), sw=7)
+         + shape(ell(-16, 0, 4.2, 4.6), 'bronze', 'M-14,-5 H-8 V6 H-14 Z', '', sw=6))
 
 
 # ============================================================================ Rakan's gear (Stage 2A)
 def rakan_gear() -> None:
-    """Weapons (grip at (0,0), pointing +x), the block shield, the Ash Strike blaze, the Forked Strike trail."""
-    # maul: a long wrapped handle and a heavy stone head with bronze bands
+    """Weapons (grip at (0,0), pointing +x), the block shield, the Lion's Strike burst, the Forked Strike trail."""
+    # war mace: a long wrapped haft and a flanged iron head with a bronze collar and a short spike
     part('r_maul', (-24, -32, 128, 64),
          shape(capsule(-14, -4.5, 74, 4.5, 4), 'wood', 'M-16,1 H76 V7 H-16 Z',
                ''.join(curve(f'M{x},-4.5 L{x + 3},4.5', INK, 2.2) for x in (-10, -4, 2, 8)))
-         + shape(capsule(62, -22, 96, 22, 5), 'stone', 'M84,-26 H100 V26 H84 Z M58,12 H100 V26 H58 Z',
-                 curve('M74,-12 L78,-4 L74,4', INK, 2.6) + curve('M88,8 L91,14', INK, 2.4))
-         + shape(capsule(66, -24, 72, 24, 2.5), 'bronze', 'M69,-26 H74 V26 H69 Z', rivet(69, 0, 1.8, 'leather'), sw=8)
-         + shape(capsule(86, -24, 92, 24, 2.5), 'bronze', 'M89,-26 H94 V26 H89 Z', '', sw=8))
-    # javelin: ash shaft, leaf-shaped bronze head, a red tassel
+         + shape('M70,-12 L78,-30 L90,-12 Z M70,12 L78,30 L90,12 Z', 'iron', 'M70,12 L78,30 L90,12 Z', '', sw=8)
+         + shape(capsule(62, -16, 98, 16, 7), 'iron', 'M62,5 H100 V18 H62 Z',
+                 curve('M76,-9 L79,-2 L76,6', INK, 2.4) + curve('M88,2 L90,8', INK, 2.2))
+         + shape('M96,-6 L112,0 L96,6 Z', 'iron', '', '', sw=7)
+         + shape(capsule(63, -18, 69, 18, 2.6), 'bronze', 'M66,-20 H71 V20 H66 Z', rivet(66, 0, 1.8, 'leather'), sw=8))
+    # throwing spear: a slim wooden shaft, a steel leaf head, a leather binding (no ember, no tassel)
     part('r_javelin', (-40, -16, 132, 32),
-         shape(capsule(-34, -3, 64, 3, 3), 'wood', 'M-36,0.5 H66 V5 H-36 Z', curve('M-24,-3 L-21,3', INK, 2) + curve('M-18,-3 L-15,3', INK, 2))
-         + shape('M60,-6 Q74,-8 88,0 Q74,8 60,6 L64,0 Z', 'bronze', 'M60,0 H90 V10 H60 Z', curve('M64,0 H84', '#FFF2C8', 2.2), sw=8)
-         + shape('M54,-4 L58,-4 L57,12 L54,10 L52,14 Z', 'red', '', '', sw=6))
+         shape(capsule(-34, -2.6, 64, 2.6, 2.6), 'wood', 'M-36,0.5 H66 V5 H-36 Z', curve('M-24,-2.6 L-21,2.6', INK, 2) + curve('M-18,-2.6 L-15,2.6', INK, 2))
+         + shape('M60,-6.5 Q76,-8 92,0 Q76,8 60,6.5 L64,0 Z', 'steel', 'M60,0.4 H94 V10 H60 Z', curve('M66,0 H86', '#FFFFFF', 1.8), sw=8)
+         + shape(capsule(55, -4.6, 62, 4.6, 2.2), 'leather', '', curve('M57,-4 L59,4', '#A8704A', 1.4), sw=7))
     # Sayf al-Ahd: a straight blade that forks at the tip, a crescent guard, a red-wrapped grip
     blade = 'M10,-5 L56,-5 L76,-13 L62,-1 L62,1 L76,13 L56,5 L10,5 Z'
     part('r_sayf', (-22, -24, 106, 48),
          shape(capsule(-14, -4, 8, 4, 3.5), 'red', 'M-16,1 H10 V6 H-16 Z',
                ''.join(curve(f'M{x},-4 L{x + 3},4', INK, 2.2) for x in (-10, -4, 2)), sw=9)
          + shape(blade, 'gold', 'M10,0.5 L56,0.5 L62,1 L76,13 L56,5 L10,5 Z',
-                 curve('M14,-1.5 H54', C['gold'][1], 2.4) + curve('M58,-4 L72,-10', EMBER, 2.2) + curve('M58,4 L72,10', EMBER, 2.2))
+                 curve('M14,-1.5 H54', C['gold'][1], 2.4) + curve('M58,-4 L72,-10', '#FFF4D0', 2.2) + curve('M58,4 L72,10', '#FFF4D0', 2.2))
          + shape('M6,-14 Q14,-8 12,0 Q14,8 6,14 L4,10 Q8,4 7,0 Q8,-4 4,-10 Z', 'bronze', 'M8,0 H16 V16 H8 Z', '', sw=7)
-         + f'<circle cx="-15" cy="0" r="4" fill="{EMBER}" stroke="{INK}" stroke-width="2.4"/>')
+         + f'<circle cx="-15" cy="0" r="4" fill="#FFF0B8" stroke="{INK}" stroke-width="2.4"/>')
     # round bronze shield (worn on the back forearm, shown when blocking)
     part('r_shield', (-26, -34, 66, 68),
          shape(ell(6, 0, 27, 29), 'bronze', 'M14,-34 H40 V34 H14 Z',
                f'<path d="{ell(6, 0, 21, 23)}" fill="none" stroke="{C["bronze"][1]}" stroke-width="3"/>'
                + ''.join(rivet(6 + math.cos(a) * 24, math.sin(a) * 26, 1.8, 'leather') for a in [k * math.pi / 4 for k in range(8)])
-               + f'<circle cx="6" cy="0" r="8" fill="{EMBER}" stroke="{INK}" stroke-width="2.6"/>'
+               + f'<circle cx="6" cy="0" r="8" fill="{C["gold"][0]}" stroke="{INK}" stroke-width="2.6"/>'
                + ''.join(curve(f'M{6 + math.cos(a) * 10:.1f},{math.sin(a) * 10:.1f} L{6 + math.cos(a) * 15:.1f},{math.sin(a) * 15:.1f}', C['red'][0], 2.6) for a in [k * math.pi / 4 + 0.39 for k in range(8)])))
     # Lion's Strike: a gold-white burst of light round the fist as he gathers (inked petals, bright core)
     pts = []
@@ -266,7 +272,7 @@ def rakan_gear() -> None:
     def trail(y0, bend):
         return (f'M0,{y0} Q46,{y0 + bend} 96,{y0 + bend * 0.4} Q48,{y0 + bend * 0.5 + (4 if bend > 0 else -4)} 0,{y0 + (4 if bend > 0 else -4)} Z')
     part('r_fork', (-8, -32, 112, 64),
-         ''.join(f'<path d="{trail(y, b)}" fill="{EMBER}" stroke="{INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" opacity="0.95"/>'
+         ''.join(f'<path d="{trail(y, b)}" fill="#F2C440" stroke="{INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke" opacity="0.95"/>'
                  f'<path d="{trail(y, b * 0.7)}" fill="#FFF6E0"/>' for y, b in ((-6, -18), (6, 18))))
 
 

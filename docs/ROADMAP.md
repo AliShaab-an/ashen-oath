@@ -250,7 +250,7 @@ moments get no new mechanics).
 | 3A | Story and powers in the docs (this) | done |
 | 3B-1 | New powers, data side: outfits, companions, weapon and ability names, Resolve, Spear Volley, War Cry, shield block, save migration | **done 2026-12-08** (below) |
 | 3B-2 | Lion's Strike: slow motion, camera push-in, white slash, cut and crumble | **done 2026-12-08** (below) |
-| 3B-3 | New art: Arabian sword, mace and spear rig parts, outfit palettes, ability and weapon icons, hound and fox | planned |
+| 3B-3 | New art: Arabian sword, mace and spear rig parts, outfit palettes, ability and weapon icons, hound and fox | **done 2026-12-08** (below) |
 | 4 | Not specified yet. Natural candidate: the cutscene system and the Chronicles menu, needed by every story event | to define |
 | 5 | Rebuild World 1 as The Years of Light (Wells, Hill, Trench) with its cutscenes | planned |
 | later | World 2 text pass and the 2-9 gate-pull cutscene; Interlude; Worlds 3-7 | planned |
@@ -270,6 +270,12 @@ moments get no new mechanics).
 - The slow motion scales the scene clock (`now`, physics, tweens, animations); the HUD is not slowed. The push-in is a camera zoom about Rakan whose scroll offset is removed and re-applied each frame, so the follow camera is unaffected.
 - The fist burst in the gather pose (`r_blaze`) and the burst ring sheet are gold and white (no ember).
 - Checked on desktop: regular foes cut across (Pact Raider, Ember Hound), a boss (the Gatekeeper took 10 damage and staggered), timing returns to normal. The vertical cut is implemented but its screenshot was not captured.
+
+### Step 3B-3 (done): art
+- Rig parts (same names, same grips and poses): `r_khopesh` is now the **Arabian sword** (straight double-edged steel blade, bronze cross-guard, wrapped grip); `r_maul` the **war mace** (flanged iron head, bronze collar, spike); `r_javelin` the **throwing spear** (steel leaf head, leather binding, no tassel; the flying spear sheet matches). The forked sword and the shield boss lost their ember (gold and white), as did the Forked Strike trail and the glow part. New palette entries `steel` and `iron`.
+- **Outfits** (palette swaps of the v2 parts, `armors.json`): Wanderer's Thobe = the base look; Mail Coat = slate-grey cloak, dark leather; Veteran's Cloak = olive-brown field cloak; Night Rider's Robe = indigo cloak and turban; Trader's Cloak = gold cloak, cream turban, wine boots. Mail and Veteran keep the green turban.
+- **Icons**: the four weapon icons, and the ability icons used by the shop and the touch buttons: Spear Volley (three spears), War Cry (sound waves), Lion's Strike (a white cut and a spark). The shop shows the ability icon large.
+- Still to do later: the hero's slash smear (`slash1..3`) and the touch-button ring colour are unchanged; the Saluki and the Fox are first-pass sprites; the Mail Coat is only recoloured (no visible mail texture).
 
 ### Step 3B impact list: the new powers in Worlds 1-2
 Goal: Arabian sword, forked sword, War Mace, Throwing Spears, Shield (W1), Lion's Strike, Resolve, Spear

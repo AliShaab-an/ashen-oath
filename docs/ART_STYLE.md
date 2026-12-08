@@ -292,6 +292,10 @@ Characters are not frame-by-frame art. Each one is a set of SVG parts (head, tor
 - **Enemy health bars:** an ink rim, a rounded dark trough and a flat fill with one shade line (`GameScene.drawEnemyBars`).
 - **Touch buttons:** translucent dark circles with the HUD icons, kept clear of the notch (`viewport.ts` SAFE).
 
+### Rakan's gear and outfits (Step 3B-3)
+- Weapons are rig parts with the grip at the origin, pointing +x: Arabian sword (steel `#DCE2EC`/`#98A2B4`, bronze guard), war mace (iron `#7A8290`/`#4E5562`), throwing spear (steel head, wood shaft, leather binding), the forked sword (gold `#F2C440`). The hero uses **no ember colour**: his light is warm gold and white; ember `#FF7A2A` stays on enemy eyes (Shaitan's whisper).
+- Outfits are palette swaps of the v2 parts (`armors.json`: cloak ramp = aba and robe tint, scarf ramp = turban, leather ramp = boots and sash). The robe must still read against the pale back walls.
+
 ## 11. Character checklist
 
 Every new or converted character must pass all of these before it is merged:

@@ -4,17 +4,13 @@
   "r_shin",
   "r_torso",
   "r_cape",
-  "r_tails",
-  "r_head_idle",
-  "r_head_blink",
-  "r_head_shout",
-  "r_head_hurt",
   "r_uarm_b",
   "r_farm_b",
   "r_uarm_f",
   "r_farm_f",
   "r_khopesh",
   "r_maul",
+  "r_javelin",
   "r_shield"
  ],
  "veteran": [
@@ -22,15 +18,14 @@
   "r_shin",
   "r_torso",
   "r_cape",
-  "r_tails",
-  "r_head_idle",
-  "r_head_blink",
-  "r_head_shout",
-  "r_head_hurt",
   "r_uarm_b",
   "r_farm_b",
   "r_uarm_f",
-  "r_farm_f"
+  "r_farm_f",
+  "r_khopesh",
+  "r_maul",
+  "r_javelin",
+  "r_shield"
  ],
  "nightrider": [
   "r_thigh",
@@ -48,6 +43,7 @@
   "r_farm_f",
   "r_khopesh",
   "r_maul",
+  "r_javelin",
   "r_shield"
  ],
  "trader": [
@@ -66,6 +62,7 @@
   "r_farm_f",
   "r_khopesh",
   "r_maul",
+  "r_javelin",
   "r_shield"
  ]
 }

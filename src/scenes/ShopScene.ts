@@ -222,6 +222,12 @@ export class ShopScene extends Phaser.Scene {
     this.right.push(this.add.image(RIGHT_X + 26, 74, 'weapon_icons', frame).setScale(3).setTint(tint).setDepth(DEPTH.hud + 3));
   }
 
+  /** An ability's icon (ui_icons: 7 Spear Volley, 8 War Cry, 9 Lion's Strike), large, in a soft gold glow. */
+  private previewAbility(frame: number): void {
+    this.previewGlow(0xffe9a8);
+    this.right.push(this.add.image(RIGHT_X + 26, 74, 'ui_icons', frame).setScale(2.4).setDepth(DEPTH.hud + 4));
+  }
+
   private previewGlow(color: number): void {
     const g = this.add.image(RIGHT_X + 26, 74, 'glow').setTint(color).setBlendMode(Phaser.BlendModes.ADD).setScale(0.6).setDepth(DEPTH.hud + 3);
     this.tweens.add({ targets: g, scale: 0.75, duration: 500, yoyo: true, repeat: -1 });
@@ -370,7 +376,7 @@ export class ShopScene extends Phaser.Scene {
         desc: a.desc,
         stats,
         pips: owned ? [lvl, max] : undefined,
-        preview: () => this.previewGlow(a.id === 'veil' ? 0xfff0c0 : a.id === 'bolt' ? 0xffd070 : 0xfff4d0),
+        preview: () => this.previewAbility(a.id === 'veil' ? 8 : a.id === 'bolt' ? 7 : 9),
         actions,
       };
     });
