@@ -5,18 +5,22 @@ import { DEPTH } from './depth';
 interface Boxed {
   arcade: Phaser.Physics.Arcade.Body;
   activeHitbox(): Phaser.Geom.Rectangle | null;
+  /** Enemies: holds an attack permission right now (winding up or striking). */
+  committed?(): boolean;
 }
 
 /**
  * ` (backquote) toggles: physics bodies (green = hurtboxes), active attack hitboxes (red) and a
- * slider panel bound to config/tuning.ts so game feel can be tuned live.
+ * slider panel bound to config/tuning.ts so game feel can be tuned live. Foes that hold an attack permission
+ * (combat/coordinator.ts) get a yellow box, and the panel shows the permission counts.
  */
 export class Debug {
   on = false;
   private g: Phaser.GameObjects.Graphics;
   private panel: HTMLDivElement | null = null;
+  private info: HTMLDivElement | null = null;
 
-  constructor(private readonly scene: Phaser.Scene & { player: { godMode: boolean } }) {
+  constructor(private readonly scene: Phaser.Scene & { player: { godMode: boolean }; coordinator?: { holders(s: 'melee' | 'ranged'): number; waiters(s: 'melee' | 'ranged'): number } }) {
     this.g = scene.add.graphics().setDepth(DEPTH.hud - 1);
   }
 
@@ -34,9 +38,12 @@ export class Debug {
     const box = (r: { x: number; y: number; width: number; height: number }, c: number, a = 1): void => {
       g.lineStyle(1, c, a).strokeRect(Math.round(r.x) + 0.5, Math.round(r.y) + 0.5, r.width - 1, r.height - 1);
     };
+    const c = this.scene.coordinator;
+    if (this.info && c) this.info.textContent = `attack slots  melee ${c.holders('melee')} held / ${c.waiters('melee')} waiting   ranged ${c.holders('ranged')} / ${c.waiters('ranged')}`;
     for (const e of [player, ...enemies]) {
       if (!e.arcade.enable) continue;
       box(e.arcade, 0x4be37a, 0.9);
+      if (e.committed?.()) box({ x: e.arcade.x - 2, y: e.arcade.y - 2, width: e.arcade.width + 4, height: e.arcade.height + 4 }, 0xffd040);
       const hb = e.activeHitbox();
       if (hb) {
         g.fillStyle(0xff3030, 0.35).fillRect(hb.x, hb.y, hb.width, hb.height);
@@ -51,6 +58,10 @@ export class Debug {
       'position:fixed;top:8px;right:8px;z-index:10;max-height:90vh;overflow:auto;background:rgba(14,16,28,.92);' +
       'color:#E8DEC4;font:11px monospace;padding:8px 10px;border:1px solid #B08048;border-radius:4px;width:250px';
     root.innerHTML = '<b style="color:#FF6E28">TUNING (live)</b> <span style="opacity:.6">` to close</span><br>';
+    const info = document.createElement('div');
+    info.style.cssText = 'margin:4px 0;color:#FFD040';
+    root.appendChild(info);
+    this.info = info;
     for (const [key, min, max, step] of TUNING_PANEL) root.appendChild(this.slider(key, min, max, step));
     root.appendChild(this.check('damageNumbers', 'damage numbers', () => T.damageNumbers, (v) => (T.damageNumbers = v)));
     root.appendChild(

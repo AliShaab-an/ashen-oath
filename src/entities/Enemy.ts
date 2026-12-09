@@ -1092,7 +1092,7 @@ export class Swarm extends Enemy {
         b.setVelocity(Phaser.Math.Clamp((tx - this.x) * 2, -d.chaseSpeed, d.chaseSpeed), (this.home.y + bob - this.y) * 3);
         if (near) this.face(this.dirToPlayer());
         this.anim('move');
-        if (near && now >= this.nextAttack && Math.abs(p.x - this.x) < 110) {
+        if (near && now >= this.nextAttack && Math.abs(p.x - this.x) < 110 && this.mayAttack('melee')) {
           b.setVelocity(0, 0);
           this.target = { x: p.x, y: p.y - 12 };
           this.setAi('windup', d.windupMs);
@@ -1253,7 +1253,26 @@ export class SpearGuard extends Shield {
 }
 
 /** Wall Archer: a volley of arrows from the battlements (def.volley). */
-export class WallArcher extends Archer {}
+export class WallArcher extends Archer {
+  private nextStep = 0;
+  private backUntil = 0;
+
+  protected override think(): void {
+    const now = this.lvl.now;
+    super.think();
+    // threatened on a wide ledge: a short step back to keep shooting distance (never on a narrow turret perch)
+    const dist = Math.abs(this.lvl.player.x - this.x);
+    const wide = [14, 28, 42].every((o) => this.lvl.isSolidAt(this.x - this.facing * o, this.arcade.bottom + 4));
+    if ((this.ai === 'idle' || this.ai === 'recover') && dist < 46 && wide && now >= this.nextStep) {
+      this.nextStep = now + 2600;
+      this.backUntil = now + 300;
+    }
+    if (now < this.backUntil && (this.ai === 'idle' || this.ai === 'recover')) {
+      this.arcade.setVelocityX(-this.facing * 55); // an archer stands still (chaseSpeed 0): a fixed short step
+      this.anim('move');
+    }
+  }
+}
 
 /** Oil Pourer: stands on the wall and tips a cauldron: a burning column falls in front of it. */
 export class OilPourer extends Enemy {
@@ -1310,6 +1329,9 @@ export class Brute extends Husk {
     if (this.ai === 'attack' && this.wallAhead()) {
       this.lvl.smash?.(this.x + this.facing * (this.def.body.w / 2 + 6), this.arcade.bottom - 10);
       this.lvl.feel.shake(T.shakeLight * 2, 140);
+      // it hits the wall at full tilt: dazed, and the next blow is a critical (a clear punish window)
+      this.arcade.setVelocityX(0);
+      this.stun(900);
     }
   }
 }
@@ -2128,6 +2150,9 @@ function make(w: EnemyWorld, scene: Phaser.Scene, id: string, x: number, feetY: 
       return new Brute(w, scene, x, feetY, id, def);
     case 'hound':
       return new Hound(w, scene, x, feetY, id, def);
+    case 'husk':
+      // the jackal is a small pack animal: it backs off after a pounce, like the hound
+      return id === 'desert_jackal' ? new Hound(w, scene, x, feetY, id, def) : new Husk(w, scene, x, feetY, id, def);
     case 'swarm':
       return new Swarm(w, scene, x, feetY, id, def);
     case 'boss':

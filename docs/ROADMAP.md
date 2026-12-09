@@ -501,6 +501,15 @@ Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaig
   and its shaft only turns a frontal blow from 30 px or more, so closing in is the counter (rules in
   `combat/rules.ts`, 1 test; browser check: step-back, thrust, step-back again). Shield durability done (Shieldbearer and Spear Guard): three frontal blocks within 3 s break the guard into a 0.9 s stagger with the critical mark (no permanent frontal immunity; browser check: block, block, break). Ember Hound done: after a pounce it backs off (still open to a counter), circles at leaping distance for about a second and a half, and pack mates hold their pounce 450 ms when one launches (browser check: pounces came about 1 s apart, one hound at a time). Not started: Shieldbearer close-range bash,
   Wall Archer, Oil Pourer zone, Brute shockwave, Scorpion/Jackal/Bat tweaks.
+- [~] **Phase 2 leftovers (code in, NOT yet run in the browser: the preview tab was hidden and the game loop froze; lint and the 17
+  unit tests pass).** Bats dive in turn through the melee budget; the Desert Jackal uses the Hound's back-off and pack
+  order; the Siege Brute is dazed (900 ms stun, critical mark) when its charge hits a wall; the Wall Archer takes a 300 ms
+  step back (2.6 s cooldown) when Rakan is within 46 px, only on ledges with 42 px of floor behind it; reinforcements
+  (`spawnEnemy`) are moved 56 px out of Rakan's reach when they would appear within 40 px, if there is floor there; the
+  debug view (`` ` ``) shows a yellow box on foes holding an attack permission and the slot counts in the panel.
+  Deliberately skipped: Oil Pourer lingering zone and Brute shockwave (optional, need new hazard art/logic), Scorpion
+  (its numbers already differ from the Husk; no change without play-testing), Wall Archer volley variants, roles
+  (flanker/reserve) beyond the existing Raider flank and Shield cover. Mixed-group play-test still to do.
 - [x] **4.3 Elite archetypes** (`difficulty.json` `archetypes`, chosen by foe kind, not random; the roll that decides WHICH
   foes are elite is unchanged). Armored Veteran (shield, spear, brute): HP x1.35 (was 1.7), takes 40% less damage,
   same speed, 10% longer recovery, no extra move, gold SQUARE marker, steel-blue cast. Duelist (everyone else): HP

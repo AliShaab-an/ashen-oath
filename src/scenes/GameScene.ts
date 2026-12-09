@@ -1006,6 +1006,11 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   spawnEnemy(id: string, x: number, feetY: number, sight?: number): Enemy {
     const def = sight ? { ...enemyDef(id), sight } : enemyDef(id);
+    // reinforcements never appear on top of Rakan: shifted out of his reach onto the same floor, when there is some
+    if (this.player && Math.abs(x - this.player.x) < 40) {
+      const nx = x + (x >= this.player.x ? 1 : -1) * 56;
+      if (this.isSolidAt(nx, feetY + 4)) x = nx;
+    }
     const e = createEnemy(this, this, id, x, feetY, def);
     const ph = this.physics;
     ph.add.collider(e, this.ground, undefined, this.plankFn);
