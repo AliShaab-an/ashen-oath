@@ -1310,9 +1310,36 @@ export class Brute extends Husk {
 /** Ember Hound: fast pack animal; when one notices Rakan the whole pack comes. */
 export class Hound extends Husk {
   private called = false;
+  /** No new pounce before this: a pounce is followed by a back-off, and pack mates pounce in turn. */
+  private nextPounce = 0;
+  private prevAi: AiState = 'idle';
+
+  protected override tactics(): boolean {
+    const now = this.lvl.now;
+    if (now >= this.nextPounce) return false;
+    // between pounces: keep a leaping distance (back off if Rakan is close), face him, wait for the turn
+    const close = Math.abs(this.lvl.player.x - this.x) < 56 && this.floorBehind();
+    this.arcade.setVelocityX(close ? -this.facing * this.def.chaseSpeed * 0.7 : 0);
+    this.anim(close ? 'move' : 'idle');
+    return true;
+  }
 
   protected override think(): void {
+    const now = this.lvl.now;
+    const was = this.prevAi;
     super.think();
+    if (was === 'chase' && this.ai === 'windup') {
+      // the pack goes one at a time: nearby hounds hold their pounce a beat
+      for (const o of this.lvl.liveEnemies?.() ?? []) {
+        if (o !== this && o instanceof Hound && Math.abs(o.x - this.x) < 220) o.nextPounce = Math.max(o.nextPounce, now + 450);
+      }
+    }
+    if (this.ai === 'recover') {
+      // after the pounce it backs off (still open to a counter), then circles before the next one
+      if (this.floorBehind()) this.arcade.setVelocityX(-this.facing * this.def.chaseSpeed * 0.8);
+      if (was !== 'recover') this.nextPounce = now + this.def.recoverMs + 700;
+    }
+    this.prevAi = this.ai;
     if (!this.called && this.ai === 'chase') {
       this.called = true;
       for (const o of this.lvl.liveEnemies?.() ?? []) {
@@ -1320,6 +1347,12 @@ export class Hound extends Husk {
       }
     }
     if (this.ai === 'patrol' || this.ai === 'idle') this.called = false;
+  }
+
+  override reset(): void {
+    this.nextPounce = 0;
+    this.prevAi = 'idle';
+    super.reset();
   }
 }
 
