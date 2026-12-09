@@ -1629,7 +1629,9 @@ export class Champion extends Enemy {
       if ((m === 'over' || m === 'slam') && dist > 120) m = 'leap';
       const far = dist > 120;
       const opts: Champion['move'][] = this.phase === 1 ? (far ? ['charge'] : ['charge', 'over']) : far ? ['leap', 'charge'] : this.phase === 2 ? ['leap', 'charge', 'over'] : dist < 110 ? ['leap', 'slam', 'charge', 'over'] : ['leap', 'charge', 'over'];
-      m = this.remember(m, opts);
+      const t = this.remember(m, opts);
+      if (!t) return; // the same move a third time with nothing else to use at this range: walk in first
+      m = t;
       this.move = m;
       this.atkStart = this.lvl.now;
       this.fired = false;
@@ -1644,7 +1646,9 @@ export class Champion extends Enemy {
     else m = r < 0.35 ? 'cast' : r < 0.6 && dist < 100 ? 'slam' : r < 0.78 ? 'charge' : 'over';
     if ((m === 'over' || m === 'slam') && dist > 110) m = 'charge';
     const near = dist <= 110;
-    m = this.remember(m, this.phase === 1 ? (near ? ['charge', 'over'] : ['charge']) : near ? ['cast', 'slam', 'charge', 'over'] : ['cast', 'charge']);
+    const t = this.remember(m, this.phase === 1 ? (near ? ['charge', 'over'] : ['charge']) : near ? ['cast', 'slam', 'charge', 'over'] : ['cast', 'charge']);
+    if (!t) return; // the same move a third time with nothing else to use at this range: walk in first
+    m = t;
     this.move = m;
     this.atkStart = this.lvl.now;
     this.fired = false;
@@ -1654,8 +1658,12 @@ export class Champion extends Enemy {
     this.telegraph(ms);
   }
 
-  private remember(m: Champion['move'], options: Champion['move'][]): Champion['move'] {
+  private remember(m: Champion['move'], options: Champion['move'][]): Champion['move'] | null {
     const pick = limitRepeats(m, this.moveHistory, options);
+    if (this.moveHistory.length >= 2 && this.moveHistory.slice(-2).every((h) => h === pick)) {
+      this.nextAttack = this.lvl.now + 600; // close the distance; the next choice will have other moves to pick from
+      return null;
+    }
     this.moveHistory = [...this.moveHistory, pick].slice(-4);
     return pick;
   }

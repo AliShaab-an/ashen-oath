@@ -550,4 +550,10 @@ hit-stop/shake all exist. The meter art is already gold/white.
   next hit. The Gatekeeper's bash/slam is chosen by range, so no repeat problem. NOT yet checked in the browser (hidden
   preview tab). Still to audit: Gatekeeper half-health reinforcement with the coordinator, Duel Champion (1-3) tells and
   punish windows, retry from each phase, telegraph by pose/sound/marker (not colour alone), arena fire/rain readability.
+- [x] **Browser verification pass (preview tab visible):** mixed group (Shieldbearer, Raider, Archer, Spear Guard) in 2-3: never more
+  than 2 melee attackers at once, no console errors. Jackal runs as a Hound (idle, chase, windup, attack, recover), bat and
+  Brute spawn and run 9 s with no errors, the Brute was seen stunned. Champion move choice over 228 picks in all three
+  phases: no move more than twice in a row; when the only valid move would repeat a third time (too far for anything else)
+  the champion walks in for 0.6 s first (12 such pauses). Not yet individually watched: Wall Archer step-back, Brute wall
+  daze cause, safe reinforcement spawn, Resolve HUD halo and parry glint by eye.
 - [ ] Boss audit, step 2 (above remainder): next.
