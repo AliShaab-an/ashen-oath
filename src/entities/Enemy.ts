@@ -6,6 +6,19 @@ import type { Feel } from '../core/Feel';
 import { CHAMPION2, CHAMPION3, ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
 import type { Box, EnemyDef } from '../data';
 import { ELITE, applyDifficulty, canBeElite } from '../data/difficulty';
+import {
+  RAIDER_DODGE_COOLDOWN_MS,
+  RAIDER_DODGE_RECOVER_MS,
+  aimLocked,
+  dodgeEvades,
+  lineClear,
+  planVolley,
+  readableWindup,
+  shouldRaiderDodge,
+  stepVolley,
+  type VolleyPlan,
+  type VolleyState,
+} from '../combat/rules';
 import type { Player } from './Player';
 
 export interface EnemyWorld {
@@ -13,6 +26,8 @@ export interface EnemyWorld {
   feel: Feel;
   player: Player;
   isSolidAt(x: number, y: number): boolean;
+  /** Real cover at this point: solid stone that stops sight and shots (not one-way planks, not false walls). */
+  blocksSight?(x: number, y: number): boolean;
   spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string, heavy?: boolean): void;
   /** The world number of the level (difficulty.json) and whether this foe is an elite. */
   worldNum?(): number;
@@ -188,14 +203,55 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.until = this.lvl.now + ms;
   }
 
+  /** Where this foe believes Rakan is: his real place, or the last place it SAW him while cover hides him. */
+  protected knownX(): number {
+    return this.occluded ? this.lastSeenX : this.lvl.player.x;
+  }
+
   protected dirToPlayer(): 1 | -1 {
-    return this.lvl.player.x >= this.x ? 1 : -1;
+    return this.knownX() >= this.x ? 1 : -1;
+  }
+
+  // ------------------------------------------------------------------ sight: range, then cover
+  private losAt = -1e9;
+  private losOk = true;
+  /** In range and level, but solid cover is between: the foe walks to where it last saw Rakan. */
+  protected occluded = false;
+  protected lastSeenX = 0;
+
+  /** The eye of this foe: a little below the head. */
+  protected eyeY(): number {
+    return this.y - Math.min(this.def.body.h * 0.7, 22);
+  }
+
+  /** Is the straight line from this foe's eye to Rakan free of cover? Re-checked every 120 ms, not every frame. */
+  protected hasLineOfSight(): boolean {
+    const blocks = this.lvl.blocksSight;
+    if (!blocks || this.isBoss || this.def.sight >= 1000) return true; // arenas are open; bosses always see
+    const now = this.lvl.now;
+    if (now - this.losAt >= 120) {
+      this.losAt = now;
+      const p = this.lvl.player;
+      this.losOk = lineClear(this.x, this.eyeY(), p.x, p.y - 14, (x, y) => blocks.call(this.lvl, x, y));
+    }
+    return this.losOk;
   }
 
   protected sees(): boolean {
     const p = this.lvl.player;
     const mult = this.lvl.sightMult?.() ?? 1;
-    return !p.dead && Math.abs(p.x - this.x) < this.def.sight * mult && Math.abs(p.y - this.y) < 56;
+    const inRange = !p.dead && Math.abs(p.x - this.x) < this.def.sight * mult && Math.abs(p.y - this.y) < 56;
+    if (!inRange) {
+      this.occluded = false;
+      return false;
+    }
+    if (!this.hasLineOfSight()) {
+      this.occluded = true;
+      return false;
+    }
+    this.occluded = false;
+    this.lastSeenX = p.x;
+    return true;
   }
 
   // ------------------------------------------------------------------ awareness
@@ -262,6 +318,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected alarm(): void {
     if (!this.alert) this.showAlert('!');
     this.alertUntil = this.lvl.now + T.enemyMemoryMs;
+    this.lastSeenX = this.lvl.player.x; // hit or called: it knows where Rakan is right now
   }
 
   private showAlert(t: '?' | '!' | null): void {
@@ -578,6 +635,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.alertUntil = 0;
     this.suspicion = 0;
     this.vulnerableUntil = 0;
+    this.occluded = false;
+    this.losAt = -1e9;
     this.hp = this.def.hp;
     this.arcade.reset(this.home.x, this.home.y);
     this.clearTint();
@@ -640,8 +699,14 @@ export class Husk extends Enemy {
           break;
         }
         this.face(this.dirToPlayer());
+        if (this.occluded && Math.abs(this.lastSeenX - this.x) < 10) {
+          // cover hides Rakan and this is where it last saw him: it waits here until it loses interest
+          b.setVelocityX(0);
+          this.anim('idle');
+          break;
+        }
         if (this.tactics()) break;
-        if (Math.abs(dx) < d.attackRange && Math.abs(p.y - this.y) < 30) {
+        if (!this.occluded && Math.abs(dx) < d.attackRange && Math.abs(p.y - this.y) < 30) {
           b.setVelocityX(0);
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
@@ -676,9 +741,10 @@ export class Husk extends Enemy {
           if (this.elite && !this.followed && Math.abs(dx) < d.attackRange + 14 && !this.raid) {
             this.followed = true;
             this.face(this.dirToPlayer());
-            this.setAi('windup', d.windupMs * 0.65);
+            const quick = readableWindup(d.windupMs, 0.65); // shorter than the first, never below the readable minimum
+            this.setAi('windup', quick);
             this.anim('windup', true);
-            this.telegraph(d.windupMs * 0.65);
+            this.telegraph(quick);
             break;
           }
           this.setAi('recover', d.recoverMs);
@@ -742,10 +808,50 @@ export class Shield extends Husk {
 // =========================================================================== Cursed Archer
 
 export class Archer extends Enemy {
-  private shots = 0;
+  private volley: VolleyState = { fired: 0, nextAt: 0 };
+  private plan: VolleyPlan | null = null;
+  /** The aim is frozen (a crossbow): the shot goes where the line pointed, from where the line started. */
+  protected aimFrozen = false;
+  protected lockX = 0;
+  protected lockY = 0;
 
-  /** Hook: a red aim line during the wind-up (the Crossbowman). */
+  /** Where the bolt leaves the weapon: the aim line and the shot share this one point. */
+  protected muzzle(): { x: number; y: number } {
+    return { x: this.x + this.facing * 13, y: this.y - (this.def.shootY ?? 19) };
+  }
+
+  /** Where shot number `i` of `n` is aimed (an archer follows Rakan; a crossbow overrides it with its locked aim). */
+  protected shotTarget(i: number, n: number): { x: number; y: number } {
+    const p = this.lvl.player;
+    const spread = n > 1 ? (i - (n - 1) / 2) * 11 : 0;
+    return { x: p.x, y: p.y - 15 + spread };
+  }
+
+  /** Hook: draws the aim line during the wind-up (the Crossbowman). */
   protected aimTelegraph(): void {}
+
+  /** Drops any frozen aim (a new wind-up, a stun, a respawn). */
+  protected clearAim(): void {
+    this.aimFrozen = false;
+    this.plan = null;
+  }
+
+  override reset(): void {
+    this.clearAim();
+    super.reset();
+  }
+
+  override stun(ms: number): void {
+    this.clearAim();
+    super.stun(ms);
+  }
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
+    // a hit that staggers an archer interrupts the draw: no frozen aim carries over to the next shot
+    const killed = super.takeHit(damage, fromX, knockback, launch, guardBreak);
+    if (this.ai === 'hurt' || this.ai === 'dead') this.clearAim();
+    return killed;
+  }
 
   protected think(): void {
     const d = this.def;
@@ -757,35 +863,39 @@ export class Archer extends Enemy {
       case 'patrol':
       case 'chase':
         this.anim('idle');
-        if (this.aware()) {
+        // no new draw while solid cover is in the way: the bolt would only strike the stone
+        if (this.aware() && this.hasLineOfSight()) {
+          this.clearAim();
           this.face(this.dirToPlayer());
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
           this.telegraph(d.windupMs);
-          this.shots = 0;
         }
         break;
       case 'windup':
-        this.face(this.dirToPlayer());
+        if (!this.aimFrozen) this.face(this.dirToPlayer());
         this.aimTelegraph();
         if (now >= this.until) {
-          this.setAi('attack', d.attackMs);
+          // the shots of this volley (an elite adds one) and a real gap between them
+          this.plan = planVolley(d.volley ?? 1, this.elite, d.volleyGapMs, d.attackMs);
+          this.volley = { fired: 0, nextAt: now };
+          this.setAi('attack', this.plan.activeMs);
           this.anim('attack', true);
         }
         break;
       case 'attack': {
-        // a volley fires its arrows one after another, each a little higher or lower
-        const n = (d.volley ?? 1) + (this.elite ? 1 : 0);
-        const gap = d.volleyGapMs ?? 170;
-        const start = this.until - d.attackMs;
-        while (this.shots < n && now >= start + this.shots * gap) {
-          const p = this.lvl.player;
-          const spread = n > 1 ? (this.shots - (n - 1) / 2) * 11 : 0;
-          this.lvl.spawnArrow(this.x + this.facing * 13, this.y - (d.shootY ?? 19), p.x, p.y - 15 + spread, d.arrowSpeed ?? 170, d.damage, d.shotTint, d.heavy);
+        const plan = this.plan ?? planVolley(d.volley ?? 1, this.elite, d.volleyGapMs, d.attackMs);
+        const step = stepVolley(this.volley, now, plan);
+        this.volley = step.state;
+        if (step.fire) {
+          const m = this.muzzle();
+          const t = this.shotTarget(step.state.fired - 1, plan.count);
+          this.lvl.spawnArrow(m.x, m.y, t.x, t.y, d.arrowSpeed ?? 170, d.damage, d.shotTint, d.heavy);
           sfx('arrow');
-          this.shots++;
         }
+        if (this.aimFrozen) this.aimTelegraph(); // the line stays until the last bolt has left
         if (now >= this.until) {
+          this.clearAim();
           this.setAi('recover', d.recoverMs);
           this.anim('idle', true);
         }
@@ -803,22 +913,27 @@ export class Archer extends Enemy {
 // =========================================================================== Crossbowman and the wall turret
 
 /**
- * Crossbowman: slower than an archer, one heavy bolt flying straight. A red aim line follows Rakan while he
- * draws and freezes a third of a second before the shot, so the bolt can be dodged, or parried.
+ * Crossbowman: slower than an archer, heavy bolts flying straight. A red aim line follows Rakan while he
+ * draws and freezes a third of a second before the shot. From then on the line IS the shot: the bolt leaves
+ * the same muzzle along the same line (an elite's second bolt follows the same line a beat later), so the
+ * warning is honest: move after the lock and it misses, or parry it.
  */
 export class Crossbowman extends Archer {
-  private lockX = 0;
-  private lockY = 0;
+  protected override shotTarget(): { x: number; y: number } {
+    return this.aimFrozen ? { x: this.lockX, y: this.lockY } : super.shotTarget(0, 1);
+  }
 
   protected override aimTelegraph(): void {
     const p = this.lvl.player;
-    const now = this.lvl.now;
-    const locked = now >= this.until - 330;
-    if (!locked) {
-      this.lockX = p.x;
-      this.lockY = p.y - 15;
+    if (!this.aimFrozen) {
+      if (aimLocked(this.lvl.now, this.until)) this.aimFrozen = true;
+      else {
+        this.lockX = p.x;
+        this.lockY = p.y - 15;
+      }
     }
-    this.lvl.aimLine?.(this.x + this.facing * 13, this.y - (this.def.shootY ?? 18), this.lockX, this.lockY, locked);
+    const m = this.muzzle();
+    this.lvl.aimLine?.(m.x, m.y, this.lockX, this.lockY, this.aimFrozen);
   }
 }
 
@@ -848,7 +963,7 @@ export class Turret extends Enemy {
       case 'chase':
         this.anim('idle');
         this.face(this.dirToPlayer());
-        if (now >= this.nextShot && this.aware()) {
+        if (now >= this.nextShot && this.aware() && this.hasLineOfSight()) {
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
           this.telegraph(d.windupMs);
@@ -857,8 +972,8 @@ export class Turret extends Enemy {
         }
         break;
       case 'windup': {
-        this.face(this.dirToPlayer());
-        const locked = now >= this.until - 330;
+        const locked = aimLocked(now, this.until);
+        if (!locked) this.face(this.dirToPlayer()); // once locked, the turret keeps its side: the bolt leaves where the line starts
         if (!locked) {
           this.lockX = p.x;
           this.lockY = p.y - 15;
@@ -966,6 +1081,11 @@ export class Raider extends Husk {
   private nextDodge = 0;
   private nextVault = 0;
   private vaultUntil = 0;
+  /** When the current hop began (the short window in which a blow whiffs). */
+  private dodgeAt = -1e9;
+  private sawSwing = false;
+  /** The last time ANY raider dodged (shared: raiders do not all hop together). */
+  private static lastGroupDodgeAt = -1e9;
 
   protected override think(): void {
     // mid-vault the leap carries him: no steering
@@ -973,11 +1093,50 @@ export class Raider extends Husk {
     super.think();
   }
 
-  /** Flanking: when an ally pins Rakan from the other side, the raider vaults over him to strike from behind. */
+  override reset(): void {
+    this.dodgeAt = -1e9;
+    this.nextDodge = 0;
+    this.sawSwing = false;
+    super.reset();
+  }
+
+  /**
+   * Flanking and evasion. Both happen BEFORE a blow lands and are readable: the hop starts when Rakan begins a swing
+   * (a short anticipation, then a back-step), it has a cooldown, and it ends in a recovery in which he is open.
+   */
   protected override tactics(): boolean {
     const now = this.lvl.now;
     const p = this.lvl.player;
     const dx = p.x - this.x;
+
+    // swing edge: dodge only a swing that has just begun (never a blow already landing)
+    const swinging = p.mode === 'attack';
+    const started = swinging && !this.sawSwing;
+    this.sawSwing = swinging;
+    if (
+      shouldRaiderDodge({
+        now,
+        nextDodgeAt: this.nextDodge,
+        free: this.ai === 'chase',
+        grounded: this.arcade.blocked.down,
+        hp: this.hp,
+        playerSwingStarted: started,
+        distance: Math.abs(dx),
+        playerInFront: dx * this.facing > 0,
+        lastGroupDodgeAt: Raider.lastGroupDodgeAt,
+        roomBehind: this.lvl.isSolidAt(this.x - this.facing * (this.def.body.w / 2 + 6), this.arcade.bottom + 4),
+      })
+    ) {
+      this.nextDodge = now + RAIDER_DODGE_COOLDOWN_MS;
+      Raider.lastGroupDodgeAt = now;
+      this.dodgeAt = now;
+      this.arcade.setVelocity(-this.facing * 150, -110);
+      this.anim('dodge', true);
+      this.lvl.feel.burst('sand', this.x, this.y - 2, 4);
+      this.setAi('recover', RAIDER_DODGE_RECOVER_MS); // open to a counter once the hop is over
+      return true;
+    }
+
     if (now < this.nextVault || Math.abs(dx) > 52 || Math.abs(dx) < 14 || !this.arcade.blocked.down) return false;
     const busy = this.lvl.liveEnemies?.().some((o) => o !== this && o.alive && (o.x - p.x) * dx > 0 && Math.abs(o.x - p.x) < 72 && (o.ai === 'windup' || o.ai === 'attack' || o.ai === 'chase'));
     if (!busy) return false;
@@ -991,16 +1150,9 @@ export class Raider extends Husk {
   }
 
   override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
-    const now = this.lvl.now;
-    const free = this.ai === 'chase' || this.ai === 'patrol' || this.ai === 'idle' || this.ai === 'recover';
-    if (free && now >= this.nextDodge && this.hp > 1 && Math.random() < 0.55) {
-      this.nextDodge = now + 1600;
-      const away = this.x >= fromX ? 1 : -1;
-      this.arcade.setVelocity(away * 150, -110);
-      this.face((-away) as 1 | -1);
-      this.anim('dodge', true);
-      this.lvl.feel.burst('sand', this.x, this.y - 2, 4);
-      this.setAi('recover', 420);
+    // only the first moments of the hop slip a blow; recovery and everything else is a clean, punishable hit
+    if (this.ai === 'recover' && dodgeEvades(this.lvl.now, this.dodgeAt)) {
+      this.lvl.feel.burst('sand', this.x, this.y - 2, 3);
       return false;
     }
     return super.takeHit(damage, fromX, knockback, launch, guardBreak);

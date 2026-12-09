@@ -1,5 +1,6 @@
 import json from './difficulty.json';
 import type { EnemyDef, EnemyKind } from './index';
+import { readableWindup } from '../combat/rules';
 
 export interface WorldTuning {
   hp: number;
@@ -42,8 +43,8 @@ export function applyDifficulty(def: EnemyDef, world: number, elite: boolean): E
     hp: Math.max(1, Math.round(def.hp * w.hp * e.hp)),
     damage: Math.max(1, Math.round(def.damage * w.damage * e.damage)),
     chaseSpeed: def.chaseSpeed * w.speed * e.speed,
-    // a warning never gets shorter than a third of a second: it stays fair
-    windupMs: def.windupMs > 0 ? Math.max(320, Math.round(def.windupMs * w.telegraph * e.telegraph)) : 0,
+    // a warning never gets shorter than the readable minimum (combat/rules.ts): it stays fair
+    windupMs: readableWindup(def.windupMs, w.telegraph * e.telegraph),
     recoverMs: Math.round(def.recoverMs * w.recover * e.recover),
     coins: def.coins + (elite ? e.coins : 0),
   };

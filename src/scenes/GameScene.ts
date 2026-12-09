@@ -950,6 +950,13 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     return false;
   }
 
+  /** Real cover: solid stone that stops sight (one-way planks and false walls do not). */
+  blocksSight(x: number, y: number): boolean {
+    const t = this.ground.getTileAtWorldXY(x, y);
+    if (!t || !t.collides) return false;
+    return this.kinds[t.y * this.mapW + t.x] !== K_WOOD && !this.fake.has(t.y * this.mapW + t.x);
+  }
+
   toast(text: string): void {
     this.events.emit('toast', text);
   }

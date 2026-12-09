@@ -450,3 +450,38 @@ riderless three-headed red camel, finished by Nizar's Spear of Dawn in a cutscen
 a cutscene and Nizar is poisoned in a later one. World 4 (The Thirsting River, Sayyid), Worlds 5-6 (The
 Inheritors) and World 7 (The Hollow Throne, Shaitan) are planned in GAME_DESIGN.md and will be broken
 into phases when their step is specified. Ship each world only when all its levels are done.
+
+## Pre-launch polish (branch `pre-launch-combat-polish`)
+
+Brief: `docs/PRELAUNCH_ROADMAP.md` (proposal, not canon; GAME_DESIGN.md wins on conflict). No story, campaign or
+save-ID changes. Tests: `npm test` (pure rules in `src/combat/rules.ts`, tests in `tests/`, Node's built-in runner,
+no new dependency).
+
+### Phase 1: Combat reliability
+
+Status of each finding (verified against the code, then fixed):
+
+- [x] **3.1 Crossbow aim vs shot.** Confirmed: `Archer.think()` fired at Rakan's live position. Now the crossbow
+  freezes aim 330 ms before the shot; the bolt leaves the same muzzle along the same line (the aim line and the shot
+  share `muzzle()`), the facing is frozen too, the line stays until the last bolt has left, and the lock is cleared
+  on a new wind-up, stun, hit-stagger, respawn and when the volley ends. The Turret already locked correctly; it now
+  also freezes its facing and uses the shared lock rule. Elite crossbow: two bolts along the SAME locked line,
+  380 ms apart (was: both on one frame). Browser check: moved 40 px after the lock; the bolt kept the locked
+  velocity, the second bolt came 427 ms later.
+- [x] **3.2 Line of sight.** Confirmed: `sees()` ignored terrain. Now a cached (120 ms) eye-to-Rakan line test against
+  real cover (`GameScene.blocksSight`: solid stone only, not one-way planks or false walls). Bosses and sight>=1000
+  foes are exempt. Archers and turrets do not start a draw without a line; melee foes do not start a swing through
+  cover. A foe that loses sight walks to where it last saw Rakan and waits until its alert expires. Reckless chasing
+  into traps is unchanged; stealth (`sightMult`, suspicion, memory) is unchanged.
+- [x] **3.3 Raider evasion.** Confirmed: a 55% random hit cancel, also during recovery. Now the hop starts when Rakan
+  BEGINS a swing, only when free, grounded, in front, within 54 px, with floor behind, not on its last hit point,
+  with a 2.6 s cooldown and a 0.7 s gap between raiders. Only the first 240 ms of the hop evades; the 480 ms
+  recovery is a clean, punishable hit. No separate anticipation frame yet (the hop begins at the swing's start).
+- [x] **3.4 Telegraph floor and volley.** Confirmed: the elite follow-up used 0.65 x windup (208 ms at minimum).
+  `readableWindup()` now floors every non-boss warning, follow-ups included, at 320 ms (`applyDifficulty` uses it
+  too). Volleys: at most one shot per tick, scheduled from `now` (no burst after a hitch); the attack phase is long
+  enough for every shot; a configured gap of 0 becomes 380 ms.
+- [ ] **Audit still open:** hitbox vs HD silhouette alignment, parry direction, boss scripted resets, every enemy
+  kind at every difficulty and at low FPS, pause/resume. Needs play-testing; not claimed done.
+
+Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaign playthrough, phone testing.

@@ -1,0 +1,111 @@
+/**
+ * Pure combat rules: no Phaser, no scene. Enemy.ts calls these, and tests/combat.test.ts exercises them
+ * directly (`npm test`). Numbers here are tuning hypotheses (docs/ROADMAP.md, Phase 1); change them in one place.
+ */
+
+/** No ordinary (non-boss) attack warns for less than this, elite follow-ups included. */
+export const MIN_WARNING_MS = 320;
+/** A crossbow / turret aim line stops following Rakan this long before the shot. */
+export const AIM_LOCK_MS = 330;
+/** A volley gap below this (a crossbow's configured 0) is replaced by PAIR_GAP_MS: shots never fire on one frame. */
+export const MIN_VOLLEY_GAP_MS = 120;
+/** The gap between an elite crossbow's two bolts (the same locked line, a visible beat apart). */
+export const PAIR_GAP_MS = 380;
+/** Spare time kept at the end of the attack phase after the last shot of a volley. */
+const VOLLEY_SLACK_MS = 80;
+
+/** A warning time scaled by `mult`, never below the readable minimum (0 stays 0: no warning needed). */
+export function readableWindup(ms: number, mult = 1): number {
+  return ms > 0 ? Math.max(MIN_WARNING_MS, Math.round(ms * mult)) : 0;
+}
+
+export interface VolleyPlan {
+  count: number;
+  gapMs: number;
+  /** How long the attack phase lasts: long enough for every shot and its gap. */
+  activeMs: number;
+}
+
+export function planVolley(baseShots: number, elite: boolean, configuredGapMs: number | undefined, attackMs: number): VolleyPlan {
+  const count = Math.max(1, baseShots) + (elite ? 1 : 0);
+  const cfg = configuredGapMs ?? 170;
+  const gapMs = count > 1 ? (cfg >= MIN_VOLLEY_GAP_MS ? cfg : PAIR_GAP_MS) : 0;
+  return { count, gapMs, activeMs: Math.max(attackMs, (count - 1) * gapMs + VOLLEY_SLACK_MS) };
+}
+
+export interface VolleyState {
+  fired: number;
+  nextAt: number;
+}
+
+/**
+ * One tick of a volley. At most ONE shot per tick, and the next is scheduled from `now`
+ * (not from the start), so a long frame never releases a burst of arrows at once.
+ */
+export function stepVolley(s: VolleyState, now: number, plan: VolleyPlan): { fire: boolean; state: VolleyState } {
+  if (s.fired >= plan.count || now < s.nextAt) return { fire: false, state: s };
+  return { fire: true, state: { fired: s.fired + 1, nextAt: now + plan.gapMs } };
+}
+
+/** Is the aim frozen? (the last AIM_LOCK_MS of the wind-up, and everything after) */
+export function aimLocked(now: number, windupEndsAt: number): boolean {
+  return now >= windupEndsAt - AIM_LOCK_MS;
+}
+
+// ------------------------------------------------------------------ line of sight
+
+/** Is the straight line between two points free of solid cover? Samples every `step` px (ends excluded). */
+export function lineClear(x1: number, y1: number, x2: number, y2: number, blocks: (x: number, y: number) => boolean, step = 8): boolean {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const n = Math.floor(len / step);
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    if (blocks(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+  }
+  return true;
+}
+
+// ------------------------------------------------------------------ Raider evasion
+
+export const RAIDER_DODGE_COOLDOWN_MS = 2600;
+/** While this runs (from the hop) a blow whiffs; after it the raider is open: recovery is punishable. */
+export const RAIDER_DODGE_ACTIVE_MS = 240;
+export const RAIDER_DODGE_RECOVER_MS = 480;
+/** Another raider dodging this recently blocks a second one (they do not all hop together). */
+export const RAIDER_DODGE_SPACING_MS = 700;
+
+export interface DodgeContext {
+  now: number;
+  nextDodgeAt: number;
+  /** Walking, chasing or standing: not winding up, attacking, hurt, stunned or recovering. */
+  free: boolean;
+  grounded: boolean;
+  hp: number;
+  /** Rakan has just started a swing (the first tick of it). */
+  playerSwingStarted: boolean;
+  distance: number;
+  /** Rakan is in front of the raider. */
+  playerInFront: boolean;
+  lastGroupDodgeAt: number;
+  /** Floor behind the raider, so the hop does not take him off a ledge. */
+  roomBehind: boolean;
+}
+
+export function shouldRaiderDodge(c: DodgeContext): boolean {
+  return (
+    c.free &&
+    c.grounded &&
+    c.roomBehind &&
+    c.hp > 1 &&
+    c.playerSwingStarted &&
+    c.playerInFront &&
+    c.distance < 54 &&
+    c.now >= c.nextDodgeAt &&
+    c.now - c.lastGroupDodgeAt >= RAIDER_DODGE_SPACING_MS
+  );
+}
+
+/** Does a hit landing at `now` slip past a dodge that began at `dodgeAt`? Only inside the short active window. */
+export function dodgeEvades(now: number, dodgeAt: number): boolean {
+  return now >= dodgeAt && now < dodgeAt + RAIDER_DODGE_ACTIVE_MS;
+}
