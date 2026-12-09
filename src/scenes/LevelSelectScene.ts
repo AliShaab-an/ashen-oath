@@ -53,7 +53,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   /**
    * The road ahead: one node per world, linked by a dotted path. World 1 burns bright; the
-   * others are sealed Ember Gates (tap one to read where Azhar went).
+   * others are sealed (tap one to read what is coming).
    */
   private journey(): void {
     const g = this.add.graphics();
@@ -85,7 +85,7 @@ export class LevelSelectScene extends Phaser.Scene {
             ? `World ${w.num}  ${w.name}
 ${w.blurb}`
             : `World ${w.num}  ${w.name}
-${w.blurb}  The Ember Gate is sealed: coming in a future update.`,
+${w.num === 3 ? 'Coming soon.' : w.blurb}`,
         );
       });
     });

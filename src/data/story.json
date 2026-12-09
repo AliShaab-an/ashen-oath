@@ -1,5 +1,5 @@
 {
-  "_doc": "Conversations and story lines. World 1 (The Years of Light) is told by cutscenes (src/data/cutscenes.json) and floor hints; Sefa narrates as the chronicler at each level start (LevelDef.intro). Speakers: sefa, rakan, mentor (a voice, never a portrait), soldier, wells_champion, trench_champion, merchant, whisper. Each line: [speaker, text].",
+  "_doc": "Conversations and story lines. World 1 (The Years of Light) is told by cutscenes (src/data/cutscenes.json); World 2 (the Valley of Fortresses) by the short talks below. Sefa narrates as the chronicler at each level start (LevelDef.intro). Speakers: sefa, rakan, mentor (a voice, never a portrait), soldier (an ally), champion, whisper / azhar (Shaitan's jinn lieutenant: a shadow with ember eyes, a voice only, never a person), wells_champion, trench_champion, merchant. Each line: [speaker, text].",
   "speakers": {
     "sefa": {
       "name": "Sefa, the Chronicler",
@@ -22,8 +22,8 @@
       "color": "#C6C2C8"
     },
     "azhar": {
-      "name": "Azhar of the Hollow Flame",
-      "portrait": 4,
+      "name": "Azhar, a shadow with ember eyes",
+      "portrait": -1,
       "color": "#FF6E28"
     },
     "child": {
@@ -42,7 +42,7 @@
       "color": "#E0A878"
     },
     "soldier": {
-      "name": "A soldier",
+      "name": "An allied soldier",
       "portrait": -1,
       "color": "#C8D0B8"
     },
@@ -66,27 +66,37 @@
     "valley1_arrival": [
       [
         "sefa",
-        "The Ember Gate has closed behind us. Look, Oathguard: green. Water. A whole valley."
+        "Beyond the sands the valley lies green, and on every hill stands a fortress that will not open."
       ],
       [
         "sefa",
-        "And on every hill a fortress. Azhar bound this valley's warlord and its champion, and the gates were shut against their own people."
+        "Shaitan's pact binds the warlord who holds them. His soldiers fight with ember in their eyes, and the people wait outside the walls, hungry."
       ],
       [
         "rakan",
-        "The people?"
+        "Then the gates must open. One at a time."
       ],
       [
         "sefa",
-        "Outside the walls, starving. The soldiers up there are not men any more. Look at their eyes."
+        "Stay low, keep to the road. Raiders hunt by night, and hounds in packs. Go."
+      ]
+    ],
+    "valley2_camp": [
+      [
+        "soldier",
+        "Oathguard! You came. We held this camp forty nights before the raiders found us."
       ],
       [
         "rakan",
-        "Then they are Azhar's, and not the valley's. Nizar is somewhere in these walls."
+        "Then hold it one night more. I will keep the road open."
+      ],
+      [
+        "soldier",
+        "The tents are all we have left. Do not let them burn."
       ],
       [
         "sefa",
-        "Stay low, keep to the road. Raiders hunt by night and hounds hunt in packs. Go."
+        "The raiders go for the tents first. Hold them back, and the camp holds."
       ]
     ],
     "valley3_fort": [
@@ -113,28 +123,42 @@
         "Heavy halberd, heavy shield. Wait for the swing, then strike. He will call his guard when he is hurt."
       ]
     ],
-    "valley8_shrine": [
+    "valley7_ram": [
       [
-        "sefa",
-        "The Shrine of the Oath. Every Oathguard once swore here, and the order's last blade was left behind."
-      ],
-      [
-        "sefa",
-        "Azhar's pact cannot touch it. It remembers every oath sworn on it, Rakan, and it remembers yours."
+        "soldier",
+        "The ram is ours, Oathguard. Bring it to the gate and we will do the rest."
       ],
       [
         "rakan",
-        "A sword forked like a flame. I never saw it in the order."
+        "Keep it moving. I will keep the walls quiet."
       ],
       [
         "sefa",
-        "It was kept for one who would carry the oath past the end. Take it. Sayf al-Ahd: the sword of the promise."
+        "The walls burn what they cannot stop. Silence them before they reach the ram."
+      ]
+    ],
+    "valley8_shrine": [
+      [
+        "sefa",
+        "The Shrine of the Oath. Every Oathguard swore here once, and the order kept its promise at the end of these trials."
+      ],
+      [
+        "mentor",
+        "You carry the oath already, Rakan. Let it grow with you."
+      ],
+      [
+        "rakan",
+        "Then let it grow."
+      ],
+      [
+        "sefa",
+        "Step into the shrine's light, Oathguard. It will settle in the forked sword."
       ]
     ],
     "valley8_taken": [
       [
         "sefa",
-        "Two tips, two arcs, one promise. Arrows that come at you will split on it, and both halves will go home."
+        "The forked sword burns brighter now. Two arcs, one promise."
       ],
       [
         "rakan",
@@ -144,7 +168,7 @@
     "valley9_gate": [
       [
         "sefa",
-        "The Great Gate. Rams, javelins, maul: nothing marks it. Azhar bound it with the pact, and the pact cannot be broken from outside."
+        "The Great Gate. Rams, javelins, mace: nothing marks it. Shaitan's pact holds it shut."
       ],
       [
         "rakan",
@@ -152,47 +176,43 @@
       ],
       [
         "sefa",
-        "The ember in your arm answers to the seal, Oathguard. Take hold of the gate, and pull. Hold the fire steady, and do not let go."
-      ],
-      [
-        "sefa",
-        "Carry it as a shield. They will shoot at it, but it will not fall. Beyond the barricade there is a trench. Throw it across."
+        "Take hold of it, Oathguard, and the light will do the rest. Carry it as a shield, and throw it across the trench."
       ]
     ],
     "valley10_boast": [
       [
-        "champion",
-        "Twelve fortresses went silent for me, Oathguard, and you are the first to carry a gate to my door."
+        "azhar",
+        "Rise, my champion. A small light has come to your stair. Show it what stone is."
       ],
       [
         "champion",
-        "Azhar keeps your boy burning in the dark. He told me his name. It tastes of ember."
+        "Twelve fortresses have gone quiet under this helm, Oathguard. Steel breaks on me like surf on a cliff."
+      ],
+      [
+        "champion",
+        "Come, light-bearer. Let us learn how long a flame lasts against stone."
       ],
       [
         "rakan",
-        "Say his name again and I will take that helm apart."
+        "Stone cracks too. I have seen it."
       ]
     ],
     "valley10_end": [
       [
         "champion",
-        "The fire... it is leaving. I am so tired, Oathguard. Do not let it keep the others."
+        "The ember lets go. My own hands again... open the gates, Oathguard."
       ],
       [
         "azhar",
-        "Ha ha ha... well fought, little Oathguard. My champion served as long as I needed him."
-      ],
-      [
-        "azhar",
-        "The boy and I go on to the Crimson Plain. Follow, if your oath has not yet run out."
+        "One champion spent. No matter. The warlord is already riding for the plain, little light, and Shaitan is patient."
       ],
       [
         "rakan",
-        "Nizar! Hold on, son. I am coming."
+        "Then I will follow him there."
       ],
       [
         "sefa",
-        "The valley's gates are open, Rakan. The people will eat tonight. Now, the plain."
+        "The valley gates opened one by one that night, and the people came home. But the light that led them was growing tired."
       ]
     ]
   },
@@ -207,8 +227,8 @@
     "boy_shield": "The shield he was given as a boy.",
     "sword_shard": "A shard of the sword that broke on the Hill.",
     "trench_earth": "A handful of earth from the trench.",
-    "scorched_sandal": "A small sandal, ember-scorched.",
-    "palm_sling": "A sling Nizar made from a palm rope.",
-    "mud_note": "A note scratched in mudbrick: 'Father will come.'"
+    "arrowhead_fort": "An arrowhead from the first fort.",
+    "water_cup": "A cup of water from the valley wells.",
+    "gate_splinter": "A splinter from the Great Gate."
   }
 }

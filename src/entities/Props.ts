@@ -271,8 +271,8 @@ export class Shrine extends Phaser.GameObjects.Sprite {
   }
 }
 
-/** The three keepsakes of Nizar hidden in World 1's secret areas (ids = story.json `memories`). */
-export const MEMORY_IDS = ['boy_shield', 'sword_shard', 'trench_earth', 'scorched_sandal', 'palm_sling', 'mud_note'] as const;
+/** The keepsakes hidden in the secret areas, three per world (ids = story.json `memories`; the art frame is the index here). */
+export const MEMORY_IDS = ['boy_shield', 'sword_shard', 'trench_earth', 'arrowhead_fort', 'water_cup', 'gate_splinter'] as const;
 /** Memories per world: World 1 keeps the first three, World 2 the last three. */
 export const WORLD_MEMORIES: (readonly string[])[] = [MEMORY_IDS.slice(0, 3), MEMORY_IDS.slice(3)];
 export const MEMORY_COUNT = 3;

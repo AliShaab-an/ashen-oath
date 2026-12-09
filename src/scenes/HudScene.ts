@@ -267,7 +267,14 @@ export class HudScene extends Phaser.Scene {
       }
       const [who, text] = lines[i]!;
       const sp = speakers[who] ?? speakers.sefa!;
-      face.setFrame(sp.portrait);
+      // a voice with no portrait (the mentor, a soldier, Azhar's whisper): no face, and the text moves left
+      const hasFace = sp.portrait >= 0;
+      face.setVisible(hasFace);
+      frame.setVisible(hasFace);
+      const tx = hasFace ? -bw / 2 + 60 : -bw / 2 + 14;
+      name.setX(tx);
+      body.setX(tx).setWordWrapWidth(bw - (hasFace ? 72 : 28));
+      if (hasFace) face.setFrame(sp.portrait);
       name.setText(sp.name).setColor(sp.color);
       full = text;
       shown = 0;

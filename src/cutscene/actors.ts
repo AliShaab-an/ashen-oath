@@ -76,6 +76,14 @@ export class RigActor implements Actor {
     this.p.container.scaleX = Math.abs(this.p.container.scaleX) * dir;
   }
   pose(name: string): void {
+    const c = this.p.container;
+    // 'bow': the head and shoulders lower (a lean forward, slowly); any other pose stands upright again
+    if (c.scene) c.scene.tweens.add({ targets: c, angle: name === 'bow' ? 14 * this.dirSign : 0, duration: name === 'bow' ? 1800 : 400, ease: 'Sine.inOut' });
+    if (name === 'bow') {
+      this.p.state = 'idle';
+      this.p.ctx = { ...this.p.ctx, carry: 'none' };
+      return;
+    }
     if (name === 'pull' || name === 'carry') {
       this.p.state = 'idle';
       this.p.ctx = { ...this.p.ctx, carry: name };

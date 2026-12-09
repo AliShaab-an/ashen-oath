@@ -284,7 +284,7 @@ def valley1() -> Map:
     m.chest(x + 6, S)
     x = r.shrine(14)
     x = r.exit_hall(18)
-    m.say(r._stand(x + 3, S), S, 'Nizar is in these walls somewhere. Hold on, boy.')
+    m.say(r._stand(x + 3, S), S, 'The first fort stands ahead. Its gate is shut, and the warlord waits behind it.')
     m.finish_sky(F)
     return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
 
@@ -320,6 +320,7 @@ def valley2() -> Map:
     x = r.shrine(14)
     x = r.corridor(10, 9, B_HALL, label='gate lane', torches=False)
     m.say(r._stand(x + 3, S), S, 'The last camp still stands. Raiders will burn the tents first: hold them back, and the camp holds.')
+    m.obj('npc', r._stand(x + 7, S), S, talk='valley2_camp')
     x = r.camp(64, 4)
     m.chest(x + 32, S - 7)
     x = r.shrine(14)
@@ -428,7 +429,7 @@ def valley3() -> Map:
     x = r.exit_hall(18)
     m.say(r._stand(x + 3, S), S, 'Past the fort stands the tower. Climb it.')
     m.finish_sky(F)
-    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='scorched_sandal')
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='arrowhead_fort')
 
 
 # ============================================================================ 2-4
@@ -551,7 +552,7 @@ def valley5() -> Map:
     m.chest(x + 6, S - 4)
     x = r.shrine(14)
     x = r.exit_hall(18)
-    m.say(r._stand(x + 3, S), S, 'The way on lies beyond the tower. The boy is somewhere in these walls.')
+    m.say(r._stand(x + 3, S), S, 'The way on lies beyond the tower.')
     m.finish_sky([D, S])
     return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
 
@@ -611,7 +612,7 @@ def valley6() -> Map:
     x = r.exit_hall(18)
     m.say(r._stand(x + 3, S), S, 'The raid is done. The great gate is near.')
     m.finish_sky(F)
-    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='palm_sling')
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='water_cup')
 
 
 # ============================================================================ 2-7
@@ -628,6 +629,7 @@ def valley7() -> Map:
     x = r.road(20)
     spawn(m, x + 3, S)
     m.say(r._stand(x + 9, S), S, 'The fort gate stands shut at the end of the road. The besiegers left a ram.')
+    m.obj('npc', r._stand(x + 14, S), S, talk='valley7_ram')
     r.loot(x, 20, S, 1)
     x = r.stalls(40, label='broken stalls')
     m.enemy(SPEAR, r._stand(x + 14, S), S)
@@ -673,7 +675,7 @@ def valley7() -> Map:
     x = r.road(22, label='the open road')
     r.loot(x, 22, S, 1)
     x = r.exit_hall(18)
-    m.say(r._stand(x + 3, S), S, 'The shrine of the oath is near. Whatever is kept there, take it.')
+    m.say(r._stand(x + 3, S), S, 'The shrine of the oath is near. The old order kept its promise there.')
     m.finish_sky(F)
     return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
 
@@ -722,9 +724,9 @@ def valley8() -> Map:
     r.loot(x, 26, S, 1)
     x = r.road(18, label='the way out')
     x = r.exit_hall(18)
-    m.say(r._stand(x + 3, S), S, 'The sword of the promise is yours. The Great Gate is next.')
+    m.say(r._stand(x + 3, S), S, 'The oath is renewed. The Great Gate is next.')
     m.finish_sky(F)
-    return finish(m, r, F, 9, 5, [(1, 'crack'), (2, 'fake')], memory='mud_note')
+    return finish(m, r, F, 9, 5, [(1, 'crack'), (2, 'fake')])
 
 
 # ============================================================================ 2-9
@@ -777,7 +779,7 @@ def valley9() -> Map:
     x = r.exit_hall(18)
     m.say(r._stand(x + 3, S), S, 'Across the bridge, the citadel. The champion waits.')
     m.finish_sky(F)
-    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')])
+    return finish(m, r, F, 9, 4, [(1, 'crack'), (2, 'fake')], memory='gate_splinter')
 
 
 # ============================================================================ 2-10
@@ -794,7 +796,7 @@ def valley10() -> Map:
     m.chest_range = (3, 14)
     x = r.wake_room(18, 9)
     spawn(m, x + 3, M)
-    m.say(r._stand(x + 8, M), M, "The citadel. Azhar bound the valley's champion here, and he never lost a fight.")
+    m.say(r._stand(x + 8, M), M, "The citadel. The pact's champion waits within, and something whispers at his ear.")
     x = r.corridor(14, 9)
     x = r.hall(30, 9)
     r.pack(x, 30, M, [SPEAR, RAIDER, WARCH], 3)

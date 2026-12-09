@@ -83,7 +83,8 @@ export function effectOf(weapon: string): VariantEffect {
 
 /** Family upgrade multipliers. */
 export function weaponDamageMult(weapon: string): number {
-  return 1 + save.weaponLevel(weapon, 'damage') * (WEAPONS[weapon]?.upgrades.damage.perLevel ?? 0);
+  const oath = weapon === 'sayf' && save.data.oathBlessed ? 0.2 : 0; // the Shrine of the Oath (2-8)
+  return 1 + oath + save.weaponLevel(weapon, 'damage') * (WEAPONS[weapon]?.upgrades.damage.perLevel ?? 0);
 }
 export function weaponSpeedMult(weapon: string): number {
   return Math.max(0.5, 1 - save.weaponLevel(weapon, 'speed') * (WEAPONS[weapon]?.upgrades.speed.perLevel ?? 0));

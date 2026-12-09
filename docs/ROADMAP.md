@@ -426,6 +426,23 @@ Hill".
 (Also removed from the plan: the player pushing or riding the ram in 2-7; the ram stays an escort
 object only, as built.)
 
+### Step 6B (done): World 2 story pass
+The levels stay as built; only the story changed.
+- **Text:** every World 2 talk in `story.json` is rewritten (Sefa narrates as the chronicler, the level intros
+  are short "Sefa: ..." captions, allied soldiers speak in 2-2 and 2-7, the mentor is a portraitless voice line in
+  2-8). The old threads are gone: Nizar's trail, "Father will come", Azhar as master of the valley. Azhar is only
+  Shaitan's jinn lieutenant: a portraitless whisper (a shadow with ember eyes) to the warlord and the Stone-Helm
+  Champion in 2-10. Speakers without a portrait no longer show Sefa's face in the talk box.
+- **2-8 The Shrine of the Oath** now renews the oath: the forked sword (already owned from 1-6) gets +20% damage
+  (`save.data.oathBlessed`, `weaponDamageMult`). Saves that got past 1-6 are migrated on load: the forked sword is
+  owned and equipped, the Arabian sword stays broken.
+- **2-10:** new Stone-Helm boast (two original lines), a defeat line and Rakan's one-line answer; no hostage.
+- **Memories** replace the Nizar keepsakes (same three slots): `arrowhead_fort` (2-3), `water_cup` (2-6),
+  `gate_splinter` (2-9; moved from 2-8). New HD art for the three keepsakes.
+- **Interlude, "The Light Fades"** (cutscene `interlude`, Chronicles): after the 2-10 results data is saved, the camp
+  at night, the light dims slowly, the allies bow, Sefa narrates; no figure for the mentor. Then the World 2
+  complete screen, then "World 3, The Crimson Plain: coming soon" on the level select.
+
 ## Phase 12 (old): World 3, The Crimson Plain: replaced
 
 Replaced by the new plan: World 3 follows the Interlude. Nizar fights beside Rakan; the boss is Shaitan's

@@ -60,8 +60,10 @@ export interface SaveData {
   shieldSold: boolean;
   /** The Arabian sword broke defending the light (1-6): the forked sword is the main weapon from then on. */
   khopeshBroken: boolean;
-  /** Memories of Nizar found in World 1's secret areas (ids in story.json `memories`). */
+  /** Keepsakes found in the secret areas (ids in story.json `memories`). */
   memories: string[];
+  /** The Shrine of the Oath (2-8) renewed the forked sword: +20% damage. */
+  oathBlessed: boolean;
 }
 
 const DEFAULT: SaveData = {
@@ -92,6 +94,7 @@ const DEFAULT: SaveData = {
   shieldSold: false,
   khopeshBroken: false,
   memories: [],
+  oathBlessed: false,
 };
 
 /** In-memory fallback (private mode, blocked storage). */
@@ -343,6 +346,10 @@ function sanitize(d: Partial<SaveData>): SaveData {
   s.shieldSold = typeof d.shieldSold === 'boolean' ? d.shieldSold : s.unlocked >= 10;
   s.khopeshBroken = typeof d.khopeshBroken === 'boolean' ? d.khopeshBroken : false;
   if (Array.isArray(d.memories)) s.memories = d.memories.filter((a): a is string => typeof a === 'string');
+  s.oathBlessed = typeof d.oathBlessed === 'boolean' ? d.oathBlessed : false;
+  // a save that got past the Defence of the Light (1-6) already holds the forked sword, and the Arabian sword is gone
+  if (s.unlocked >= 6 && !s.weapons.includes('sayf')) s.weapons.push('sayf');
+  if (s.unlocked >= 6 || s.weapons.includes('sayf')) s.khopeshBroken = true;
   return s;
 }
 

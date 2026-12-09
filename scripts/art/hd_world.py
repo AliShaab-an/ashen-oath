@@ -463,11 +463,19 @@ def memories(i):
                   ln([(6, 13), (8, 12.6)], INK, 0.7) + ln([(12, 12), (14.4, 13)], INK, 0.7) + f'<circle cx="7" cy="15" r="0.9" fill="{C["stone"][0]}" stroke="{INK}" stroke-width="0.5"/>'
                   + f'<circle cx="13.4" cy="15.4" r="0.8" fill="{C["stone"][0]}" stroke="{INK}" stroke-width="0.5"/>', sw=2.2)
                 + s('M14,8 L17.6,3 L18.6,4 L15.6,9 Z', 'wood', '', '', sw=1.2))
-    if i == 3:  # little cap
-        return s('M2,16 Q4,6 10,4 Q16,6 18,16 Z', 'leather', 'M12,0 H20 V20 H12 Z', ln([(4, 13), (16, 13)], INK, W_IN))
-    if i == 4:  # amulet
-        return s(ell(10, 11, 5.6, 6.6), 'gold', 'M12,0 H20 V20 H12 Z', f'<path d="{ell(10, 11, 2.4, 3)}" fill="{EMBER}" stroke="{INK}" stroke-width="0.8"/>') + ln([(6, 5), (10, 1.6), (14, 5)], INK, 1)
-    return s(capsule(2.6, 3, 17.4, 17, 1.6), 'cream', 'M14,0 H20 V20 H14 Z', ''.join(ln([(5, y), (15, y)], '#8A7A60', 0.8) for y in (7, 10, 13)), sw=2.4)
+    if i == 3:  # an arrowhead from the first fort: a small flint-grey arrowhead, a splinter of shaft still bound to it
+        return (s('M10,2 L16.4,14 L10,11.6 L3.6,14 Z', 'steel', 'M10,2 L16.4,14 L10,11.6 Z', ln([(10, 5), (10, 10)], '#FFFFFF', 0.7), sw=2.2)
+                + s(capsule(9, 11.4, 11, 18.4, 1.0), 'wood', '', ln([(9.6, 13.6), (10.4, 16.6)], INK, 0.6), sw=1.6)
+                + ln([(7.2, 15.6), (12.8, 15.6)], C['leather'][1], 1.2))
+    if i == 4:  # a cup of water from the valley wells: a clay cup, water shining at its brim
+        return (s('M3.6,6 H16.4 Q15.8,17 10,17.8 Q4.2,17 3.6,6 Z', 'bronze', 'M12,0 H20 V20 H12 Z', ln([(4.4, 11), (15.6, 11)], INK, 0.7) + ln([(5.4, 14), (14.6, 14)], INK, 0.6), sw=2.2)
+                + f'<ellipse cx="10" cy="6.2" rx="6.4" ry="1.8" fill="#9ACBFF" stroke="{INK}" stroke-width="1"/>'
+                + ln([(7, 6), (9.4, 5.6)], '#FFFFFF', 0.7)
+                + s('M16,8 Q20.4,8.6 19,13 Q17.8,15 15.6,14.6', 'bronze', '', '', sw=1.6))
+    # i == 5: a splinter from the Great Gate: a long jagged sliver of dark wood with an iron stud still in it
+    return (s('M2.4,17.4 L7,2.6 L9.4,5 L9,9 L12.8,8 L11,12.6 L14.6,13.4 L16.4,17.8 Z', 'wood', 'M8,2.6 L9.4,5 L9,9 L12.8,8 L11,12.6 L14.6,13.4 L16.4,17.8 L8,17.8 Z',
+              ln([(7, 6), (5.4, 15)], INK, 0.7) + ln([(10.2, 11), (9.4, 16)], INK, 0.6), sw=2.2)
+            + f'<circle cx="8.6" cy="12" r="1.5" fill="{C["steel"][0]}" stroke="{INK}" stroke-width="0.7"/>')
 
 
 def door(_):

@@ -1740,5 +1740,210 @@
         "do": "end"
       }
     ]
+  },
+  "interlude": {
+    "id": "interlude",
+    "title": "Interlude: The Light Fades",
+    "blurb": "The valley is free. The light that led the Oathguard dims over the camp, slowly, and the allies lower their heads.",
+    "stage": {
+      "preset": "camp",
+      "actors": {
+        "rakan": {
+          "kind": "rig",
+          "skin": "wanderer",
+          "ref": "fire",
+          "dx": -34,
+          "scale": 1,
+          "flip": false,
+          "noWeapon": true
+        },
+        "a1": {
+          "kind": "rig",
+          "skin": "ally_a",
+          "noWeapon": true,
+          "ref": "fire",
+          "dx": 48,
+          "scale": 1.0,
+          "kid": "w",
+          "flip": true
+        },
+        "a2": {
+          "kind": "rig",
+          "skin": "ally_c",
+          "noWeapon": true,
+          "ref": "fire",
+          "dx": 70,
+          "scale": 1.03,
+          "kid": "l",
+          "flip": true
+        },
+        "a3": {
+          "kind": "rig",
+          "skin": "ally_b",
+          "noWeapon": true,
+          "ref": "fire",
+          "dx": -62,
+          "scale": 0.97,
+          "kid": "n",
+          "flip": false
+        },
+        "sefa": {
+          "kind": "sprite",
+          "texture": "sefa",
+          "anim": "sefa_idle",
+          "ref": "fire",
+          "dx": 96,
+          "flip": true,
+          "scale": 1.15
+        },
+        "mentor": {
+          "kind": "light",
+          "ref": "fire",
+          "dx": 6,
+          "dy": -86,
+          "radius": 62,
+          "intensity": 0.85,
+          "color": 16771496
+        }
+      }
+    },
+    "steps": [
+      {
+        "at": 0,
+        "do": "bars",
+        "on": true,
+        "ms": 700
+      },
+      {
+        "at": 0,
+        "do": "cam",
+        "ref": "fire",
+        "dx": 0,
+        "dy": -14,
+        "zoom": 1.25,
+        "ms": 1200,
+        "ease": "inout"
+      },
+      {
+        "at": 0,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "on"
+      },
+      {
+        "at": 300,
+        "do": "caption",
+        "text": "Interlude: The Light Fades",
+        "ms": 3000
+      },
+      {
+        "at": 3600,
+        "do": "caption",
+        "text": "The valley was free, and the camp slept easy for the first time in a year.",
+        "ms": 4200
+      },
+      {
+        "at": 8000,
+        "do": "caption",
+        "text": "Rakan sat by the fire. The light sat with him, as it always had.",
+        "ms": 4200
+      },
+      {
+        "at": 12400,
+        "do": "line",
+        "who": "mentor",
+        "text": "You walked well, Rakan. Rest now.",
+        "last": true
+      },
+      {
+        "at": 14400,
+        "do": "line",
+        "who": "rakan",
+        "text": "Stay a little longer.",
+        "last": true
+      },
+      {
+        "at": 16200,
+        "do": "caption",
+        "text": "Slowly, the way a lamp dims when its oil is spent, the light grew softer.",
+        "ms": 4600
+      },
+      {
+        "at": 16400,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "0.6"
+      },
+      {
+        "at": 19000,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "0.35"
+      },
+      {
+        "at": 20800,
+        "do": "caption",
+        "text": "The soldiers lowered their heads, and no one spoke.",
+        "ms": 4200
+      },
+      {
+        "at": 20900,
+        "do": "pose",
+        "actor": "a1",
+        "name": "bow"
+      },
+      {
+        "at": 21300,
+        "do": "pose",
+        "actor": "a2",
+        "name": "bow"
+      },
+      {
+        "at": 21700,
+        "do": "pose",
+        "actor": "a3",
+        "name": "bow"
+      },
+      {
+        "at": 22000,
+        "do": "pose",
+        "actor": "rakan",
+        "name": "bow"
+      },
+      {
+        "at": 23200,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "0.12"
+      },
+      {
+        "at": 25400,
+        "do": "caption",
+        "text": "Sefa remembers every word of that night. She wrote it down, and she did not write it quickly.",
+        "ms": 4800
+      },
+      {
+        "at": 26000,
+        "do": "pose",
+        "actor": "mentor",
+        "name": "off"
+      },
+      {
+        "at": 30600,
+        "do": "caption",
+        "text": "What came next, they would have to carry themselves.",
+        "ms": 4200
+      },
+      {
+        "at": 34800,
+        "do": "fade",
+        "to": "black",
+        "ms": 2200
+      },
+      {
+        "at": 37200,
+        "do": "end"
+      }
+    ]
   }
 }

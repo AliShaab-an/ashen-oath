@@ -575,13 +575,13 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
           break;
         }
         case 'shrine':
-          this.shrines.push(new Shrine(this, x, y, String(props.weapon), save.hasWeapon(String(props.weapon))));
+          this.shrines.push(new Shrine(this, x, y, String(props.weapon), String(props.weapon) === 'sayf' ? save.data.oathBlessed : save.hasWeapon(String(props.weapon))));
           break;
         case 'heart':
           this.hearts.push(new HeartPickup(this, x, y - 8));
           break;
         case 'memory':
-          // a keepsake of Nizar: only while it has not been found yet
+          // a keepsake: only while it has not been found yet
           if (!save.data.memories.includes(String(props.memory))) this.memories.push(new Memory(this, x, y - 12, String(props.memory)));
           break;
         case 'enemy': {
@@ -2376,7 +2376,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
       playMusic('boss');
       this.toast(e.def.name.toUpperCase());
     } else if (event === 'phase2') {
-      this.toast('Azhar\'s fire consumes him!');
+      this.toast('The ember burns in his eyes!');
       this.cameras.main.flash(200, 190, 40, 30);
     }
     this.emitHud(true);
@@ -2900,6 +2900,11 @@ ${caption}`);
       if (!s.taken && Math.abs(s.x - p.x) < 14 && Math.abs(s.y - pb.bottom) < 30) {
         s.taken = true;
         s.setFrame(1);
+        if (s.weapon === 'sayf') {
+          // the Shrine of the Oath (2-8) renews the oath: the forked sword he already carries grows stronger
+          save.data.oathBlessed = true;
+          save.save();
+        }
         if (!save.hasWeapon(s.weapon)) {
           save.data.weapons.push(s.weapon);
           save.save();
@@ -2912,8 +2917,8 @@ ${caption}`);
         services.platform.happytime();
         this.events.emit(
           'card',
-          WEAPONS[s.weapon]?.name ?? s.weapon,
-          s.weapon === 'maul' ? 'Smash guards and stone.  Switch weapons: Q' : s.weapon === 'sayf' ? 'Twin arcs. Special: Forked Strike (R). Switch weapons: Q' : 'Throw: X.  Walk over thrown javelins to take them back.  Switch: Q',
+          s.weapon === 'sayf' ? 'The Oath Renewed' : (WEAPONS[s.weapon]?.name ?? s.weapon),
+          s.weapon === 'sayf' ? 'The Forked Sword is stronger: +20% damage.' : s.weapon === 'maul' ? 'Smash guards and stone.  Switch weapons: Q' : 'Throw: X.  Walk over thrown javelins to take them back.  Switch: Q',
         );
         if (s.weapon === 'sayf' && !save.data.story.includes('valley8_taken')) this.time.delayedCall(1400, () => this.beginTalk('valley8_taken'));
       }
@@ -3298,6 +3303,12 @@ ${caption}`);
       firstClear,
     };
     this.time.delayedCall(700, () => {
+      if (this.levelIndex === ALL_LEVELS.length - 1 && !save.data.cutscenes.includes('interlude')) {
+        // the end of World 2: the Interlude (the light fades over the camp), then the results screen
+        this.scene.stop('Hud');
+        this.scene.start('Cutscene', { id: 'interlude', next: { scene: 'Results', data: r } });
+        return;
+      }
       this.scene.launch('Results', r);
       this.scene.pause();
     });
