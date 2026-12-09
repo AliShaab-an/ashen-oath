@@ -563,3 +563,25 @@ hit-stop/shake all exist. The meter art is already gold/white.
   clear punish window, retry clears phase 2. Both bosses telegraph with a distinct pose and sound plus the blink, so not
   colour alone. Boss HP/damage tuning with starter vs upgraded gear and the 2-10 fire/rain readability still need play-testing.
 - [ ] Phase 3 remaining: Stone-Helm fire/rain readability by eye, boss tuning vs gear, accessibility toggles (Phase 5), the optional extras.
+
+### Phase 4: First-time experience, pacing, progression (audit first; owner decisions marked)
+
+- [x] **Achievement text** (ids unchanged, so earned flags and old saves are safe): `warden` is now "The Champion Falls" (Defeat a
+  champion or a fortress boss; it is already granted by the 1-3 and 2-x champion kills), `allsecrets` "Keeper of Hidden
+  Places" (still 20 secrets of World 1, which is what the code counts), `kills200` "Sand and Dust". No achievement for a sealed
+  world exists. Left: the legacy speaker name "The Hollow Warden" in story.json / enemies.json (archived, unreachable in the
+  campaign; not shown).
+- [x] **First-play path measured from data:** Begin routes to the Prologue once (`cutscene/flow.ts`, seen flag saved, hold-to-skip
+  exists). Its timed part is 6.6 s of captions and a slow camera push, plus 7 dialogue lines (5 Sefa, 2 child) the player
+  advances at their own pace, then 1-1. Not changed: moving or trimming it changes the story sequence.
+  **OWNER DECISION NEEDED:** (a) keep the prologue first (current, story-first; option: shorten pauses and make the skip button
+  more visible), or (b) start 1-1 immediately and play the prologue after the first section or from Chronicles only.
+- [x] **1-1 audit (camp1.json, 5824 px, 28 foes, 10 chests, 2 secrets, 2 checkpoints):** there are floor prompts for move, jump,
+  strike and shield, good. But the first encounter after the shield prompt (x about 2584-2792) puts 2 raiders, a scorpion, a
+  spear guard and a wall archer within about 200 px, before the first checkpoint (x 2968): that is several unfamiliar foes at
+  once for a first level, against the brief (introduce threats gradually). Proposed (needs your OK, and the map's canonical
+  generator source checked first, `scripts/levels/world1_v3.py`): replace the spear guard, archer and scorpion there with
+  jackals/raiders, move them later in the level, add a checkpoint earlier.
+- [ ] Economy measurement (gold and shards from a first clear vs item costs), weapon/armor tradeoffs, shop information, next-goal
+  after results, ad reward conditions, Trial personal best display: not started.
+- [ ] Pacing audit of the other 19 levels (2-1 to 2-3 difficulty spike, 2-6 night raid sight, 2-9 gate flow): not started.

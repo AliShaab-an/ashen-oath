@@ -6,8 +6,8 @@
   "plunge": { "name": "From Above", "desc": "Bounce off 10 foes with the down strike.", "shards": 1 },
   "flawless": { "name": "Untouched", "desc": "Finish a level without taking damage.", "shards": 2 },
   "perfect": { "name": "Nothing Left Behind", "desc": "Open every chest and find both secrets in one run of a level.", "shards": 2 },
-  "warden": { "name": "The Warden Rests", "desc": "Free the Hollow Warden.", "shards": 3 },
-  "allsecrets": { "name": "Keeper of the Sunken City", "desc": "Find all 20 secrets of World 1.", "shards": 5 },
+  "warden": { "name": "The Champion Falls", "desc": "Defeat a champion or a fortress boss.", "shards": 3 },
+  "allsecrets": { "name": "Keeper of Hidden Places", "desc": "Find all 20 secrets of World 1.", "shards": 5 },
   "streak5": { "name": "Sand in the Veins", "desc": "Clear 5 rooms in a row in the Trial of the Sands.", "shards": 3 },
-  "kills200": { "name": "Ash and Bone", "desc": "Defeat 200 foes.", "shards": 2 }
+  "kills200": { "name": "Sand and Dust", "desc": "Defeat 200 foes.", "shards": 2 }
 }
