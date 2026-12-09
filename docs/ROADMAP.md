@@ -501,4 +501,9 @@ Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaig
   and its shaft only turns a frontal blow from 30 px or more, so closing in is the counter (rules in
   `combat/rules.ts`, 1 test; browser check: step-back, thrust, step-back again). Shield durability done (Shieldbearer and Spear Guard): three frontal blocks within 3 s break the guard into a 0.9 s stagger with the critical mark (no permanent frontal immunity; browser check: block, block, break). Ember Hound done: after a pounce it backs off (still open to a counter), circles at leaping distance for about a second and a half, and pack mates hold their pounce 450 ms when one launches (browser check: pounces came about 1 s apart, one hound at a time). Not started: Shieldbearer close-range bash,
   Wall Archer, Oil Pourer zone, Brute shockwave, Scorpion/Jackal/Bat tweaks.
-- [ ] 4.3 Elite archetypes: not started.
+- [x] **4.3 Elite archetypes** (`difficulty.json` `archetypes`, chosen by foe kind, not random; the roll that decides WHICH
+  foes are elite is unchanged). Armored Veteran (shield, spear, brute): HP x1.35 (was 1.7), takes 40% less damage,
+  same speed, 10% longer recovery, no extra move, gold SQUARE marker, steel-blue cast. Duelist (everyone else): HP
+  x1.25, no armor, speed x1.1, one extra strike or shot, 20% longer recovery, gold DIAMOND marker, pale-gold cast.
+  Commander / Pact-bound / Relentless left for later (optional in the brief). Browser check: Shieldbearer is a
+  Veteran (no extra move), Husk, Crossbowman and Raider are Duelists. Values are starting hypotheses: tune in play.

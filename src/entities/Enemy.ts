@@ -5,7 +5,7 @@ import { DEPTH } from '../core/depth';
 import type { Feel } from '../core/Feel';
 import { CHAMPION2, CHAMPION3, ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
 import type { Box, EnemyDef } from '../data';
-import { ELITE, applyDifficulty, canBeElite } from '../data/difficulty';
+import { ARCHETYPES, ELITE, applyDifficulty, canBeElite, eliteArchetype, type Archetype } from '../data/difficulty';
 import type { AttackCoordinator, Holder } from '../combat/coordinator';
 import {
   RAIDER_DODGE_COOLDOWN_MS,
@@ -134,6 +134,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
   protected currentAnim = '';
   /** Elite: armored, faster, one extra move, a gold diamond over the head (World 2 on). */
   elite = false;
+  /** Which elite this is (difficulty.json `archetypes`); null for a champion's phase-2 follow-up. */
+  archetype: Archetype | null = null;
   /** A colour the rig always carries (elites are steel-blue, the Crossbowman too). */
   baseTint: number | null = null;
   protected followed = false;
@@ -178,6 +180,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
   }
   get isBoss(): boolean {
     return this.def.kind === 'boss' || this.def.kind === 'gatekeeper' || this.def.kind === 'champion' || this.def.kind === 'duelist';
+  }
+
+  /** An elite's extra strike or shot: only the Duelist (a Veteran trades it for armor). */
+  protected hasExtraMove(): boolean {
+    return this.elite && (this.archetype === null || ARCHETYPES[this.archetype].extra);
   }
 
   /** Coordinator: still committed to an attack (winding up or striking). */
@@ -560,7 +567,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
   /** Returns true if this killed it. */
   takeHit(damage: number, fromX: number, knockback: number, launch: number, _guardBreak = false): boolean {
     if (this.ai === 'dead') return false;
-    if (this.elite) damage = Math.max(0.5, damage * ELITE.armor);
+    if (this.elite) damage = Math.max(0.5, damage * (this.archetype ? ARCHETYPES[this.archetype].armor : ELITE.armor));
     this.hp -= damage;
     this.lastHitByTrap = false;
     this.alarm();
@@ -780,7 +787,7 @@ export class Husk extends Enemy {
         if (now >= this.until) {
           b.setVelocityX(0);
           // an elite's extra move: a second swing right behind the first, with a shorter (still visible) warning
-          if (this.elite && !this.followed && Math.abs(dx) < d.attackRange + 14 && !this.raid) {
+          if (this.hasExtraMove() && !this.followed && Math.abs(dx) < d.attackRange + 14 && !this.raid) {
             this.followed = true;
             this.face(this.dirToPlayer());
             const quick = readableWindup(d.windupMs, 0.65); // shorter than the first, never below the readable minimum
@@ -932,14 +939,14 @@ export class Archer extends Enemy {
         this.aimTelegraph();
         if (now >= this.until) {
           // the shots of this volley (an elite adds one) and a real gap between them
-          this.plan = planVolley(d.volley ?? 1, this.elite, d.volleyGapMs, d.attackMs);
+          this.plan = planVolley(d.volley ?? 1, this.hasExtraMove(), d.volleyGapMs, d.attackMs);
           this.volley = { fired: 0, nextAt: now };
           this.setAi('attack', this.plan.activeMs);
           this.anim('attack', true);
         }
         break;
       case 'attack': {
-        const plan = this.plan ?? planVolley(d.volley ?? 1, this.elite, d.volleyGapMs, d.attackMs);
+        const plan = this.plan ?? planVolley(d.volley ?? 1, this.hasExtraMove(), d.volleyGapMs, d.attackMs);
         const step = stepVolley(this.volley, now, plan);
         this.volley = step.state;
         if (step.fire) {
@@ -2087,7 +2094,8 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
   const e = make(w, scene, id, x, feetY, def);
   if (elite) {
     e.elite = true;
-    e.baseTint = 0xb4c6ee; // armored: a steel-blue cast on the rig
+    e.archetype = eliteArchetype(def.kind);
+    e.baseTint = e.archetype === 'veteran' ? 0xb4c6ee : 0xe6d8bc; // the Veteran a steel-blue cast, the Duelist a pale gold one
   } else if (def.kind === 'crossbow') e.baseTint = 0xd4dae6;
   else if ((w.worldNum?.() ?? 1) === 1 && W1_WASH[id] !== undefined) e.baseTint = W1_WASH[id]!;
   e.rigScale = def.scale ?? 1; // drawn at its height-table size (docs/ART_STYLE.md)

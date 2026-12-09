@@ -2654,9 +2654,15 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.aimLines = [];
     for (const e of this.enemies) {
       if (!e.alive || !e.visible || !e.elite || e.x < cam.scrollX - 20 || e.x > cam.scrollX + GAME_W + 20) continue;
-      // the elite's marker: an inked gold diamond over the head
+      // the elite's marker over the head: an inked gold SQUARE for the armored Veteran, a DIAMOND for the Duelist (shape, not just colour)
       const mx = e.x;
       const my = e.arcade.top - (e.hp < e.def.hp || e.isAlert() ? 17 : 8);
+      if (e.archetype === 'veteran') {
+        g.fillStyle(0x120e14, 1).fillRect(mx - 4.6, my - 4.6, 9.2, 9.2);
+        g.fillStyle(0xf2c440, 1).fillRect(mx - 3.2, my - 3.2, 6.4, 6.4);
+        g.fillStyle(0xfff4d0, 1).fillRect(mx - 0.7, my - 2, 1.4, 1.4);
+        continue;
+      }
       g.fillStyle(0x120e14, 1).fillPoints([new Phaser.Math.Vector2(mx, my - 5.4), new Phaser.Math.Vector2(mx + 4.6, my), new Phaser.Math.Vector2(mx, my + 5.4), new Phaser.Math.Vector2(mx - 4.6, my)], true);
       g.fillStyle(0xf2c440, 1).fillPoints([new Phaser.Math.Vector2(mx, my - 3.6), new Phaser.Math.Vector2(mx + 3, my), new Phaser.Math.Vector2(mx, my + 3.6), new Phaser.Math.Vector2(mx - 3, my)], true);
       g.fillStyle(0xfff4d0, 1).fillRect(mx - 0.7, my - 2, 1.4, 1.4);
