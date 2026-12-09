@@ -689,7 +689,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
         for (let c = c0; c <= c1; c++) busy.add(c);
       }
     }
-    this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground', wood: (x, y) => this.kinds[y * this.mapW + x] === K_WOOD, lights: this.lamps });
+    this.dust = decorate(this, { ground: this.ground, theme: this.terrainRow, seed: this.level.id, busy, spikes: this.spikes, underground: this.level.bg === 'underground', wood: (x, y) => this.kinds[y * this.mapW + x] === K_WOOD, lights: this.lamps, front: this.fgImgs });
     this.setupLighting();
     this.debug = new Debug(this);
     // the HD ink art (docs/ART_STYLE.md): rigs for the characters; HD terrain, back wall and backdrop

@@ -47,7 +47,9 @@ export class RakanPreview {
     let f = this.noWeapon ? { ...fx, show: { ...fx?.show, weapon: false } } : fx;
     if (this.kid) {
       const blink = String(fx?.heads?.head ?? '').includes('blink');
-      f = { ...f, heads: { ...f?.heads, head: `k_head_${this.kid}_${blink ? 'blink' : 'idle'}` }, show: { ...f?.show, tails: false }, scale: { head: [1.12, 1.12] } };
+      const ally = 'wnl'.includes(this.kid); // an adult of the army: its own build, a normal head
+      const build: Record<string, [number, number]> = { w: [1.14, 1.02], n: [1.22, 0.96], l: [0.9, 1.04] };
+      f = { ...f, heads: { ...f?.heads, head: `k_head_${this.kid}_${blink ? 'blink' : 'idle'}` }, show: { ...f?.show, tails: false }, scale: ally ? { head: [1, 1], torso: build[this.kid]! } : { head: [1.12, 1.12] } };
     }
     this.rig.apply(pose, 1 - Math.exp(-dtMs / 1000 * 26), f);
     this.rig.tint(false, null);

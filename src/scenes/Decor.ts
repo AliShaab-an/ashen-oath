@@ -76,6 +76,8 @@ export interface DecorInput {
   wood?: (x: number, y: number) => boolean;
   /** Light sources found while dressing (braziers, lanterns): the scene carves them out of the darkness. */
   lights?: { x: number; y: number; r: number }[];
+  /** Pieces drawn in front of the action: they fade to 40% while Rakan or a foe stands behind them. */
+  front?: Phaser.GameObjects.Image[];
 }
 
 /**
@@ -147,7 +149,9 @@ export function decorate(scene: Phaser.Scene, inp: DecorInput): Phaser.GameObjec
           continue;
         }
         if (pool.front.length && !plank && room >= 2 && rnd.frac() < 0.1) {
-          scene.add.image(fx, fy + 1, sheet, rnd.pick(pool.front)).setOrigin(0.5, 1).setDepth(DEPTH.player + 2).setAlpha(0.95);
+          const fr = scene.add.image(fx, fy + 1, sheet, rnd.pick(pool.front)).setOrigin(0.5, 1).setDepth(DEPTH.player + 2).setAlpha(0.9);
+          fr.setData('a', 0.9);
+          inp.front?.push(fr);
         }
       }
       if (under) {

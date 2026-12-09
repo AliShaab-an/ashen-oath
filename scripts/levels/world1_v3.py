@@ -269,7 +269,7 @@ def wells() -> Map:
     m.gate(x + 1, S - 9, 9, 'arena')
     m.gate(x + 50, S - 9, 9, 'arena')
     m.obj('cutscene', x + 22, S, w=6, h=6, id='duel')
-    m.enemy(CHAMP, r._stand(x + 42, S), S)
+    m.enemy(CHAMP, r._stand(x + 37, S), S)
     props(m, S, [(x + 18, 'well'), (x + 26, 'palm'), (x + 31, 'well'), (x + 10, 'banner'), (x + 46, 'banner')])
     m.coins([x + 14, x + 16, x + 20], S, 1)
     x = r.road(16, label='the way opens')

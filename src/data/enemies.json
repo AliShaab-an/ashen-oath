@@ -60,62 +60,64 @@
     "kind": "shield",
     "hp": 5,
     "body": {
-      "w": 18,
-      "h": 29
+      "w": 25,
+      "h": 41
     },
     "patrolSpeed": 16,
     "chaseSpeed": 34,
     "sight": 120,
-    "attackRange": 35,
+    "attackRange": 50,
     "windupMs": 560,
     "attackMs": 220,
     "lungeSpeed": 120,
     "recoverMs": 620,
     "damage": 20,
     "hitbox": {
-      "x": 4,
-      "y": -26,
-      "w": 29,
-      "h": 18
+      "x": 5,
+      "y": -37,
+      "w": 41,
+      "h": 25
     },
     "hitstunMs": 240,
     "knockbackResist": 0.5,
-    "coins": 4
+    "coins": 4,
+    "scale": 1.41
   },
   "dune_scorpion": {
     "name": "Dune Scorpion",
     "kind": "husk",
     "hp": 2,
     "body": {
-      "w": 24,
-      "h": 13
+      "w": 31,
+      "h": 15
     },
     "patrolSpeed": 30,
     "chaseSpeed": 70,
     "sight": 140,
-    "attackRange": 48,
+    "attackRange": 62,
     "windupMs": 420,
     "attackMs": 260,
     "lungeSpeed": 230,
     "recoverMs": 520,
     "damage": 20,
     "hitbox": {
-      "x": 7,
-      "y": -18,
-      "w": 29,
-      "h": 15
+      "x": 8,
+      "y": -21,
+      "w": 37,
+      "h": 17
     },
     "hitstunMs": 300,
     "knockbackResist": 0,
-    "coins": 2
+    "coins": 2,
+    "scale": 1.15
   },
   "carrion_swarm": {
     "name": "Carrion Swarm",
     "kind": "swarm",
     "hp": 1,
     "body": {
-      "w": 18,
-      "h": 13
+      "w": 22,
+      "h": 16
     },
     "patrolSpeed": 30,
     "chaseSpeed": 60,
@@ -127,14 +129,15 @@
     "recoverMs": 700,
     "damage": 20,
     "hitbox": {
-      "x": -9,
-      "y": -13,
-      "w": 20,
-      "h": 13
+      "x": -11,
+      "y": -16,
+      "w": 24,
+      "h": 16
     },
     "hitstunMs": 250,
     "knockbackResist": 0,
-    "coins": 2
+    "coins": 2,
+    "scale": 1.2
   },
   "hollow_warden": {
     "name": "The Hollow Warden",
@@ -196,13 +199,13 @@
     "kind": "husk",
     "hp": 2,
     "body": {
-      "w": 20,
-      "h": 14
+      "w": 25,
+      "h": 15
     },
     "patrolSpeed": 30,
     "chaseSpeed": 78,
     "sight": 150,
-    "attackRange": 30,
+    "attackRange": 37,
     "windupMs": 380,
     "attackMs": 220,
     "lungeSpeed": 210,
@@ -210,21 +213,22 @@
     "damage": 15,
     "hitbox": {
       "x": 4,
-      "y": -15,
-      "w": 22,
-      "h": 13
+      "y": -16,
+      "w": 27,
+      "h": 14
     },
     "hitstunMs": 260,
     "knockbackResist": 0,
-    "coins": 2
+    "coins": 2,
+    "scale": 1.1
   },
   "sand_cobra": {
     "name": "Sand Cobra",
     "kind": "archer",
     "hp": 2,
     "body": {
-      "w": 16,
-      "h": 14
+      "w": 15,
+      "h": 13
     },
     "patrolSpeed": 0,
     "chaseSpeed": 0,
@@ -245,70 +249,73 @@
     "hitstunMs": 320,
     "knockbackResist": 0.5,
     "coins": 2,
-    "shootY": 15,
-    "shotTint": "#8CE060"
+    "shootY": 14,
+    "shotTint": "#8CE060",
+    "scale": 0.92
   },
   "pact_raider": {
     "name": "Pact Raider",
     "kind": "raider",
     "hp": 3,
     "body": {
-      "w": 14,
-      "h": 28
+      "w": 19,
+      "h": 37
     },
     "patrolSpeed": 28,
     "chaseSpeed": 74,
     "sight": 150,
-    "attackRange": 30,
+    "attackRange": 42,
     "windupMs": 360,
     "attackMs": 200,
     "lungeSpeed": 175,
     "recoverMs": 480,
     "damage": 20,
     "hitbox": {
-      "x": 2,
-      "y": -26,
-      "w": 26,
-      "h": 22
+      "x": 4,
+      "y": -35,
+      "w": 38,
+      "h": 30
     },
     "hitstunMs": 250,
     "knockbackResist": 0,
-    "coins": 3
+    "coins": 3,
+    "scale": 1.55
   },
   "spear_guard": {
     "name": "Spear Guard",
     "kind": "spear",
     "hp": 5,
     "body": {
-      "w": 16,
-      "h": 29
+      "w": 18,
+      "h": 33
     },
     "patrolSpeed": 16,
     "chaseSpeed": 36,
     "sight": 130,
-    "attackRange": 54,
+    "attackRange": 62,
     "windupMs": 620,
     "attackMs": 240,
     "lungeSpeed": 110,
     "recoverMs": 700,
     "damage": 20,
     "hitbox": {
-      "x": 4,
-      "y": -22,
-      "w": 50,
-      "h": 9
+      "x": 5,
+      "y": -25,
+      "w": 57,
+      "h": 10
     },
     "hitstunMs": 240,
     "knockbackResist": 0.4,
-    "coins": 4
+    "coins": 4,
+    "scale": 1.15
   },
   "wall_archer": {
     "name": "Wall Archer",
     "kind": "wallarcher",
     "hp": 2,
     "body": {
-      "w": 13,
-      "h": 29
+      "w": 16,
+      "h": 34
     },
     "patrolSpeed": 0,
     "chaseSpeed": 0,
@@ -329,36 +336,38 @@
     "knockbackResist": 0.2,
     "coins": 4,
     "arrowSpeed": 150,
-    "shootY": 19,
+    "shootY": 23,
     "volley": 3,
-    "volleyGapMs": 170
+    "volleyGapMs": 170,
+    "scale": 1.2
   },
   "oil_pourer": {
     "name": "Oil Pourer",
     "kind": "pourer",
     "hp": 4,
     "body": {
-      "w": 16,
-      "h": 28
+      "w": 20,
+      "h": 35
     },
     "patrolSpeed": 0,
     "chaseSpeed": 0,
     "sight": 150,
-    "attackRange": 80,
+    "attackRange": 100,
     "windupMs": 950,
     "attackMs": 900,
     "lungeSpeed": 0,
     "recoverMs": 1300,
     "damage": 20,
     "hitbox": {
-      "x": 10,
-      "y": -20,
-      "w": 22,
-      "h": 90
+      "x": 13,
+      "y": -25,
+      "w": 27,
+      "h": 112
     },
     "hitstunMs": 200,
     "knockbackResist": 0.6,
-    "coins": 5
+    "coins": 5,
+    "scale": 1.25
   },
   "siege_brute": {
     "name": "Siege Brute",
@@ -385,20 +394,21 @@
     },
     "hitstunMs": 120,
     "knockbackResist": 0.85,
-    "coins": 8
+    "coins": 8,
+    "scale": 1.0
   },
   "ember_hound": {
     "name": "Ember Hound",
     "kind": "hound",
     "hp": 2,
     "body": {
-      "w": 22,
-      "h": 15
+      "w": 26,
+      "h": 16
     },
     "patrolSpeed": 34,
     "chaseSpeed": 96,
     "sight": 170,
-    "attackRange": 34,
+    "attackRange": 40,
     "windupMs": 340,
     "attackMs": 220,
     "lungeSpeed": 230,
@@ -406,26 +416,27 @@
     "damage": 15,
     "hitbox": {
       "x": 4,
-      "y": -15,
-      "w": 24,
-      "h": 13
+      "y": -16,
+      "w": 28,
+      "h": 14
     },
     "hitstunMs": 240,
     "knockbackResist": 0,
-    "coins": 2
+    "coins": 2,
+    "scale": 1.05
   },
   "gatekeeper": {
     "name": "The Gatekeeper",
     "kind": "gatekeeper",
     "hp": 24,
     "body": {
-      "w": 22,
-      "h": 42
+      "w": 25,
+      "h": 47
     },
     "patrolSpeed": 0,
     "chaseSpeed": 34,
     "sight": 240,
-    "attackRange": 92,
+    "attackRange": 103,
     "windupMs": 850,
     "attackMs": 280,
     "lungeSpeed": 60,
@@ -433,48 +444,50 @@
     "damage": 30,
     "hitbox": {
       "x": 6,
-      "y": -40,
-      "w": 72,
-      "h": 34
+      "y": -45,
+      "w": 81,
+      "h": 38
     },
     "hitstunMs": 0,
     "knockbackResist": 0.9,
-    "coins": 20
+    "coins": 20,
+    "scale": 1.12
   },
   "stone_helm_champion": {
     "name": "The Stone-Helm Champion",
     "kind": "champion",
     "hp": 42,
     "body": {
-      "w": 22,
-      "h": 42
+      "w": 30,
+      "h": 58
     },
     "patrolSpeed": 0,
     "chaseSpeed": 44,
     "sight": 260,
-    "attackRange": 96,
+    "attackRange": 132,
     "windupMs": 800,
     "attackMs": 300,
     "lungeSpeed": 70,
     "recoverMs": 800,
     "damage": 30,
     "hitbox": {
-      "x": 6,
-      "y": -40,
-      "w": 74,
-      "h": 36
+      "x": 8,
+      "y": -55,
+      "w": 102,
+      "h": 49
     },
     "hitstunMs": 0,
     "knockbackResist": 0.95,
-    "coins": 30
+    "coins": 30,
+    "scale": 1.38
   },
   "crossbowman": {
     "name": "Crossbowman",
     "kind": "crossbow",
     "hp": 3,
     "body": {
-      "w": 13,
-      "h": 29
+      "w": 16,
+      "h": 34
     },
     "patrolSpeed": 0,
     "chaseSpeed": 0,
@@ -495,10 +508,11 @@
     "knockbackResist": 0.3,
     "coins": 5,
     "arrowSpeed": 235,
-    "shootY": 18,
+    "shootY": 21,
     "volley": 1,
     "volleyGapMs": 0,
-    "heavy": true
+    "heavy": true,
+    "scale": 1.2
   },
   "wall_turret": {
     "name": "Crossbow Turret",
@@ -530,47 +544,49 @@
     "shootY": 14,
     "volley": 1,
     "volleyGapMs": 0,
-    "heavy": true
+    "heavy": true,
+    "scale": 1.0
   },
   "duel_champion": {
     "name": "The Champion of the Wells",
     "kind": "duelist",
     "hp": 14,
     "body": {
-      "w": 17,
-      "h": 36
+      "w": 34,
+      "h": 64
     },
     "patrolSpeed": 0,
     "chaseSpeed": 52,
     "sight": 300,
-    "attackRange": 40,
+    "attackRange": 70,
     "windupMs": 640,
     "attackMs": 240,
     "lungeSpeed": 150,
     "recoverMs": 1000,
     "damage": 24,
     "hitbox": {
-      "x": 2,
-      "y": -34,
-      "w": 36,
-      "h": 28
+      "x": 6,
+      "y": -60,
+      "w": 64,
+      "h": 52
     },
     "hitstunMs": 0,
     "knockbackResist": 0.8,
-    "coins": 25
+    "coins": 25,
+    "scale": 2.55
   },
   "trench_champion": {
     "name": "The Champion of the Trench",
     "kind": "champion",
     "hp": 44,
     "body": {
-      "w": 26,
-      "h": 50
+      "w": 27,
+      "h": 52
     },
     "patrolSpeed": 0,
     "chaseSpeed": 46,
     "sight": 300,
-    "attackRange": 100,
+    "attackRange": 104,
     "windupMs": 850,
     "attackMs": 320,
     "lungeSpeed": 70,
@@ -578,12 +594,13 @@
     "damage": 30,
     "hitbox": {
       "x": 8,
-      "y": -48,
-      "w": 88,
-      "h": 44
+      "y": -50,
+      "w": 92,
+      "h": 46
     },
     "hitstunMs": 0,
     "knockbackResist": 0.95,
-    "coins": 40
+    "coins": 40,
+    "scale": 1.25
   }
 }

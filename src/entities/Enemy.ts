@@ -1756,7 +1756,6 @@ export class DuelChampion extends Husk {
   constructor(lvl: EnemyWorld, scene: Phaser.Scene, x: number, feetY: number, id: string, def: EnemyDef) {
     super(lvl, scene, x, feetY, id, def);
     this.base = def;
-    this.rigScale = 1.28;
   }
 
   begin(): void {
@@ -1823,7 +1822,7 @@ export function createEnemy(w: EnemyWorld, scene: Phaser.Scene, id: string, x: n
     e.baseTint = 0xb4c6ee; // armored: a steel-blue cast on the rig
   } else if (def.kind === 'crossbow') e.baseTint = 0xd4dae6;
   else if ((w.worldNum?.() ?? 1) === 1 && W1_WASH[id] !== undefined) e.baseTint = W1_WASH[id]!;
-  if (id === 'trench_champion') e.rigScale = 1.2; // World 1: the whispered soldiers look their own
+  e.rigScale = def.scale ?? 1; // drawn at its height-table size (docs/ART_STYLE.md)
   return e;
 }
 

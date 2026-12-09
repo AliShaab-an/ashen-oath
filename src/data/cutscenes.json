@@ -758,11 +758,12 @@
         },
         "champion": {
           "kind": "rig",
-          "skin": "nightrider",
+          "skin": "ally_c",
           "ref": "fire",
           "dx": 120,
           "scale": 1.28,
-          "flip": true
+          "flip": true,
+          "kid": "l"
         }
       }
     }
@@ -783,27 +784,30 @@
         },
         "a1": {
           "kind": "rig",
-          "skin": "trader",
+          "skin": "ally_a",
           "noWeapon": true,
           "ref": "rakan",
           "dx": 90,
-          "scale": 1
+          "scale": 1.0,
+          "kid": "w"
         },
         "a2": {
           "kind": "rig",
-          "skin": "nightrider",
+          "skin": "ally_c",
           "noWeapon": true,
           "ref": "rakan",
           "dx": 112,
-          "scale": 1
+          "scale": 1.03,
+          "kid": "l"
         },
         "a3": {
           "kind": "rig",
-          "skin": "mail",
+          "skin": "ally_b",
           "noWeapon": true,
           "ref": "rakan",
           "dx": 134,
-          "scale": 1
+          "scale": 0.97,
+          "kid": "n"
         }
       }
     },
@@ -838,10 +842,11 @@
         "dx": 96,
         "spec": {
           "kind": "rig",
-          "skin": "trader",
+          "skin": "ally_a",
           "noWeapon": true,
-          "scale": 1,
-          "flip": true
+          "scale": 1.0,
+          "flip": true,
+          "kid": "w"
         }
       },
       {
@@ -852,10 +857,11 @@
         "dx": 116,
         "spec": {
           "kind": "rig",
-          "skin": "nightrider",
+          "skin": "ally_c",
           "noWeapon": true,
-          "scale": 1,
-          "flip": true
+          "scale": 1.03,
+          "flip": true,
+          "kid": "l"
         }
       },
       {
@@ -866,10 +872,11 @@
         "dx": 136,
         "spec": {
           "kind": "rig",
-          "skin": "mail",
+          "skin": "ally_b",
           "noWeapon": true,
-          "scale": 1,
-          "flip": true
+          "scale": 0.97,
+          "flip": true,
+          "kid": "n"
         }
       },
       {
@@ -1191,27 +1198,30 @@
         },
         "champion": {
           "kind": "rig",
-          "skin": "nightrider",
+          "skin": "ally_c",
           "ref": "fire",
           "dx": 140,
           "scale": 1.6,
-          "flip": true
+          "flip": true,
+          "kid": "l"
         },
         "al1": {
           "kind": "rig",
-          "skin": "trader",
+          "skin": "ally_a",
           "ref": "fire",
           "dx": -100,
-          "scale": 1,
-          "noWeapon": true
+          "scale": 1.0,
+          "noWeapon": true,
+          "kid": "w"
         },
         "al2": {
           "kind": "rig",
-          "skin": "mail",
+          "skin": "ally_b",
           "ref": "fire",
           "dx": -122,
-          "scale": 1,
-          "noWeapon": true
+          "scale": 0.97,
+          "noWeapon": true,
+          "kid": "n"
         }
       }
     },
@@ -1246,9 +1256,10 @@
         "dx": -44,
         "spec": {
           "kind": "rig",
-          "skin": "trader",
+          "skin": "ally_a",
           "noWeapon": true,
-          "scale": 1
+          "scale": 1.0,
+          "kid": "w"
         }
       },
       {
@@ -1259,9 +1270,10 @@
         "dx": -66,
         "spec": {
           "kind": "rig",
-          "skin": "mail",
+          "skin": "ally_b",
           "noWeapon": true,
-          "scale": 1
+          "scale": 0.97,
+          "kid": "n"
         }
       },
       {
@@ -1272,9 +1284,10 @@
         "dx": -88,
         "spec": {
           "kind": "rig",
-          "skin": "nightrider",
+          "skin": "ally_c",
           "noWeapon": true,
-          "scale": 1
+          "scale": 1.03,
+          "kid": "l"
         }
       },
       {
@@ -1579,12 +1592,13 @@
         },
         "merchant": {
           "kind": "rig",
-          "skin": "trader",
+          "skin": "ally_a",
           "ref": "fire",
           "dx": 60,
-          "scale": 1,
+          "scale": 1.0,
           "noWeapon": true,
-          "flip": true
+          "flip": true,
+          "kid": "w"
         }
       }
     },
@@ -1619,10 +1633,11 @@
         "dx": 84,
         "spec": {
           "kind": "rig",
-          "skin": "trader",
+          "skin": "ally_a",
           "noWeapon": true,
-          "scale": 1,
-          "flip": true
+          "scale": 1.0,
+          "flip": true,
+          "kid": "w"
         }
       },
       {

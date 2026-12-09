@@ -260,6 +260,40 @@ def kids() -> None:
             part(f'k_head_{v}_{m}', (-40, -82, 80, 94), head(v, m))
 
 
+# ============================================================================ allied soldiers (docs/ART_STYLE.md: green turban + litham = Rakan only)
+def allies() -> None:
+    """Heads for the army that fights beside Rakan: a white, a brown and a blue turban, none with a litham (the face is
+    open), each with its own beard. w = an older man, white turban and a full grey beard; n = a stocky man, brown turban,
+    a short black beard; l = a lean man, blue turban, a moustache and a pointed brown beard."""
+    C.update({'twhite': ('#F0EAD8', '#C8BFA6'), 'tbrown': ('#8E5E3A', '#66402A'), 'tblue': ('#4668B0', '#2F4A86'),
+              'bgrey': ('#C8C4C0', '#98948F'), 'bblack': ('#2A2430', '#161018'), 'bbrown': ('#6A4428', '#4A2C18')})
+    spec = {'w': ('twhite', 'bgrey'), 'n': ('tbrown', 'bblack'), 'l': ('tblue', 'bbrown')}
+
+    def head(v: str, mode: str) -> str:
+        tcol, bcol = spec[v]
+        face = shape(ell(3, -29, 25, 26), 'skin', 'M-30,-14 Q4,-2 30,-10 V2 H-30 Z', '')
+        side = shape('M-27,-47 Q-32,-24 -24,-6 L-5,-8 Q1,-22 -1,-47 Z', tcol, 'M-4,-44 H8 V-6 H-4 Z', curve('M-20,-36 Q-16,-24 -18,-12') + curve('M-10,-38 Q-6,-26 -8,-14', C[tcol][1], 2.4), sw=10)
+        turban = shape('M-31,-44 Q-37,-64 -3,-66 Q32,-66 34,-49 Q31,-45 14,-48 Q-8,-51 -27,-41 Z', tcol, 'M-33,-44 Q-6,-41 10,-55 Q26,-58 36,-49 V-37 H-34 Z',
+                       curve('M-24,-52 Q-6,-62 22,-58') + curve('M-28,-46 Q-8,-58 26,-50') + curve('M-16,-63 Q-10,-54 -14,-47', C[tcol][1], 2.6), sw=11)
+        if v == 'w':
+            beard = shape('M-22,-14 Q-26,12 4,20 Q32,16 30,-12 Q22,-2 4,0 Q-10,0 -22,-14 Z', bcol, 'M6,-4 H32 V22 H4 Z', curve('M-14,0 Q-10,10 -4,14') + curve('M6,2 Q10,12 16,14', C[bcol][1], 2.4), sw=9)
+        elif v == 'n':
+            beard = shape('M-20,-12 Q-22,6 2,10 Q28,8 28,-12 Q20,-4 4,-4 Q-8,-4 -20,-12 Z', bcol, 'M8,-6 H30 V12 H4 Z', '', sw=9)
+        else:
+            beard = (shape('M-4,-12 Q10,-6 24,-12 Q18,-2 10,-3 Q2,-2 -4,-12 Z', bcol, '', '', sw=8)
+                     + shape('M4,-5 Q8,10 12,16 Q16,10 18,-5 Z', bcol, 'M10,-4 H20 V16 H8 Z', '', sw=8))
+        if mode == 'blink':
+            eyes = eye(13, -27, 5.6, 1) if False else line(8, -27, 17, -27, INK, 3.4) + line(21, -27, 28, -27, INK, 3.4)
+        else:
+            eyes = eye(13, -27, 5.8, 6.2) + eye(24, -27.5, 4.4, 5.6)
+        brows = line(6, -36, 18, -33, INK, 6) + line(19, -33, 29, -36, INK, 5.6)
+        return face + side + turban + beard + eyes + brows
+
+    for v in spec:
+        for m in ('idle', 'blink'):
+            part(f'k_head_{v}_{m}', (-40, -82, 80, 94), head(v, m))
+
+
 # ============================================================================ Rakan's gear (Stage 2A)
 def rakan_gear() -> None:
     """Weapons (grip at (0,0), pointing +x), the block shield, the Lion's Strike burst, the Forked Strike trail."""
@@ -330,7 +364,10 @@ def armor_variants() -> dict[str, list[str]]:
     armors = {**armors,
               'kid_a': {'cloak': ['#F6C2B8', '#DC8880', '#A85A5A']},
               'kid_b': {'cloak': ['#A8CCE4', '#6498C4', '#3E6A94']},
-              'kid_c': {'cloak': ['#F6E096', '#DCB656', '#A8822E']}}
+              'kid_c': {'cloak': ['#F6E096', '#DCB656', '#A8822E']},
+              'ally_a': {'cloak': ['#D8C8A8', '#9A7A52', '#6A4E30'], 'leather': ['#6A5240', '#4A3A2C', '#2C2018']},
+              'ally_b': {'cloak': ['#C8D0A8', '#7E8E52', '#56662F'], 'leather': ['#5A4A38', '#3C2E22', '#241A12']},
+              'ally_c': {'cloak': ['#C8D0E0', '#6E80A8', '#465880'], 'leather': ['#4A4036', '#30281F', '#1C1610']}}
     for aid, a in armors.items():
         if not isinstance(a, dict) or aid == 'oathguard':
             continue
@@ -721,6 +758,7 @@ if __name__ == '__main__':
     rakan()
     rakan_gear()
     kids()
+    allies()
     husk()
     archer()
     shieldbearer()

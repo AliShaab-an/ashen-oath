@@ -97,6 +97,8 @@ export interface EnemyDef {
   volleyGapMs?: number;
   /** Crossbow bolts: heavy (drawn larger), straight, parryable */
   heavy?: boolean;
+  /** How much larger than its rig's own size the foe is drawn (docs/ART_STYLE.md height table); body and reach are already scaled in the data */
+  scale?: number;
   hitbox: Box;
   hitstunMs: number;
   knockbackResist: number;

@@ -316,3 +316,35 @@ Every new or converted character must pass all of these before it is merged:
 2. That writes SVGs to `public/assets/hd/` and `src/hd/parts.json` and `src/hd/sheets.json`.
 3. BootScene loads every HD texture. `skinTextures` re-points each pixel texture that has an HD sheet with the same frames, so no gameplay code changes.
 4. A pixel texture **without** an HD sheet still shows its old pixel art. Those are tracked in `docs/ART_CONVERSION_PLAN.md`.
+
+## Character sizes (Step 6A)
+
+Heights are the standing pose, feet to the top of the head (weapons, plumes and horns not counted), in world px. **Rakan is 42.**
+The size of a foe is set in `src/data/enemies.json`: `scale` is how much larger than its rig's own size it is drawn, and its
+`body`, `hitbox`, `attackRange` and `shootY` are scaled with it. Crouch and attack poses must not drop a soldier below ~34 px.
+
+| Group | Target | Foes (shipped height) |
+| --- | --- | --- |
+| Rakan | 42 | |
+| Regular soldiers | 38-42 (about Rakan) | swordsman / raider 40, spearman 40, archer 42, crossbowman 42, oil pourer 42 |
+| Heavy foes | 1.2-1.3 x Rakan (50-55) | shield guard ~50, siege brute 54 |
+| Animals | 60-75% of Rakan (25-31), longer bodies | jackal 28, scorpion 26, cobra 29, ember hound 28, vulture 28 |
+| Mini-bosses | at least 1.5 x (63+) | duel champion 69, gatekeeper 64 |
+| Bosses | at least 1.6 x (67+) | Stone-Helm Champion 70, Trench Champion 73 |
+| Companions | Saluki ~60% of Rakan, Fox ~45%, Falcon wingspan ~60% | Saluki 25, Fox 19, Falcon 26 wide |
+| Allied soldiers | Rakan's size, different builds (0.97-1.03 x height, wider or leaner torso) | |
+
+Companions are drawn behind the foes and behind Rakan (never over them) and fade to ~45% while they overlap either.
+
+### Who wears what
+
+- **Green turban + litham (a cloth across the nose and mouth) = Rakan only.** Nobody else is ever drawn with that combination.
+- Allied soldiers wear a white, a brown or a blue turban with an open face (no litham), a beard of their own (full grey,
+  short black, pointed brown), different clothes (`ally_a/b/c` outfits) and a different build. Heads: `k_head_w / n / l`.
+- The children of the future have hair and no turban (`k_head_a / b / c`), smaller and with a larger head.
+- Whispered soldiers (World 1 and 2 foes) keep their ember eyes and their own recolour; no foe has Rakan's colours.
+
+### Foreground pieces
+
+Anything drawn in front of the action is small, never covers Rakan or a foe, and fades to ~40% while either stands behind it
+(the dark underground silhouettes and the grass tufts of the open levels).

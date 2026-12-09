@@ -35,7 +35,10 @@ export class Companion extends Phaser.GameObjects.Sprite {
     const p = cw.player;
     super(scene, p.x, p.y - 30, 'companions', Companion.baseFrame(def.id));
     scene.add.existing(this);
-    this.setDepth(Companion.onGround(def.id) ? DEPTH.player - 1 : DEPTH.player + 2);
+    // behind the foes and behind Rakan, never over them; sized by the height table (docs/ART_STYLE.md):
+    // Saluki ~60% of Rakan, Fox ~45%, Falcon wingspan ~60% (the frames are 12 x 10 world px)
+    this.setDepth(DEPTH.enemies - 1);
+    this.setScale(def.id === 'saluki' ? 2.7 : def.id === 'fox' ? 1.95 : 2.1);
     this.nextAct = cw.now + 1200;
   }
 
@@ -76,6 +79,7 @@ export class Companion extends Phaser.GameObjects.Sprite {
     const base = Companion.baseFrame(this.def.id);
     this.setFrame(base + (Math.floor(now / (Companion.onGround(this.def.id) ? 120 : 160)) % 2));
     this.setVisible(!p.dead);
+    this.fadeNear(p);
     if (Companion.onGround(this.def.id)) {
       this.setOrigin(0.5, 1);
       if (this.dive) {
@@ -115,6 +119,13 @@ export class Companion extends Phaser.GameObjects.Sprite {
     this.nextAct = now + this.cooldown;
     this.dive = { target, back: false };
     sfx('screech');
+  }
+
+  /** Slightly see-through while it overlaps Rakan or a foe, so it never hides the fight. */
+  private fadeNear(p: CompanionWorld['player']): void {
+    let near = Math.abs(p.x - this.x) < 20 && Math.abs(p.arcade.center.y - this.y) < 26;
+    if (!near) for (const e of this.cw.liveEnemies()) if (Math.abs(e.x - this.x) < 20 && Math.abs(e.arcade.center.y - this.y) < 26) near = true;
+    this.setAlpha(Phaser.Math.Linear(this.alpha, near ? 0.45 : 1, 0.25));
   }
 
   private nearest(range: number): Enemy | undefined {

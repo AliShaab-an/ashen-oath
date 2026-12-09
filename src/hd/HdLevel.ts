@@ -415,12 +415,11 @@ export class HdLevel {
       const sx = img.x - cam.scrollX * img.scrollFactorX;
       const left = sx - img.displayWidth * img.originX;
       const top = img.y - img.displayHeight * img.originY;
-      const behind =
-        px > left - 6 &&
-        px < left + img.displayWidth + 6 &&
-        py > top &&
-        py < top + img.displayHeight;
-      img.setAlpha(img.alpha + ((behind ? 0.45 : 0.88) - img.alpha) * k);
+      const inside = (x: number, y: number): boolean => x > left - 6 && x < left + img.displayWidth + 6 && y > top && y < top + img.displayHeight;
+      let behind = inside(px, py);
+      // a foe behind it counts too: nothing in front ever hides the fight
+      if (!behind) for (const e of this.h.enemies()) if (e.active && inside(e.x - cam.scrollX * img.scrollFactorX, e.y - 14 - cam.scrollY)) behind = true;
+      img.setAlpha(img.alpha + ((behind ? 0.4 : ((img.getData('a') as number | undefined) ?? 0.88)) - img.alpha) * k);
     }
   }
 }
