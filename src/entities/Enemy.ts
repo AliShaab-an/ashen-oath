@@ -669,6 +669,18 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
     this.scene.tweens.add({ targets: this, alpha: 0, duration: 600, onComplete: () => ((this.arcade.enable = false), this.setVisible(false)) });
   }
 
+  /** Removed without a death (a summoned foe when its summoner is reset): no kill, no loot, no body. */
+  vanish(): void {
+    if (this.ai === 'dead') return;
+    this.lvl.coordinator?.release(this);
+    this.clearMark();
+    this.showAlert(null);
+    this.flashTimer?.remove();
+    this.ai = 'dead';
+    this.arcade.enable = false;
+    this.setVisible(false).setActive(false);
+  }
+
   /** Back to the spawn point (player respawn). Dead enemies stay dead. */
   reset(): void {
     if (this.ai === 'dead') return;
@@ -1395,6 +1407,8 @@ export class Hound extends Husk {
 export class Gatekeeper extends Enemy {
   private started = false;
   private summoned = false;
+  /** The guard he called: removed when the fight is reset, so a retry does not stack guards. */
+  private guards: Enemy[] = [];
   private nextAttack = 0;
   private move: 'slam' | 'bash' = 'slam';
 
@@ -1496,7 +1510,10 @@ export class Gatekeeper extends Enemy {
       this.lvl.feel.shake(T.shakeHeavy, 500);
       this.lvl.feel.burst('embers', this.x, this.y - 20, 24);
       this.lvl.toast?.('The Gatekeeper calls the guard!');
-      for (const off of [-70, 70]) this.lvl.spawnEnemy?.('spear_guard', this.x + off, this.home.y);
+      for (const off of [-70, 70]) {
+        const g = this.lvl.spawnEnemy?.('spear_guard', this.x + off, this.home.y);
+        if (g) this.guards.push(g);
+      }
     }
     return killed;
   }
@@ -1508,6 +1525,8 @@ export class Gatekeeper extends Enemy {
   override reset(): void {
     this.started = false;
     this.summoned = false;
+    for (const g of this.guards) g.vanish();
+    this.guards = [];
     super.reset();
   }
 }

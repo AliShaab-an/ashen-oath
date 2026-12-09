@@ -556,4 +556,10 @@ hit-stop/shake all exist. The meter art is already gold/white.
   phases: no move more than twice in a row; when the only valid move would repeat a third time (too far for anything else)
   the champion walks in for 0.6 s first (12 such pauses). Not yet individually watched: Wall Archer step-back, Brute wall
   daze cause, safe reinforcement spawn, Resolve HUD halo and parry glint by eye.
-- [ ] Boss audit, step 2 (above remainder): next.
+- [x] **Boss audit, step 2.** Gatekeeper (2-5): bug found and fixed. The two Spear Guards he calls at half health were never
+  removed when the player died and retried, so every retry stacked two more. They are now tracked and removed on reset
+  (`Enemy.vanish`: no kill, no loot). Browser check in 2-5: summon +2, reset back to the base count, summon again +2.
+  Duel Champion (1-3): read, no change needed: phase 2 windup floors at 320 ms (follow-up 324 ms), recovery 1 s leaves a
+  clear punish window, retry clears phase 2. Both bosses telegraph with a distinct pose and sound plus the blink, so not
+  colour alone. Boss HP/damage tuning with starter vs upgraded gear and the 2-10 fire/rain readability still need play-testing.
+- [ ] Phase 3 remaining: Stone-Helm fire/rain readability by eye, boss tuning vs gear, accessibility toggles (Phase 5), the optional extras.
