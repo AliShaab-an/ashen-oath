@@ -147,3 +147,17 @@ export function shieldBlock(s: ShieldState, now: number): { state: ShieldState; 
   if (blocks >= SHIELD_MAX_BLOCKS) return { state: { blocks: 0, resetAt: 0 }, broken: true };
   return { state: { blocks, resetAt: now + SHIELD_BLOCK_WINDOW_MS }, broken: false };
 }
+
+// ------------------------------------------------------------------ boss move variety
+
+/**
+ * A boss never uses the same move more than `maxRun` times in a row when another valid move exists
+ * (`options` are the moves that make sense at this range and phase). Pure: pass `rand` to test.
+ */
+export function limitRepeats<T>(choice: T, history: readonly T[], options: readonly T[], rand: () => number = Math.random, maxRun = 2): T {
+  if (history.length >= maxRun && history.slice(-maxRun).every((h) => h === choice)) {
+    const alt = options.filter((o) => o !== choice);
+    if (alt.length) return alt[Math.floor(rand() * alt.length)]!;
+  }
+  return choice;
+}

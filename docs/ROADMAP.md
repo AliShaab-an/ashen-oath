@@ -543,4 +543,11 @@ hit-stop/shake all exist. The meter art is already gold/white.
 - [ ] Accessibility toggles for shake, flashes and damage numbers do not exist yet (Phase 5); Resolve/Lion's Strike effects
   must honour them when they do.
 - [ ] Optional nested perfect-parry tier, perfect dodge, finishing strike, skill ranks: deferred (optional in the brief).
-- [ ] Boss audit and improvements (move history, no more than two repeats, phase thresholds, retry): next.
+- [~] **Boss audit, step 1.** Read: Champion (Stone-Helm 2-10 and Trench 1-10) picked moves with a plain random roll and could
+  repeat one move indefinitely; now a short history (`limitRepeats`, 1 test) stops a third repeat in a row when another move
+  fits the range and phase, and clears on retry. Phase thresholds (2/3 and 1/3) already work: transforms end the active
+  hitbox (it only exists in the attack state) and a burst that crosses two thresholds enters phase 2 then phase 3 on the
+  next hit. The Gatekeeper's bash/slam is chosen by range, so no repeat problem. NOT yet checked in the browser (hidden
+  preview tab). Still to audit: Gatekeeper half-health reinforcement with the coordinator, Duel Champion (1-3) tells and
+  punish windows, retry from each phase, telegraph by pose/sound/marker (not colour alone), arena fire/rain readability.
+- [ ] Boss audit, step 2 (above remainder): next.

@@ -11,6 +11,7 @@ import {
   RAIDER_DODGE_COOLDOWN_MS,
   RAIDER_DODGE_RECOVER_MS,
   SHIELD_BREAK_STUN_MS,
+  limitRepeats,
   SPEAR_STEP_BACK_COOLDOWN_MS,
   SPEAR_STEP_BACK_MS,
   aimLocked,
@@ -1526,6 +1527,8 @@ export class Champion extends Enemy {
   private phase = 1;
   private nextAttack = 0;
   private move: 'over' | 'charge' | 'slam' | 'cast' | 'leap' = 'over';
+  /** The last few moves chosen: no move more than twice in a row (combat/rules.ts). Cleared on retry. */
+  private moveHistory: Champion['move'][] = [];
   private atkStart = 0;
   private fired = false;
   /** the Champion of the Trench (1-10): no ember, a giant with leaping slams; he waits for the cutscene (begin()) */
@@ -1624,6 +1627,9 @@ export class Champion extends Enemy {
       else if (this.phase === 2) m = r < 0.35 ? 'leap' : dist > 130 || r < 0.55 ? 'charge' : 'over';
       else m = r < 0.35 ? 'leap' : r < 0.55 && dist < 110 ? 'slam' : r < 0.75 ? 'charge' : 'over';
       if ((m === 'over' || m === 'slam') && dist > 120) m = 'leap';
+      const far = dist > 120;
+      const opts: Champion['move'][] = this.phase === 1 ? (far ? ['charge'] : ['charge', 'over']) : far ? ['leap', 'charge'] : this.phase === 2 ? ['leap', 'charge', 'over'] : dist < 110 ? ['leap', 'slam', 'charge', 'over'] : ['leap', 'charge', 'over'];
+      m = this.remember(m, opts);
       this.move = m;
       this.atkStart = this.lvl.now;
       this.fired = false;
@@ -1637,6 +1643,8 @@ export class Champion extends Enemy {
     else if (this.phase === 2) m = r < 0.3 ? 'cast' : r < 0.5 && dist < 90 ? 'slam' : dist > 130 || r < 0.65 ? 'charge' : 'over';
     else m = r < 0.35 ? 'cast' : r < 0.6 && dist < 100 ? 'slam' : r < 0.78 ? 'charge' : 'over';
     if ((m === 'over' || m === 'slam') && dist > 110) m = 'charge';
+    const near = dist <= 110;
+    m = this.remember(m, this.phase === 1 ? (near ? ['charge', 'over'] : ['charge']) : near ? ['cast', 'slam', 'charge', 'over'] : ['cast', 'charge']);
     this.move = m;
     this.atkStart = this.lvl.now;
     this.fired = false;
@@ -1644,6 +1652,12 @@ export class Champion extends Enemy {
     this.setAi('windup');
     const ms = this.windupMs();
     this.telegraph(ms);
+  }
+
+  private remember(m: Champion['move'], options: Champion['move'][]): Champion['move'] {
+    const pick = limitRepeats(m, this.moveHistory, options);
+    this.moveHistory = [...this.moveHistory, pick].slice(-4);
+    return pick;
   }
 
   private windupMs(): number {
@@ -1845,6 +1859,7 @@ export class Champion extends Enemy {
   override reset(): void {
     this.started = false;
     this.phase = 1;
+    this.moveHistory = [];
     this.art = ENEMY_ART.stone_helm_champion as CharArt;
     this.currentAnim = '';
     if (this.trench) {

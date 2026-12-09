@@ -8,6 +8,7 @@ import {
   RAIDER_DODGE_ACTIVE_MS,
   aimLocked,
   dodgeEvades,
+  limitRepeats,
   lineClear,
   planVolley,
   readableWindup,
@@ -123,4 +124,11 @@ test('a shield breaks after three blocks in a row, and forgets them after a paus
   s = shieldBlock({ blocks: 0, resetAt: 0 }, 0).state;
   s = shieldBlock(s, 500).state;
   assert.equal(shieldBlock(s, 500 + SHIELD_BLOCK_WINDOW_MS + 1).broken, false, 'a pause resets the count');
+});
+
+test('a boss does not repeat a move a third time when another fits', () => {
+  assert.equal(limitRepeats('charge', ['over', 'charge', 'charge'], ['charge', 'over', 'leap'], () => 0), 'over');
+  assert.equal(limitRepeats('charge', ['over', 'charge'], ['charge', 'over'], () => 0), 'charge', 'only one repeat so far');
+  assert.equal(limitRepeats('charge', ['charge', 'charge'], ['charge'], () => 0), 'charge', 'no alternative: keep it (no stall)');
+  assert.equal(limitRepeats('slam', [], ['slam', 'over']), 'slam');
 });
