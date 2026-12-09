@@ -126,3 +126,24 @@ export function spearGuards(distance: number): boolean {
 export function spearShouldStepBack(distance: number, now: number, nextAt: number, free: boolean, roomBehind: boolean): boolean {
   return free && roomBehind && distance < SPEAR_CLOSE_RANGE + 4 && now >= nextAt;
 }
+
+// ------------------------------------------------------------------ Shield durability
+
+/** A shield turns this many frontal blows in a row (within the window) before the guard breaks. */
+export const SHIELD_MAX_BLOCKS = 3;
+export const SHIELD_BLOCK_WINDOW_MS = 3000;
+/** The stagger when the guard breaks: the foe is open, and the next hit is a critical (the parry stun). */
+export const SHIELD_BREAK_STUN_MS = 900;
+
+export interface ShieldState {
+  blocks: number;
+  /** The blocks counted so far are forgotten after this time. */
+  resetAt: number;
+}
+
+/** One blocked blow: returns the new state and whether this blow broke the guard. */
+export function shieldBlock(s: ShieldState, now: number): { state: ShieldState; broken: boolean } {
+  const blocks = (now >= s.resetAt ? 0 : s.blocks) + 1;
+  if (blocks >= SHIELD_MAX_BLOCKS) return { state: { blocks: 0, resetAt: 0 }, broken: true };
+  return { state: { blocks, resetAt: now + SHIELD_BLOCK_WINDOW_MS }, broken: false };
+}

@@ -10,6 +10,7 @@ import type { AttackCoordinator, Holder } from '../combat/coordinator';
 import {
   RAIDER_DODGE_COOLDOWN_MS,
   RAIDER_DODGE_RECOVER_MS,
+  SHIELD_BREAK_STUN_MS,
   SPEAR_STEP_BACK_COOLDOWN_MS,
   SPEAR_STEP_BACK_MS,
   aimLocked,
@@ -17,10 +18,12 @@ import {
   lineClear,
   planVolley,
   readableWindup,
+  shieldBlock,
   shouldRaiderDodge,
   spearGuards,
   spearShouldStepBack,
   stepVolley,
+  type ShieldState,
   type VolleyPlan,
   type VolleyState,
 } from '../combat/rules';
@@ -806,6 +809,9 @@ export class Husk extends Enemy {
 // =========================================================================== Shieldbearer
 
 export class Shield extends Husk {
+  /** Frontal blows turned so far: a shield is not a wall, it breaks under repeated blows (combat/rules.ts). */
+  private shieldState: ShieldState = { blocks: 0, resetAt: 0 };
+
   /** Shields protect archers: a shield near a shooter steps in front of him (on Rakan's side) and holds the line. */
   protected override tactics(): boolean {
     const p = this.lvl.player;
@@ -832,6 +838,16 @@ export class Shield extends Husk {
     const front = (fromX - this.x) * this.facing > 0;
     const guarding = this.ai !== 'windup' && this.ai !== 'attack' && this.ai !== 'hurt' && this.ai !== 'stunned' && this.ai !== 'dead';
     if (front && guarding && !guardBreak) {
+      const r = shieldBlock(this.shieldState, this.lvl.now);
+      this.shieldState = r.state;
+      if (r.broken) {
+        // the guard gives way: sparks, a stagger and the parry mark; the next hit is a critical
+        this.lvl.feel.fx('spark', this.x + this.facing * 13, this.y - 4, this.facing === 1 ? -1 : 1);
+        this.lvl.feel.burst('embers', this.x + this.facing * 13, this.y - 16, 8);
+        sfx('block');
+        this.stun(SHIELD_BREAK_STUN_MS);
+        return false;
+      }
       this.anim('block', true);
       this.arcade.setVelocityX(-this.facing * 60);
       this.lvl.feel.fx('spark', this.x + this.facing * 13, this.y - 4, this.facing === 1 ? -1 : 1);

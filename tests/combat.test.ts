@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MIN_WARNING_MS,
   PAIR_GAP_MS,
+  SHIELD_BLOCK_WINDOW_MS,
   SPEAR_CLOSE_RANGE,
   RAIDER_DODGE_ACTIVE_MS,
   aimLocked,
@@ -10,6 +11,7 @@ import {
   lineClear,
   planVolley,
   readableWindup,
+  shieldBlock,
   shouldRaiderDodge,
   spearGuards,
   spearShouldStepBack,
@@ -107,4 +109,18 @@ test('the spear guard is open at close range and cautious, but never kites forev
   assert.equal(spearShouldStepBack(20, 1000, 0, true, false), false, 'no floor behind');
   assert.equal(spearShouldStepBack(20, 1000, 0, false, true), false, 'busy');
   assert.equal(spearShouldStepBack(55, 1000, 0, true, true), false, 'a good thrusting distance');
+});
+
+test('a shield breaks after three blocks in a row, and forgets them after a pause', () => {
+  let s = { blocks: 0, resetAt: 0 };
+  let r = shieldBlock(s, 0);
+  assert.equal(r.broken, false);
+  r = shieldBlock(r.state, 500);
+  assert.equal(r.broken, false);
+  r = shieldBlock(r.state, 1000);
+  assert.equal(r.broken, true, 'third block in the window breaks it');
+  assert.equal(r.state.blocks, 0);
+  s = shieldBlock({ blocks: 0, resetAt: 0 }, 0).state;
+  s = shieldBlock(s, 500).state;
+  assert.equal(shieldBlock(s, 500 + SHIELD_BLOCK_WINDOW_MS + 1).broken, false, 'a pause resets the count');
 });

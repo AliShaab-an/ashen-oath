@@ -499,6 +499,6 @@ Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaig
 - [~] **4.2 Enemy-specific styles.** Spear Guard done: no longer shelters archers like the Shieldbearer; keeps its long
   thrust, takes a cautious 320 ms step back when Rakan closes inside 34 px (2.6 s cooldown, only with floor behind),
   and its shaft only turns a frontal blow from 30 px or more, so closing in is the counter (rules in
-  `combat/rules.ts`, 1 test; browser check: step-back, thrust, step-back again). Not started: Shieldbearer bash,
+  `combat/rules.ts`, 1 test; browser check: step-back, thrust, step-back again). Shield durability done (Shieldbearer and Spear Guard): three frontal blocks within 3 s break the guard into a 0.9 s stagger with the critical mark (no permanent frontal immunity; browser check: block, block, break). Not started: Shieldbearer close-range bash,
   Wall Archer, Oil Pourer zone, Brute shockwave, Hound retreat, Scorpion/Jackal/Bat tweaks.
 - [ ] 4.3 Elite archetypes: not started.
