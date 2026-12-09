@@ -10,12 +10,16 @@ import type { AttackCoordinator, Holder } from '../combat/coordinator';
 import {
   RAIDER_DODGE_COOLDOWN_MS,
   RAIDER_DODGE_RECOVER_MS,
+  SPEAR_STEP_BACK_COOLDOWN_MS,
+  SPEAR_STEP_BACK_MS,
   aimLocked,
   dodgeEvades,
   lineClear,
   planVolley,
   readableWindup,
   shouldRaiderDodge,
+  spearGuards,
+  spearShouldStepBack,
   stepVolley,
   type VolleyPlan,
   type VolleyState,
@@ -1195,7 +1199,35 @@ export class Raider extends Husk {
 }
 
 /** Spear Guard: a long thrust, and the spear shaft turns away a frontal blow (parry or break it). */
-export class SpearGuard extends Shield {}
+export class SpearGuard extends Shield {
+  private nextStep = 0;
+  private backUntil = 0;
+
+  /**
+   * Its own fighting style (not the Shieldbearer's): it does not shelter archers. It keeps a thrusting distance
+   * and takes a cautious step back when Rakan closes inside the shaft, then thrusts again (the base chase).
+   */
+  protected override tactics(): boolean {
+    const now = this.lvl.now;
+    const dist = Math.abs(this.lvl.player.x - this.x);
+    if (now < this.backUntil) {
+      this.arcade.setVelocityX(-this.facing * this.def.chaseSpeed * 1.8);
+      this.anim('move');
+      return true;
+    }
+    if (spearShouldStepBack(dist, now, this.nextStep, this.ai === 'chase', this.floorBehind())) {
+      this.nextStep = now + SPEAR_STEP_BACK_COOLDOWN_MS;
+      this.backUntil = now + SPEAR_STEP_BACK_MS;
+      return true;
+    }
+    return false;
+  }
+
+  override takeHit(damage: number, fromX: number, knockback: number, launch: number, guardBreak = false): boolean {
+    // the shaft turns a blow from a distance only: inside its close range the guard is open
+    return super.takeHit(damage, fromX, knockback, launch, guardBreak || !spearGuards(Math.abs(fromX - this.x)));
+  }
+}
 
 /** Wall Archer: a volley of arrows from the battlements (def.volley). */
 export class WallArcher extends Archer {}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MIN_WARNING_MS,
   PAIR_GAP_MS,
+  SPEAR_CLOSE_RANGE,
   RAIDER_DODGE_ACTIVE_MS,
   aimLocked,
   dodgeEvades,
@@ -10,6 +11,8 @@ import {
   planVolley,
   readableWindup,
   shouldRaiderDodge,
+  spearGuards,
+  spearShouldStepBack,
   stepVolley,
   type DodgeContext,
   type VolleyState,
@@ -94,4 +97,14 @@ test('the dodge only evades inside its short window', () => {
   assert.equal(dodgeEvades(1010, 1000), true);
   assert.equal(dodgeEvades(1000 + RAIDER_DODGE_ACTIVE_MS, 1000), false);
   assert.equal(dodgeEvades(900, 1000), false);
+});
+
+test('the spear guard is open at close range and cautious, but never kites forever', () => {
+  assert.equal(spearGuards(60), true);
+  assert.equal(spearGuards(SPEAR_CLOSE_RANGE - 1), false, 'closing in beats the shaft');
+  assert.equal(spearShouldStepBack(20, 1000, 0, true, true), true);
+  assert.equal(spearShouldStepBack(20, 1000, 1500, true, true), false, 'cooldown');
+  assert.equal(spearShouldStepBack(20, 1000, 0, true, false), false, 'no floor behind');
+  assert.equal(spearShouldStepBack(20, 1000, 0, false, true), false, 'busy');
+  assert.equal(spearShouldStepBack(55, 1000, 0, true, true), false, 'a good thrusting distance');
 });

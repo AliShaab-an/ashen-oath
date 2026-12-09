@@ -496,4 +496,9 @@ Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaig
   1 attacker at once in 1-4, never more than 2 in 2-3. Not yet done: roles (flanker, reserve), reinforcement spawn
   safety, a debug overlay (the counts are readable via `__game.scene.getScene('Game').coordinator`), and a mixed-group
   play-test.
-- [ ] 4.2 Enemy-specific styles (Spear Guard `tactics()` first), 4.3 elite archetypes: not started.
+- [~] **4.2 Enemy-specific styles.** Spear Guard done: no longer shelters archers like the Shieldbearer; keeps its long
+  thrust, takes a cautious 320 ms step back when Rakan closes inside 34 px (2.6 s cooldown, only with floor behind),
+  and its shaft only turns a frontal blow from 30 px or more, so closing in is the counter (rules in
+  `combat/rules.ts`, 1 test; browser check: step-back, thrust, step-back again). Not started: Shieldbearer bash,
+  Wall Archer, Oil Pourer zone, Brute shockwave, Hound retreat, Scorpion/Jackal/Bat tweaks.
+- [ ] 4.3 Elite archetypes: not started.

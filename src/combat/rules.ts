@@ -109,3 +109,20 @@ export function shouldRaiderDodge(c: DodgeContext): boolean {
 export function dodgeEvades(now: number, dodgeAt: number): boolean {
   return now >= dodgeAt && now < dodgeAt + RAIDER_DODGE_ACTIVE_MS;
 }
+
+// ------------------------------------------------------------------ Spear Guard
+
+/** Inside this distance the spear shaft cannot turn a blow: closing in is the counter. */
+export const SPEAR_CLOSE_RANGE = 30;
+export const SPEAR_STEP_BACK_MS = 320;
+export const SPEAR_STEP_BACK_COOLDOWN_MS = 2600;
+
+/** Does the shaft turn a frontal blow struck from this distance? (A bare guard, with no other state.) */
+export function spearGuards(distance: number): boolean {
+  return distance >= SPEAR_CLOSE_RANGE;
+}
+
+/** A cautious step back when Rakan is inside the spear's close range, then it thrusts from distance again. */
+export function spearShouldStepBack(distance: number, now: number, nextAt: number, free: boolean, roomBehind: boolean): boolean {
+  return free && roomBehind && distance < SPEAR_CLOSE_RANGE + 4 && now >= nextAt;
+}
