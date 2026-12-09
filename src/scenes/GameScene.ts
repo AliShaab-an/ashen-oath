@@ -15,6 +15,7 @@ import { ABILITY_BY_ID, ECONOMY } from '../data/catalog';
 import { Companion, type CompanionWorld } from '../entities/Companion';
 import { BACKGROUNDS } from '../data/assets';
 import { createEnemy, type Enemy, type EnemyWorld } from '../entities/Enemy';
+import { AttackCoordinator, budgetForWorld } from '../combat/coordinator';
 import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
 import { skinTextures } from '../hd/assets';
@@ -172,6 +173,8 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private ground!: Phaser.Tilemaps.TilemapLayer;
   private enemies: Enemy[] = [];
+  /** Who may attack now (combat/coordinator.ts); rebuilt per level with the world's budget. */
+  coordinator = new AttackCoordinator<Enemy>(budgetForWorld(1));
   private tents: { sprite: Phaser.GameObjects.Image; hp: number; max: number; x: number; light?: boolean }[] = [];
   private ambushPts: { x: number; y: number }[] = [];
   private raidSpawns: { x: number; y: number }[] = [];
@@ -290,6 +293,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
     this.spawners = [];
     this.now = 0;
     this.enemies = [];
+    this.coordinator = new AttackCoordinator<Enemy>(budgetForWorld(worldOf(this.level.num)));
     this.tents = [];
     this.ambushPts = [];
     this.raidSpawns = [];

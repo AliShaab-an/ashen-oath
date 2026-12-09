@@ -485,3 +485,15 @@ Status of each finding (verified against the code, then fixed):
   kind at every difficulty and at low FPS, pause/resume. Needs play-testing; not claimed done.
 
 Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaign playthrough, phone testing.
+
+### Phase 2: Enemy intelligence
+
+- [x] **4.1 Attack coordinator** (`src/combat/coordinator.ts`, 7 tests). Foes ask before a wind-up: melee budget 1 in
+  World 1, 2 from World 2; ranged budget 2 (Husk-family and Archer-family foes; turrets, bosses and the 2-2 camp raid
+  are exempt). Oldest waiter first, grants at least 320 ms apart, leases end on death, stun, hit-stagger, respawn,
+  700 ms without starting a wind-up, or 2.6 s outright, so nothing starves or sticks. Foes waiting for a turn hold the
+  line near Rakan and step back if they crowd him. Browser check with four Sand Husks on Rakan: never more than
+  1 attacker at once in 1-4, never more than 2 in 2-3. Not yet done: roles (flanker, reserve), reinforcement spawn
+  safety, a debug overlay (the counts are readable via `__game.scene.getScene('Game').coordinator`), and a mixed-group
+  play-test.
+- [ ] 4.2 Enemy-specific styles (Spear Guard `tactics()` first), 4.3 elite archetypes: not started.

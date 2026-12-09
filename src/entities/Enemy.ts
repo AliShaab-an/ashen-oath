@@ -6,6 +6,7 @@ import type { Feel } from '../core/Feel';
 import { CHAMPION2, CHAMPION3, ENEMY_ART, WARDEN2, type CharArt } from '../data/assets';
 import type { Box, EnemyDef } from '../data';
 import { ELITE, applyDifficulty, canBeElite } from '../data/difficulty';
+import type { AttackCoordinator, Holder } from '../combat/coordinator';
 import {
   RAIDER_DODGE_COOLDOWN_MS,
   RAIDER_DODGE_RECOVER_MS,
@@ -26,6 +27,8 @@ export interface EnemyWorld {
   feel: Feel;
   player: Player;
   isSolidAt(x: number, y: number): boolean;
+  /** Attack permissions of this encounter (combat/coordinator.ts). */
+  coordinator?: AttackCoordinator<Enemy>;
   /** Real cover at this point: solid stone that stops sight and shots (not one-way planks, not false walls). */
   blocksSight?(x: number, y: number): boolean;
   spawnArrow(x: number, y: number, tx: number, ty: number, speed: number, damage: number, tint?: string, heavy?: boolean): void;
@@ -114,7 +117,7 @@ const STYLE_OF: Record<string, string> = {
   turret: 'tumble',
 };
 
-export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
+export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Holder {
   hp: number;
   ai: AiState = 'idle';
   facing: 1 | -1 = -1;
@@ -168,6 +171,23 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
   get isBoss(): boolean {
     return this.def.kind === 'boss' || this.def.kind === 'gatekeeper' || this.def.kind === 'champion' || this.def.kind === 'duelist';
+  }
+
+  /** Coordinator: still committed to an attack (winding up or striking). */
+  committed(): boolean {
+    return this.ai === 'windup' || this.ai === 'attack';
+  }
+
+  /** Coordinator: alive and in the fight. */
+  present(): boolean {
+    return this.active && this.ai !== 'dead' && !this.scripted;
+  }
+
+  /** May this foe start an attack now? Bosses, raids and levels without a coordinator always may. */
+  protected mayAttack(slot: 'melee' | 'ranged'): boolean {
+    const c = this.lvl.coordinator;
+    if (!c || this.isBoss || this.raid) return true;
+    return c.request(this, slot, this.lvl.now);
   }
 
   /** For a cutscene: face a direction, whatever the AI says. */
@@ -358,6 +378,10 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     return this.lvl.isSolidAt(this.x + this.facing * (this.def.body.w / 2 + 4), b.bottom + 4);
   }
 
+  protected floorBehind(): boolean {
+    return this.lvl.isSolidAt(this.x - this.facing * (this.def.body.w / 2 + 6), this.arcade.bottom + 4);
+  }
+
   protected wallAhead(): boolean {
     const b = this.arcade;
     return this.facing > 0 ? b.blocked.right : b.blocked.left;
@@ -452,6 +476,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   stun(ms: number): void {
     if (this.ai === 'dead') return;
     const now = this.lvl.now;
+    this.lvl.coordinator?.release(this);
     this.flashTimer?.remove();
     this.clearTint();
     const away = this.lvl.player.x >= this.x ? -1 : 1;
@@ -548,6 +573,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.arcade.setDragX(500);
     this.face((-dir) as 1 | -1);
     this.anim('hurt', true);
+    this.lvl.coordinator?.release(this);
     this.setAi('hurt', this.def.hitstunMs);
     return false;
   }
@@ -559,6 +585,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
    */
   die(dir: 1 | -1 = 1, power = 100): void {
     this.ai = 'dead';
+    this.lvl.coordinator?.release(this);
     this.clearMark();
     this.showAlert(null);
     this.flashTimer?.remove();
@@ -637,6 +664,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.vulnerableUntil = 0;
     this.occluded = false;
     this.losAt = -1e9;
+    this.lvl.coordinator?.release(this);
     this.hp = this.def.hp;
     this.arcade.reset(this.home.x, this.home.y);
     this.clearTint();
@@ -706,6 +734,13 @@ export class Husk extends Enemy {
           break;
         }
         if (this.tactics()) break;
+        if (!this.occluded && Math.abs(dx) < d.attackRange + 14 && Math.abs(p.y - this.y) < 30 && !this.mayAttack('melee')) {
+          // another foe has the attack: hold the line (a step back if crowding Rakan) and wait for a turn
+          const crowd = Math.abs(dx) < d.attackRange - 4 && this.floorBehind();
+          b.setVelocityX(crowd ? -this.facing * d.chaseSpeed * 0.5 : 0);
+          this.anim(crowd ? 'move' : 'idle');
+          break;
+        }
         if (!this.occluded && Math.abs(dx) < d.attackRange && Math.abs(p.y - this.y) < 30) {
           b.setVelocityX(0);
           this.setAi('windup', d.windupMs);
@@ -864,7 +899,7 @@ export class Archer extends Enemy {
       case 'chase':
         this.anim('idle');
         // no new draw while solid cover is in the way: the bolt would only strike the stone
-        if (this.aware() && this.hasLineOfSight()) {
+        if (this.aware() && this.hasLineOfSight() && this.mayAttack('ranged')) {
           this.clearAim();
           this.face(this.dirToPlayer());
           this.setAi('windup', d.windupMs);
