@@ -516,3 +516,31 @@ Tests: 8 pure-rule tests pass. Lint, type check pass. Not yet done: full-campaig
   x1.25, no armor, speed x1.1, one extra strike or shot, 20% longer recovery, gold DIAMOND marker, pale-gold cast.
   Commander / Pact-bound / Relentless left for later (optional in the brief). Browser check: Shieldbearer is a
   Veteran (no extra move), Husk, Crossbowman and Raider are Duelists. Values are starting hypotheses: tune in play.
+
+### DEFERRED from Phase 2 (owner: do these later, do not drop them)
+
+- [ ] Browser-verify the Phase 2 leftovers (bat turns, Jackal back-off, Brute wall daze, Wall Archer step-back, safe reinforcement spawns, debug slot view). Needs a visible preview tab.
+- [ ] Mixed-group play-test (Shieldbearer, Raider, Archer, Spear Guard): pressure, flanking, support; remove an enemy and watch the others adapt; one-on-one still responsive; bosses and special encounters unchanged.
+- [ ] Oil Pourer: warn before pouring plus an optional short-lived burning zone (reuse existing oil/fire logic).
+- [ ] Siege Brute: overhead / ground shockwave, only if a distinct role is needed.
+- [ ] Shieldbearer close-range shield bash (needs a pose; respect the 320 ms warning floor).
+- [ ] Dune Scorpion: crouch tell and cadence tuning after play-testing.
+- [ ] Wall Archer: single-shot vs volley variety.
+- [ ] Roles beyond the existing Raider flank and Shield cover (flanker, reserve, commander) and any Commander / Pact-bound / Relentless elites.
+- [ ] Phase 1 audit leftovers: hitbox vs HD silhouettes, parry direction, boss scripted resets, all enemy kinds at all difficulties and low FPS, pause/resume.
+
+### Phase 3: Combat depth, Resolve and bosses
+
+Audit first (what already exists, so nothing is rebuilt): Resolve (code name `ash`) already fills from hits, kills, parries, combos
+and holding ground (`standGround`); a "LION'S STRIKE READY" toast, `ashReady` sound, a pulsing full bar, the Lion's Strike
+cinematic with no blood, the parry (150 ms window, 1.6x without the shield, stun, critical mark), projectile deflection and
+hit-stop/shake all exist. The meter art is already gold/white.
+
+- [x] **Resolve tiers (HUD).** A soft warm-gold halo around the bar from 50%, a bright halo and a gold READY word at 100%
+  (shape and text, not colour alone); the old ember-orange label colour is gone. No mechanical buff added.
+- [x] **Parry spark is Rakan's colours.** The parry burst now uses a new warm white/gold `glint` particle instead of orange
+  embers (ember red/orange stays the enemy's). Not yet seen in the browser (hidden preview tab): lint and tests pass.
+- [ ] Accessibility toggles for shake, flashes and damage numbers do not exist yet (Phase 5); Resolve/Lion's Strike effects
+  must honour them when they do.
+- [ ] Optional nested perfect-parry tier, perfect dodge, finishing strike, skill ranks: deferred (optional in the brief).
+- [ ] Boss audit and improvements (move history, no more than two repeats, phase thresholds, retry): next.

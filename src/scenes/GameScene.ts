@@ -2082,7 +2082,7 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
 
   private parryFx(x: number, y: number, facing: 1 | -1): void {
     this.feel.fx('spark', x, y + 8, facing);
-    this.feel.burst('embers', x, y, 16);
+    this.feel.burst('glint', x, y, 14);
     this.feel.hitStop(T.hitStopParry);
     this.feel.shake(T.shakeLight * 2, 140);
     const ring = this.add.image(x, y, 'glow').setTint(0xffe0a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.fx).setScale(0.3);

@@ -7,7 +7,7 @@ export interface Freezable {
   freeze(ms: number): void;
 }
 
-type Burst = 'dust' | 'embers' | 'shards' | 'ash' | 'sand';
+type Burst = 'dust' | 'embers' | 'shards' | 'ash' | 'sand' | 'glint';
 
 /**
  * Game feel in one place: hit-stop, camera shake, white flash, pixelfx effects, particle bursts,
@@ -45,6 +45,16 @@ export class Feel {
       lifespan: { min: 350, max: 750 },
       speed: { min: 30, max: 110 },
       gravityY: -30,
+      alpha: { start: 1, end: 0 },
+    });
+    // Rakan's metal-on-metal spark: warm white and gold, quick and bright (ember red/orange belongs to the foe)
+    make('glint', {
+      frame: [3, 4, 5],
+      tint: [0xfff4d0, 0xffe9a8, 0xf2c440],
+      lifespan: { min: 180, max: 380 },
+      speed: { min: 70, max: 190 },
+      gravityY: 260,
+      scale: { start: 1, end: 0.25 },
       alpha: { start: 1, end: 0 },
     });
     make('shards', {

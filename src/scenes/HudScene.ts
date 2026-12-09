@@ -39,6 +39,9 @@ export class HudScene extends Phaser.Scene {
   private skillTexts: Phaser.GameObjects.Text[] = [];
   private ashFill!: Phaser.GameObjects.Image;
   private ashLabel!: Phaser.GameObjects.Text;
+  /** Resolve tiers: a soft warm-gold halo from half full, a bright one with READY when full. */
+  private ashGlow!: Phaser.GameObjects.Graphics;
+  private ashTier = 0;
   private ashPulse?: Phaser.Tweens.Tween;
   private touch?: TouchControls;
   private weaponIcon!: Phaser.GameObjects.Image;
@@ -82,7 +85,9 @@ export class HudScene extends Phaser.Scene {
     // ash meter: just the bar under the health
     this.add.image(L - 1, 13, 'ash_meter_bg').setOrigin(0);
     this.ashFill = this.add.image(L + 1, 15, 'ash_meter_fill').setOrigin(0);
-    this.ashLabel = this.add.text(L + 67, 18, '', { ...FONT, color: '#FF6E28' }).setOrigin(0, 0.5).setVisible(false);
+    this.ashGlow = this.add.graphics();
+    this.ashTier = 0;
+    this.ashLabel = this.add.text(L + 67, 18, 'READY', { ...FONT, color: '#FFE9A8', stroke: '#0E101C', strokeThickness: 2 }).setOrigin(0, 0.5).setVisible(false);
     // finds: small icons in a row at the top right, left of the pause button
     const e = R - 48;
     const k = e - 34;
@@ -176,7 +181,7 @@ export class HudScene extends Phaser.Scene {
     const pct = Phaser.Math.Clamp(s.ash / 100, 0, 1);
     this.ashFill.setCrop(0, 0, Math.round(60 * pct), 6);
     const full = pct >= 1;
-    
+    this.renderResolveTier(pct >= 1 ? 2 : pct >= 0.5 ? 1 : 0);
     this.touch?.setCharge('parry', s.parry);
     if (full && !this.ashPulse) {
       this.ashPulse = this.tweens.add({ targets: [this.ashFill, this.ashLabel], alpha: 0.45, duration: 260, yoyo: true, repeat: -1 });
@@ -368,6 +373,19 @@ export class HudScene extends Phaser.Scene {
       this.hpFill.setAlpha(1);
       this.hpShine.setAlpha(1);
     }
+  }
+
+  /** Resolve is warm white and gold (never ember red: that is the enemy's colour). Shape and a word, not just colour. */
+  private renderResolveTier(tier: number): void {
+    if (tier === this.ashTier) return;
+    this.ashTier = tier;
+    const g = this.ashGlow;
+    g.clear();
+    if (tier > 0) {
+      const a = tier === 2 ? 0.9 : 0.4;
+      g.lineStyle(tier === 2 ? 2 : 1.4, 0xffe9a8, a).strokeRoundedRect(this.L - 2, 12, 66, 12, 4);
+    }
+    this.ashLabel.setVisible(tier === 2);
   }
 
   /** Dash recharge: a small pie next to the health bar; flashes when it is ready again. */
