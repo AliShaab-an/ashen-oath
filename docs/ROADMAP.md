@@ -564,6 +564,15 @@ hit-stop/shake all exist. The meter art is already gold/white.
   colour alone. Boss HP/damage tuning with starter vs upgraded gear and the 2-10 fire/rain readability still need play-testing.
 - [ ] Phase 3 remaining: Stone-Helm fire/rain readability by eye, boss tuning vs gear, accessibility toggles (Phase 5), the optional extras.
 
+### Review fixes after Phases 1-3 (done)
+
+- Raider group-dodge memory moved from a static to the per-level coordinator (cleared with it); a new level starts clean.
+- Attack leases: a committed holder keeps its slot up to 8 s (was 2.6 s, which could free the slot mid-swing and exceed the budget); idle holders still drop after 700 ms.
+- Volleys: the attack phase only ends once every owed shot has left (`volleyOver`, capped at +1.5 s), so a frame hitch cannot cut a volley short.
+- Reinforcement spawns (`findSpawnX` + `validSpawnX`): floor, walls, ceiling, spikes and Rakan are checked; nearest valid spot on either side (away from Rakan first); designed spot kept if none.
+- Awareness: `seenNow` + `knownTargetX`; a foe that cannot see Rakan (cover OR out of range) steers by `lastSeenX`; bosses and arena foes still always see.
+- Tests added (23 total). Browser: reinforcement near Rakan moved 125 px away; airborne request found no floor and kept its place. Manual still needed: a hitch-throttled run of an archer volley, and a camp-defence/Gatekeeper wave in play.
+
 ### Phase 4: First-time experience, pacing, progression (audit first; owner decisions marked)
 
 - [x] **Achievement text** (ids unchanged, so earned flags and old saves are safe): `warden` is now "The Champion Falls" (Defeat a
