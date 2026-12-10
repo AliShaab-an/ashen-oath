@@ -135,10 +135,12 @@ def camp1() -> Map:
     m.enemy(SWORD, r._stand(x + 24, S), S)
     props(m, S, [(x + 7, 'supplies'), (x + 38, 'tent')])
     m.pot(x + 9, S)
+    x = r.shrine(14)  # an early checkpoint: the first blows are taught, and a mistake costs only a minute
     x = r.road(32, label='the first shield')
     m.say(r._stand(x + 3, S), S, 'Raise the shield with {parry}. A blow met by the shield is turned aside.')
+    # one kind of foe at a time: two soldiers to practise the shield on; the spear guard is met later, alone
     m.enemy(SWORD, r._stand(x + 15, S), S)
-    m.enemy(SPEAR, r._stand(x + 26, S), S)
+    m.enemy(SWORD, r._stand(x + 26, S), S)
     props(m, S, [(x + 6, 'banner'), (x + 29, 'jars')])
     m.chest(r._stand(x + 22, S), S)
     x = r.shrine(14)
