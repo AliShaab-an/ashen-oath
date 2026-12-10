@@ -12,8 +12,12 @@ export interface Budget {
   ranged: number;
 }
 
-/** Longest a permission lives even if its holder never reports back (a stuck foe cannot block the fight). */
-export const LEASE_MAX_MS = 2600;
+/**
+ * Longest a permission lives even if its holder claims to be committed forever (a stuck foe cannot block the fight).
+ * Deliberately longer than any real wind-up + strike + follow-up, so a legitimate attack never loses its slot
+ * mid-swing (that would let a second foe attack over the budget).
+ */
+export const LEASE_MAX_MS = 8000;
 /** Beat between two grants of one kind: windups start apart, never on the same frame. */
 export const GRANT_SPACING_MS = 320;
 /** A granted foe that has not begun its wind-up within this long (stunned, lost, blocked) gives the slot back. */
@@ -38,6 +42,8 @@ export class AttackCoordinator<H extends Holder = Holder> {
   private lastGrant: Record<Slot, number> = { melee: -1e9, ranged: -1e9 };
 
   private budget: Budget;
+  /** The last time any raider of this encounter dodged (per level, so it never leaks from a previous one). */
+  lastGroupDodgeAt = -1e9;
 
   constructor(budget: Budget) {
     this.budget = budget;
@@ -97,6 +103,7 @@ export class AttackCoordinator<H extends Holder = Holder> {
   }
 
   clear(): void {
+    this.lastGroupDodgeAt = -1e9;
     for (const s of ['melee', 'ranged'] as Slot[]) {
       this.leases[s].clear();
       this.waiting[s].clear();

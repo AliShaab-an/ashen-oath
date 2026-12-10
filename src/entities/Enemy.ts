@@ -16,6 +16,7 @@ import {
   SPEAR_STEP_BACK_MS,
   aimLocked,
   dodgeEvades,
+  knownTargetX,
   lineClear,
   planVolley,
   readableWindup,
@@ -24,6 +25,7 @@ import {
   spearGuards,
   spearShouldStepBack,
   stepVolley,
+  volleyOver,
   type ShieldState,
   type VolleyPlan,
   type VolleyState,
@@ -240,7 +242,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
 
   /** Where this foe believes Rakan is: his real place, or the last place it SAW him while cover hides him. */
   protected knownX(): number {
-    return this.occluded ? this.lastSeenX : this.lvl.player.x;
+    // bosses and arena foes always see; everyone else steers by what it has actually seen
+    if (this.isBoss || this.def.sight >= 1000) return this.lvl.player.x;
+    return knownTargetX(this.seenNow, this.lastSeenX, this.lvl.player.x);
   }
 
   protected dirToPlayer(): 1 | -1 {
@@ -253,6 +257,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
   /** In range and level, but solid cover is between: the foe walks to where it last saw Rakan. */
   protected occluded = false;
   protected lastSeenX = 0;
+  /** Did the last sight check see Rakan (in range AND in the clear)? When not, the foe goes by lastSeenX. */
+  protected seenNow = true;
 
   /** The eye of this foe: a little below the head. */
   protected eyeY(): number {
@@ -278,13 +284,16 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
     const inRange = !p.dead && Math.abs(p.x - this.x) < this.def.sight * mult && Math.abs(p.y - this.y) < 56;
     if (!inRange) {
       this.occluded = false;
+      this.seenNow = false;
       return false;
     }
     if (!this.hasLineOfSight()) {
       this.occluded = true;
+      this.seenNow = false;
       return false;
     }
     this.occluded = false;
+    this.seenNow = true;
     this.lastSeenX = p.x;
     return true;
   }
@@ -690,6 +699,7 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite implements Hold
     this.suspicion = 0;
     this.vulnerableUntil = 0;
     this.occluded = false;
+    this.seenNow = true;
     this.losAt = -1e9;
     this.lvl.coordinator?.release(this);
     this.hp = this.def.hp;
@@ -754,21 +764,21 @@ export class Husk extends Enemy {
           break;
         }
         this.face(this.dirToPlayer());
-        if (this.occluded && Math.abs(this.lastSeenX - this.x) < 10) {
-          // cover hides Rakan and this is where it last saw him: it waits here until it loses interest
+        if (!this.seenNow && !this.isBoss && this.def.sight < 1000 && Math.abs(this.lastSeenX - this.x) < 10) {
+          // Rakan is out of sight and this is where it last saw him: it waits here until it loses interest
           b.setVelocityX(0);
           this.anim('idle');
           break;
         }
         if (this.tactics()) break;
-        if (!this.occluded && Math.abs(dx) < d.attackRange + 14 && Math.abs(p.y - this.y) < 30 && !this.mayAttack('melee')) {
+        if (this.seenNow && Math.abs(dx) < d.attackRange + 14 && Math.abs(p.y - this.y) < 30 && !this.mayAttack('melee')) {
           // another foe has the attack: hold the line (a step back if crowding Rakan) and wait for a turn
           const crowd = Math.abs(dx) < d.attackRange - 4 && this.floorBehind();
           b.setVelocityX(crowd ? -this.facing * d.chaseSpeed * 0.5 : 0);
           this.anim(crowd ? 'move' : 'idle');
           break;
         }
-        if (!this.occluded && Math.abs(dx) < d.attackRange && Math.abs(p.y - this.y) < 30) {
+        if (this.seenNow && Math.abs(dx) < d.attackRange && Math.abs(p.y - this.y) < 30) {
           b.setVelocityX(0);
           this.setAi('windup', d.windupMs);
           this.anim('windup', true);
@@ -969,7 +979,8 @@ export class Archer extends Enemy {
           sfx('arrow');
         }
         if (this.aimFrozen) this.aimTelegraph(); // the line stays until the last bolt has left
-        if (now >= this.until) {
+        // after a long frame the volley still finishes: shots owed are fired (one per tick) before recovering
+        if (volleyOver(this.volley, plan, now, this.until)) {
           this.clearAim();
           this.setAi('recover', d.recoverMs);
           this.anim('idle', true);
@@ -1160,7 +1171,8 @@ export class Raider extends Husk {
   private dodgeAt = -1e9;
   private sawSwing = false;
   /** The last time ANY raider dodged (shared: raiders do not all hop together). */
-  private static lastGroupDodgeAt = -1e9;
+  /** Used only when a level has no coordinator; otherwise the per-level one on the coordinator is used. */
+  private soloDodgeAt = -1e9;
 
   protected override think(): void {
     // mid-vault the leap carries him: no steering
@@ -1198,12 +1210,13 @@ export class Raider extends Husk {
         playerSwingStarted: started,
         distance: Math.abs(dx),
         playerInFront: dx * this.facing > 0,
-        lastGroupDodgeAt: Raider.lastGroupDodgeAt,
+        lastGroupDodgeAt: this.lvl.coordinator?.lastGroupDodgeAt ?? this.soloDodgeAt,
         roomBehind: this.lvl.isSolidAt(this.x - this.facing * (this.def.body.w / 2 + 6), this.arcade.bottom + 4),
       })
     ) {
       this.nextDodge = now + RAIDER_DODGE_COOLDOWN_MS;
-      Raider.lastGroupDodgeAt = now;
+      if (this.lvl.coordinator) this.lvl.coordinator.lastGroupDodgeAt = now;
+      else this.soloDodgeAt = now;
       this.dodgeAt = now;
       this.arcade.setVelocity(-this.facing * 150, -110);
       this.anim('dodge', true);

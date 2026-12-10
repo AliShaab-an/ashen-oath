@@ -16,6 +16,7 @@ import { Companion, type CompanionWorld } from '../entities/Companion';
 import { BACKGROUNDS } from '../data/assets';
 import { createEnemy, type Enemy, type EnemyWorld } from '../entities/Enemy';
 import { AttackCoordinator, budgetForWorld } from '../combat/coordinator';
+import { findSpawnX } from '../combat/rules';
 import { Player, type World } from '../entities/Player';
 import { wantsTouch } from '../ui/Touch';
 import { skinTextures } from '../hd/assets';
@@ -1004,13 +1005,20 @@ export class GameScene extends Phaser.Scene implements World, EnemyWorld, Compan
   /** One-way plank rule shared by every enemy collider (set in create). */
   private plankFn?: (a: unknown, b: unknown) => boolean;
 
+  /** A foe can stand here: floor under its feet, no solid in its body, and no spikes. */
+  private validSpawnX(x: number, feetY: number): boolean {
+    if (!this.isSolidAt(x, feetY + 4)) return false; // floor (pits and ledges fail)
+    if (this.isSolidAt(x, feetY - 8) || this.isSolidAt(x, feetY - 26)) return false; // wall or low ceiling
+    if (this.isSolidAt(x - 10, feetY - 12) || this.isSolidAt(x + 10, feetY - 12)) return false; // inside a wall's edge
+    return !this.spikes.some((s) => x > s.x - 12 && x < s.right + 12 && feetY > s.y - 8 && feetY < s.bottom + 8);
+  }
+
   spawnEnemy(id: string, x: number, feetY: number, sight?: number): Enemy {
     const def = sight ? { ...enemyDef(id), sight } : enemyDef(id);
-    // reinforcements never appear on top of Rakan: shifted out of his reach onto the same floor, when there is some
-    if (this.player && Math.abs(x - this.player.x) < 40) {
-      const nx = x + (x >= this.player.x ? 1 : -1) * 56;
-      if (this.isSolidAt(nx, feetY + 4)) x = nx;
-    }
+    // reinforcements never appear on top of Rakan, inside a wall, over a pit or on spikes: the nearest safe spot
+    // on either side is used, and the designer's own position when none is
+    const ok = (sx: number): boolean => this.validSpawnX(sx, feetY);
+    x = findSpawnX(x, this.player ? this.player.x : null, ok);
     const e = createEnemy(this, this, id, x, feetY, def);
     const ph = this.physics;
     ph.add.collider(e, this.ground, undefined, this.plankFn);

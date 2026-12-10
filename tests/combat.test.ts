@@ -8,6 +8,9 @@ import {
   RAIDER_DODGE_ACTIVE_MS,
   aimLocked,
   dodgeEvades,
+  findSpawnX,
+  knownTargetX,
+  volleyOver,
   limitRepeats,
   lineClear,
   planVolley,
@@ -131,4 +134,42 @@ test('a boss does not repeat a move a third time when another fits', () => {
   assert.equal(limitRepeats('charge', ['over', 'charge'], ['charge', 'over'], () => 0), 'charge', 'only one repeat so far');
   assert.equal(limitRepeats('charge', ['charge', 'charge'], ['charge'], () => 0), 'charge', 'no alternative: keep it (no stall)');
   assert.equal(limitRepeats('slam', [], ['slam', 'over']), 'slam');
+});
+
+test('a frame hitch does not end a volley with shots still owed', () => {
+  const plan = planVolley(3, false, 170, 480);
+  let s: VolleyState = { fired: 0, nextAt: 0 };
+  const endsAt = 1000 + plan.activeMs;
+  // a 2 s hitch: the first tick after it is past the deadline, nothing fired yet
+  let now = endsAt + 600;
+  assert.equal(volleyOver(s, plan, now, endsAt), false, 'three shots owed: not over');
+  const fired: number[] = [];
+  while (!volleyOver(s, plan, now, endsAt) && fired.length < 10) {
+    const r = stepVolley(s, now, plan);
+    if (r.fire) fired.push(now);
+    s = r.state;
+    now += 16;
+  }
+  assert.equal(fired.length, 3, 'every shot of the volley leaves');
+  assert.ok(fired[1]! - fired[0]! >= plan.gapMs, 'still one per tick, spaced by the gap');
+  assert.equal(volleyOver({ fired: 3, nextAt: 0 }, plan, endsAt, endsAt), true, 'a finished volley ends on time');
+  assert.equal(volleyOver({ fired: 0, nextAt: 0 }, plan, endsAt - 1, endsAt), false);
+  assert.equal(volleyOver({ fired: 0, nextAt: 1e12 }, plan, endsAt + 5000, endsAt), true, 'the overrun is capped');
+});
+
+test('a foe goes by where it last saw Rakan, not where he is now', () => {
+  assert.equal(knownTargetX(true, 100, 400), 400);
+  assert.equal(knownTargetX(false, 100, 400), 100, 'out of sight: the last seen place');
+});
+
+test('a reinforcement avoids walls, pits and Rakan, and tries other places', () => {
+  const floor = (x: number) => x >= 0 && x <= 400 && !(x > 190 && x < 230); // a pit in the middle
+  assert.equal(findSpawnX(100, null, floor), 100, 'a good spot stays where it was designed');
+  assert.equal(findSpawnX(100, 110, floor), 44, 'not on top of Rakan: away from him');
+  const picked = findSpawnX(210, 300, floor); // over the pit
+  assert.ok(floor(picked) && Math.abs(picked - 300) >= 40, 'moved to real floor');
+  assert.equal(findSpawnX(210, null, () => false), 210, 'nothing valid: the designed spot');
+  // near the left edge with Rakan on the right: the away side (left) is off the map, so the other side is used
+  const edge = findSpawnX(10, 20, (x) => x >= 0);
+  assert.ok(edge >= 0 && Math.abs(edge - 20) >= 40);
 });

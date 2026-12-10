@@ -47,6 +47,19 @@ export function stepVolley(s: VolleyState, now: number, plan: VolleyPlan): { fir
   return { fire: true, state: { fired: s.fired + 1, nextAt: now + plan.gapMs } };
 }
 
+/** Longest a volley may overrun its attack phase after a frame hitch, so a stuck state can never hold forever. */
+export const VOLLEY_OVERRUN_MS = 1500;
+
+/**
+ * Is the attack phase of a volley over? Normally when its time is up, but never while shots are still owed:
+ * after a long frame the remaining shots are fired one per tick (spaced by the gap) before the foe recovers.
+ * `overrunMs` is a safety cap past the deadline.
+ */
+export function volleyOver(s: VolleyState, plan: VolleyPlan, now: number, endsAt: number): boolean {
+  if (now < endsAt) return false;
+  return s.fired >= plan.count || now >= endsAt + VOLLEY_OVERRUN_MS;
+}
+
 /** Is the aim frozen? (the last AIM_LOCK_MS of the wind-up, and everything after) */
 export function aimLocked(now: number, windupEndsAt: number): boolean {
   return now >= windupEndsAt - AIM_LOCK_MS;
@@ -63,6 +76,37 @@ export function lineClear(x1: number, y1: number, x2: number, y2: number, blocks
     if (blocks(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
   }
   return true;
+}
+
+/**
+ * The x a foe steers toward. While it can see Rakan that is his real place; the moment it cannot (cover, out of
+ * range, or he left its sight) it keeps to the last place it saw him, never a place it could not know.
+ */
+export function knownTargetX(seesNow: boolean, lastSeenX: number, playerX: number): number {
+  return seesNow ? playerX : lastSeenX;
+}
+
+// ------------------------------------------------------------------ safe reinforcement spawns
+
+/** Offsets tried (px) around a wanted spawn point, nearest first. */
+export const SPAWN_OFFSETS = [0, 56, 88, 120, 160, 200];
+export const SPAWN_CLEAR_OF_PLAYER = 40;
+
+/**
+ * Picks where a reinforcement appears: the wanted x if it is valid and clear of Rakan, else the nearest valid x
+ * on either side (the side away from Rakan first). `valid` checks the floor, walls and hazards. If nothing is
+ * valid the wanted x is returned unchanged (the designer's own placement).
+ */
+export function findSpawnX(wantedX: number, playerX: number | null, valid: (x: number) => boolean, offsets: readonly number[] = SPAWN_OFFSETS): number {
+  const away = playerX === null || wantedX >= playerX ? 1 : -1;
+  const clear = (x: number): boolean => playerX === null || Math.abs(x - playerX) >= SPAWN_CLEAR_OF_PLAYER;
+  for (const o of offsets) {
+    for (const side of o === 0 ? [1] : [away, -away]) {
+      const x = wantedX + side * o;
+      if (clear(x) && valid(x)) return x;
+    }
+  }
+  return wantedX;
 }
 
 // ------------------------------------------------------------------ Raider evasion

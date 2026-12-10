@@ -102,3 +102,23 @@ test('melee and ranged budgets are separate', () => {
   assert.equal(c.request(m, 'melee', 0), true);
   assert.equal(c.request(r, 'ranged', 0), true);
 });
+
+test('a legitimate long attack keeps its slot, so the budget is never exceeded', () => {
+  const c = new AttackCoordinator<Foe>({ melee: 1, ranged: 2 });
+  const a = new Foe();
+  const b = new Foe();
+  assert.equal(c.request(a, 'melee', 0), true);
+  a.busy = true; // an elite: windup, strike, follow-up, all committed
+  for (let t = 100; t <= 5000; t += 100) assert.equal(c.request(b, 'melee', t), false, `b waits at ${t} ms`);
+  assert.equal(c.holders('melee'), 1);
+  assert.equal(c.request(a, 'melee', 5100), true, 'a still holds it');
+});
+
+test('the group dodge memory is per encounter and cleared with it', () => {
+  const c1 = new AttackCoordinator<Foe>({ melee: 1, ranged: 2 });
+  c1.lastGroupDodgeAt = 50_000;
+  const c2 = new AttackCoordinator<Foe>({ melee: 1, ranged: 2 });
+  assert.ok(c2.lastGroupDodgeAt < -1e8, 'a new level starts clean');
+  c1.clear();
+  assert.ok(c1.lastGroupDodgeAt < -1e8);
+});
