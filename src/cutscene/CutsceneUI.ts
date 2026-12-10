@@ -11,7 +11,7 @@ import STORY from '../data/story.json';
  */
 const BAR = 22;
 /** Hold a skip button this long (ms) to skip. */
-export const SKIP_HOLD_MS = 650;
+export const SKIP_HOLD_MS = 500;
 
 interface Speaker {
   name: string;
@@ -32,6 +32,7 @@ export class CutsceneUI extends Phaser.Scene {
   private more!: Phaser.GameObjects.Text;
   private skipG!: Phaser.GameObjects.Graphics;
   private skipLabel!: Phaser.GameObjects.Text;
+  private skipHint!: Phaser.GameObjects.Text;
   private skipTouch = false;
   private holdMs = 0;
   private onSkip: (() => void) | null = null;
@@ -74,10 +75,16 @@ export class CutsceneUI extends Phaser.Scene {
     // the Skip control: hold SKIP (touch / mouse), or hold X / Space / Z / Enter / J
     this.skipG = this.add.graphics().setDepth(d + 3);
     this.skipLabel = this.add
-      .text(GAME_W - SAFE.r - 24, 10, 'SKIP', { ...FONT, fontSize: '8px', color: '#E8DEC4' })
+      .text(GAME_W - SAFE.r - 34, 10, 'SKIP', { ...FONT, fontSize: '9px', color: '#FFF6DC' })
       .setOrigin(0.5)
       .setDepth(d + 4);
-    const zone = this.add.zone(GAME_W - SAFE.r - 24, 10, 44, 24).setInteractive().setDepth(d + 5);
+    // a quiet hint under the button: what a tap does and what a hold does
+    this.skipHint = this.add
+      .text(GAME_W - SAFE.r - 34, 27, 'hold to skip', { ...FONT, fontSize: '6px', color: '#C9BFA4' })
+      .setOrigin(0.5)
+      .setDepth(d + 4)
+      .setAlpha(0.85);
+    const zone = this.add.zone(GAME_W - SAFE.r - 34, 10, 64, 26).setInteractive().setDepth(d + 5);
     zone.on('pointerdown', () => (this.skipTouch = true));
     zone.on('pointerup', () => (this.skipTouch = false));
     zone.on('pointerout', () => (this.skipTouch = false));
@@ -111,13 +118,14 @@ export class CutsceneUI extends Phaser.Scene {
     const p = Math.min(1, this.holdMs / SKIP_HOLD_MS);
     const g = this.skipG;
     g.clear();
-    const cx = GAME_W - SAFE.r - 24;
-    const w = 44;
-    g.fillStyle(0x120e14, 0.9).fillRoundedRect(cx - w / 2 - 1.5, 10 - 12 - 1.5, w + 3, 27, 6);
+    const cx = GAME_W - SAFE.r - 34;
+    const w = 64;
+    g.fillStyle(0x120e14, 0.95).fillRoundedRect(cx - w / 2 - 1.5, 10 - 12 - 1.5, w + 3, 27, 6);
     g.fillStyle(0x18182a, 0.92).fillRoundedRect(cx - w / 2, 10 - 12, w, 24, 5);
     if (p > 0) g.fillStyle(0xf2c440, 0.9).fillRoundedRect(cx - w / 2 + 1, 10 - 11, (w - 2) * p, 22, 4);
-    g.lineStyle(0.6, 0xa87830, 0.9).strokeRoundedRect(cx - w / 2 + 0.8, 10 - 11.2, w - 1.6, 22.4, 4.2);
-    this.skipLabel.setColor(p > 0.4 ? '#18182a' : '#E8DEC4');
+    g.lineStyle(1.2, 0xf2c440, 0.95).strokeRoundedRect(cx - w / 2 + 0.8, 10 - 11.2, w - 1.6, 22.4, 4.2);
+    this.skipLabel.setColor(p > 0.4 ? '#18182a' : '#FFF6DC');
+    this.skipHint.setText(p > 0 ? 'keep holding' : 'hold to skip');
     if (p >= 1 && this.onSkip) {
       const fn = this.onSkip;
       this.onSkip = null;
@@ -169,7 +177,7 @@ export class CutsceneUI extends Phaser.Scene {
     this.tweens.add({ targets: this.box, alpha: 1, duration: 160 });
     this.typing?.remove();
     this.typing = this.time.addEvent({
-      delay: 24,
+      delay: 16,
       repeat: text.length - 1,
       callback: () => {
         this.shown++;
@@ -182,8 +190,8 @@ export class CutsceneUI extends Phaser.Scene {
 
   private lineDone(): void {
     this.more.setVisible(true);
-    // reading time: about 55 ms a character, at least 1.4 s
-    this.autoAt = this.time.now + Math.max(1400, this.full.length * 55);
+    // reading time: about 45 ms a character, at least 1.1 s (a tap or key moves on at once)
+    this.autoAt = this.time.now + Math.max(1100, this.full.length * 45);
   }
 
   /** Tap / key: finish the line, or go to the next. */
@@ -194,7 +202,7 @@ export class CutsceneUI extends Phaser.Scene {
       this.body.setText(this.full);
       this.typing?.remove();
       this.lineDone();
-      this.autoAt = this.time.now + 400;
+      this.autoAt = this.time.now + 250;
       return;
     }
     const r = this.resolve;

@@ -95,16 +95,16 @@
         "at": 200,
         "do": "fade",
         "to": "clear",
-        "ms": 2200
+        "ms": 1400
       },
       {
         "at": 400,
         "do": "caption",
         "text": "The eve of the final war.",
-        "ms": 3600
+        "ms": 2600
       },
       {
-        "at": 2400,
+        "at": 1500,
         "do": "cam",
         "ref": "fire",
         "dx": 8,
@@ -114,79 +114,79 @@
         "ease": "inout"
       },
       {
-        "at": 3200,
+        "at": 1800,
         "do": "line",
         "who": "sefa",
         "text": "Come closer, little ones. The fire is warm, and the night is long."
       },
       {
-        "at": 3210,
+        "at": 1810,
         "do": "line",
         "who": "sefa",
         "text": "Before the last war, before the last gate, there was a warrior of green and sand. His name was Rakan."
       },
       {
-        "at": 3220,
+        "at": 1820,
         "do": "line",
         "who": "child",
         "text": "Was he the strongest, Sefa?"
       },
       {
-        "at": 3225,
+        "at": 1825,
         "do": "sound",
         "name": "secret"
       },
       {
-        "at": 3225,
+        "at": 1825,
         "do": "pose",
         "actor": "mentor",
         "name": "on"
       },
       {
-        "at": 3230,
+        "at": 1830,
         "do": "line",
         "who": "sefa",
         "text": "He was the most faithful. He was raised by the Teacher of the Lantern. None of us ever saw the Teacher's face. We saw only the light."
       },
       {
-        "at": 3250,
+        "at": 1850,
         "do": "line",
         "who": "sefa",
         "text": "Where that light fell, ordinary people stood taller. It burns in this lantern still."
       },
       {
-        "at": 3260,
+        "at": 1860,
         "do": "line",
         "who": "child",
         "text": "Tell it from the beginning!"
       },
       {
-        "at": 3270,
+        "at": 1870,
         "do": "line",
         "who": "sefa",
         "text": "From the beginning, then: the wells, the hill, the trench. Listen well. The war you face tomorrow was fought once before.",
         "last": true
       },
       {
-        "at": 3280,
+        "at": 1880,
         "do": "caption",
         "text": "THE YEARS OF LIGHT",
-        "ms": 3200
+        "ms": 2200
       },
       {
-        "at": 3290,
+        "at": 1890,
         "do": "pose",
         "actor": "mentor",
         "name": "off"
       },
       {
-        "at": 4800,
+        "at": 3000,
         "do": "fade",
         "to": "black",
-        "ms": 1600
+        "ms": 1000
       },
       {
-        "at": 6600,
+        "at": 4100,
         "do": "end"
       }
     ]
