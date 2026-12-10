@@ -594,3 +594,17 @@ hit-stop/shake all exist. The meter art is already gold/white.
 - [ ] Economy measurement (gold and shards from a first clear vs item costs), weapon/armor tradeoffs, shop information, next-goal
   after results, ad reward conditions, Trial personal best display: not started.
 - [ ] Pacing audit of the other 19 levels (2-1 to 2-3 difficulty spike, 2-6 night raid sight, 2-9 gate flow): not started.
+
+### Phase 4: owner decisions applied (2026-12-10)
+
+Approved: keep the Prologue and its story; shorten waits; clearer skip; 1-1 teaches foes one at a time; earlier checkpoints; economy and pacing audits.
+
+- Prologue: timed waits cut (the first line now at 1.8 s, was 3.2 s; end at 4.1 s, was 6.6 s). Story text and order untouched.
+- Cutscene UI: SKIP button bigger, gold outline, "hold to skip" hint (hold time 500 ms, was 650); typing 16 ms/char (was 24); reading time 45 ms/char, min 1.1 s (was 55 / 1.4 s); a tap or key finishes a line, a second one moves on.
+- 1-1 (`world1_v3.py`, the canonical generator; maps are regenerated, never hand-edited): the first shield lesson now uses two raiders (the spear guard is met later, in the tents); a shrine checkpoint was added after the strike lesson (3 checkpoints, was 2).
+- Checkpoints added where the gap was over ~160 tiles: 1-3 (218, now one after the duel), 1-4 (two: before the climbs and between the cliffs), 1-6 (181, after the fallen camp). Left as set pieces: 2-7 ram road + courtyard (sealed escort), 2-9 gate trials (a shrine after each trial already).
+- Economy audit (data only, no numbers changed): full-clear income about 570-1100 gold a level (17.7k over 20 levels; about 10.6k at 60% collection) and 50 shards at most from play; the whole shop costs well over that, so no player buys everything and builds are real choices. First purchases (Gilded Sword 300, Mail Coat 400) arrive after levels 1-2. Death costs 15% of carried gold.
+- Foe introduction (first level each kind appears): raider, spear guard, archer, jackal, scorpion in 1-1 (the lower stories hold extras; the main route now meets raider, then spear guard, then archer); cobra 1-2; shieldbearer 1-3; crossbowman 1-8; ember hound, oil pourer, brute 2-1; turret 2-3; gatekeeper 2-5.
+- Foe density per 100 tiles: 7.5-12.6; highest 1-7 (12.6) and 1-9/2-8 (11). Not changed; watch in playtests.
+- Manual checks still needed: watch the Prologue end to end (hidden preview tab froze the loop), play 1-1 start to finish for the new checkpoint feel, play 1-3's battle after the duel.
+- Not done yet in Phase 4: weapon/armor tradeoff review, shop information text, next-goal line on the results screen, ad reward conditions, Trial personal best.

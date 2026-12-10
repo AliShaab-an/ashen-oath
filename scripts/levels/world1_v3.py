@@ -276,6 +276,7 @@ def wells() -> Map:
     m.coins([x + 14, x + 16, x + 20], S, 1)
     x = r.road(16, label='the way opens')
     m.chest(r._stand(x + 8, S), S)
+    x = r.shrine(14)  # after the duel: a retry of the battle does not replay the champion
     # --- the battle around the wells
     x = r.hill(52, 3, label='the battle: the western wells')
     props(m, S, [(x + 24, 'well'), (x + 36, 'palm')])
@@ -322,6 +323,7 @@ def hill() -> Map:
     x = r.pit_run(40, [(9, 5), (22, 6), (33, 4)], label='a dry wadi')
     m.enemy(COBRA, r._stand(x + 15, S), S)
     props(m, S, [(x + 1, 'skull')])
+    x = r.shrine(14)  # a rest before the climbs
     x = r.cliff(34, 6, label='the first rock shelf')
     m.say(r._stand(x + 2, S), S, 'The way up is a ladder. UP to climb, {jump} to leap off. An archer waits above.')
     m.enemy(ARCH, x + 22, S - 6)
@@ -342,6 +344,7 @@ def hill() -> Map:
     m.enemy(ARCH, r._stand(x + 22, S - 4), S - 4)
     m.coins([x + 16, x + 17, x + 18, x + 26, x + 27], S - 4, 1)
     props(m, S, [(x + 40, 'rocks')])
+    x = r.shrine(14)  # a rest between the two cliffs
     x = r.cliff(36, 7, label='the high cliff')
     m.enemy(SWORD, x + 20, S - 7)
     m.enemy(ARCH, x + 24, S - 7)
@@ -456,6 +459,7 @@ def light() -> Map:
     m.enemy(JACK, r._stand(x + 42, S), S)
     props(m, S, [(x + 6, 'tent'), (x + 40, 'supplies')])
     m.chest(r._stand(x + 20, S), S)
+    x = r.shrine(14)  # a rest after the fallen camp
     x = r.pit_run(38, [(8, 5), (20, 6), (30, 4)], label='the dry bed')
     m.enemy(SWORD, r._stand(x + 14, S), S)
     m.enemy(ARCH, r._stand(x + 26, S), S)
